@@ -210,6 +210,16 @@ export class PathologyService {
 
     // Structure tests with parameters, ranges and 90-day delta check
     const structuredTests = caseRecord.items.map(item => {
+      if (!item.test) {
+        return {
+          testId: item.testId,
+          testCode: item.testCode,
+          testName: item.testName,
+          department: item.department || 'Laboratory',
+          specimen: item.specimen || 'Serum',
+          parameters: []
+        };
+      }
       const params = item.test.parameters.map(param => {
         const saved = savedParams.find(p => p.parameterId === param.id || p.code === param.code);
         const currentValue = saved ? saved.value : '';

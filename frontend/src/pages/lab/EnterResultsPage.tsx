@@ -1,15 +1,11 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { Card } from '../../components/atoms/Card';
-import { Button } from '../../components/atoms/Button';
 import { Badge } from '../../components/atoms/Badge';
-import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import {
   CheckCircle2,
   ArrowLeft,
   Eye,
   ShieldCheck,
-  AlertTriangle,
   Save,
   ChevronLeft,
   ChevronRight,
@@ -17,13 +13,12 @@ import {
   Clock,
   FileText,
   Activity,
-  Bug,
-  Printer,
   Edit2,
   Plus,
-  Loader2,
 } from 'lucide-react';
-import { pathologyApi } from '../../services/api';
+import { casesApi, pathologyApi } from '../../services/api';
+import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
+import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
 import {
   getFormulaForParam,
   recalculateParams,
@@ -63,6 +58,122 @@ interface TestPrintSettings {
   pageBreakAfter: boolean;
   skipInterpretation: boolean;
 }
+
+const resolveCatalogParamsForItem = (t: any): TestParam[] => {
+  const testId = t.testId || t.id || t.testCode || 'test';
+  const rawName = String(t.testName || t.name || '').trim();
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const nName = norm(rawName);
+  const dept = t.department || 'Pathology';
+
+  const makeFromMasterTest = (mt: typeof ALL_LABSMART_TESTS[number], groupTestId: string, groupTestName: string, groupDept: string): TestParam[] => {
+    if (mt.parameters && mt.parameters.length > 0) {
+      return mt.parameters.map((mp, idx) => {
+        const r = mp.normalValues?.ranges?.[0];
+        const low = r?.lowerValue ?? 0;
+        const up = r?.upperValue ?? 0;
+        const ref = r?.displayRange || mp.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
+        return {
+          id: `${groupTestId}_${mt.id}_${mp.id || idx}`,
+          testId: groupTestId,
+          testName: groupTestName,
+          department: mt.category || groupDept,
+          code: mp.name,
+          name: mp.name,
+          value: mp.defaultResult || '',
+          unit: mp.unit || '',
+          reference: ref,
+          displayRange: ref,
+          lower: low,
+          upper: up,
+          isOptional: mp.isOptional,
+          inputType: mp.inputType === 'text' || mp.inputType === 'string' ? 'text' : 'number',
+        };
+      });
+    }
+    const r = mt.normalValues?.ranges?.[0];
+    const low = r?.lowerValue ?? 0;
+    const up = r?.upperValue ?? 0;
+    const ref = r?.displayRange || mt.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
+    const isText = mt.normalValues?.selectType === 'text' || mt.testType === 'Document';
+    return [{
+      id: `${groupTestId}_${mt.id}`,
+      testId: groupTestId,
+      testName: groupTestName,
+      department: mt.category || groupDept,
+      code: mt.shortName || mt.id,
+      name: mt.name,
+      value: mt.defaultResultText || '',
+      unit: mt.unit || '',
+      reference: ref,
+      displayRange: ref,
+      lower: low,
+      upper: up,
+      inputType: isText ? 'text' : 'number',
+    }];
+  };
+
+  // 1. Check matching Panel (exact, or KFT/RFT/LFT/CBC/Lipid/Thyroid alias)
+  const matchedPanel = ALL_LABSMART_PANELS.find((p) => {
+    const pn = norm(p.name);
+    if (pn === nName || nName.includes(pn) || pn.includes(nName)) return true;
+    if ((nName.includes('kft') || nName.includes('kidney function') || nName.includes('rft')) && pn.includes('kidney function')) return true;
+    if ((nName.includes('lft') || nName.includes('liver function')) && pn.includes('liver function')) return true;
+    if ((nName.includes('cbc') || nName.includes('complete blood count')) && pn === 'complete blood count cbc') return true;
+    if (nName.includes('lipid') && pn === 'lipid profile') return true;
+    if (nName.includes('thyroid') && pn.includes('thyroid')) return true;
+    return false;
+  });
+
+  if (matchedPanel && matchedPanel.tests.length > 0) {
+    const expanded: TestParam[] = [];
+    matchedPanel.tests.forEach((memberName, idx) => {
+      const mt = ALL_LABSMART_TESTS.find((x) => norm(x.name) === norm(memberName));
+      if (mt) {
+        expanded.push(...makeFromMasterTest(mt, testId, rawName || matchedPanel.name, matchedPanel.category || dept));
+      } else {
+        expanded.push({
+          id: `${testId}_m_${idx}`,
+          testId,
+          testName: rawName || matchedPanel.name,
+          department: matchedPanel.category || dept,
+          name: memberName,
+          value: '',
+          unit: '',
+          reference: '',
+          lower: 0,
+          upper: 0,
+          inputType: 'number',
+        });
+      }
+    });
+    if (expanded.length > 0) return expanded;
+  }
+
+  // 2. Check matching Test in ALL_LABSMART_TESTS
+  const matchedTest = ALL_LABSMART_TESTS.find(
+    (mt) => mt.id === testId || norm(mt.name) === nName || (mt.shortName && norm(mt.shortName) === nName)
+  );
+  if (matchedTest) {
+    return makeFromMasterTest(matchedTest, testId, rawName || matchedTest.name, matchedTest.category || dept);
+  }
+
+  // 3. Fallback to a single row for the actual billed test name (never show CBC for another test)
+  return [{
+    id: String(testId),
+    testId,
+    testName: rawName || 'Investigation',
+    department: dept,
+    code: t.testCode || String(testId),
+    name: rawName || 'Result',
+    value: '',
+    unit: '',
+    reference: '',
+    lower: 0,
+    upper: 0,
+    inputType: 'number',
+  }];
+};
 
 const getFallbackParamsForCase = (cId: string, bNo: string): TestParam[] => {
   if (cId === 'case-995' || bNo === '995') {
@@ -298,8 +409,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 caseObj.reportStatus === 'Signed Off'
                   ? 'Signed off'
                   : caseObj.reportStatus === 'Finalized'
-                  ? 'Final'
-                  : 'In progress'
+                    ? 'Final'
+                    : 'In progress'
               );
             }
             const regDate = caseObj.registeredAt || caseObj.createdAt;
@@ -333,32 +444,37 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           if (tests && tests.length > 0) {
             const allParams: TestParam[] = [];
             tests.forEach((t: any) => {
-              (t.parameters || []).forEach((p: any) => {
-                const isDiff = ['NEUT', 'LYMPH', 'EOS', 'MONO', 'BASO'].includes(p.code?.toUpperCase());
-                const low = p.ranges?.[0]?.lowerBound ?? Number(p.normalMin) ?? Number(p.lowerBound) ?? 0;
-                const up = p.ranges?.[0]?.upperBound ?? Number(p.normalMax) ?? Number(p.upperBound) ?? 100;
-                const ref = p.displayRange || p.referenceInterval || p.ranges?.[0]?.textualNormal || (low && up ? `${low} - ${up}` : '');
-                const isText = p.selectType === 'text' || (!p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
+              const rawParams = t.parameters || [];
+              if (rawParams.length > 0) {
+                rawParams.forEach((p: any) => {
+                  const isDiff = ['NEUT', 'LYMPH', 'EOS', 'MONO', 'BASO'].includes(p.code?.toUpperCase());
+                  const low = p.ranges?.[0]?.lowerBound ?? Number(p.normalMin) ?? Number(p.lowerBound) ?? 0;
+                  const up = p.ranges?.[0]?.upperBound ?? Number(p.normalMax) ?? Number(p.upperBound) ?? 100;
+                  const ref = p.displayRange || p.referenceInterval || p.ranges?.[0]?.textualNormal || (low && up ? `${low} - ${up}` : '');
+                  const isText = p.selectType === 'text' || (!p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
 
-                allParams.push({
-                  id: p.id,
-                  testId: t.testId || t.id,
-                  testName: t.testName || t.name,
-                  department: t.department || 'Haematology',
-                  code: p.code,
-                  name: p.name,
-                  value: p.value !== undefined && p.value !== null ? String(p.value) : p.currentValue || p.defaultValue || '',
-                  unit: p.unit || '',
-                  reference: ref,
-                  displayRange: ref,
-                  lower: low,
-                  upper: up,
-                  isCalculated: p.isCalculated,
-                  isOptional: p.isOptional,
-                  isSubtest: p.isSubtest || isDiff,
-                  inputType: isText ? 'text' : 'number',
+                  allParams.push({
+                    id: p.id,
+                    testId: t.testId || t.id,
+                    testName: t.testName || t.name,
+                    department: t.department || 'Haematology',
+                    code: p.code,
+                    name: p.name,
+                    value: p.value !== undefined && p.value !== null ? String(p.value) : p.currentValue || p.defaultValue || '',
+                    unit: p.unit || '',
+                    reference: ref,
+                    displayRange: ref,
+                    lower: low,
+                    upper: up,
+                    isCalculated: p.isCalculated,
+                    isOptional: p.isOptional,
+                    isSubtest: p.isSubtest || isDiff,
+                    inputType: isText ? 'text' : 'number',
+                  });
                 });
-              });
+              } else {
+                allParams.push(...resolveCatalogParamsForItem(t));
+              }
             });
             if (allParams.length > 0) {
               setParams(allParams);
@@ -377,6 +493,26 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
       } catch (err) {
         console.error('Failed to load parameters from backend:', err);
+        try {
+          const cRes = await casesApi.getCaseById(caseId);
+          const c = cRes?.data;
+          if (c) {
+            if (c.billNumber) setRegNo(c.billNumber);
+            if (c.dailyCode) setDailyCode(c.dailyCode);
+            if (c.patient?.fullName) setPatientName(`${c.patient.prefix || ''} ${c.patient.fullName}`.trim());
+            const pAge = c.patient?.ageYears || c.patient?.age || 30;
+            const pGen = c.patient?.gender?.charAt(0) || 'M';
+            setAgeSex(`${pAge} YRS / ${pGen}`);
+            if (c.doctor?.name) setDoctor(c.doctor.name);
+            if (Array.isArray(c.items) && c.items.length > 0) {
+              const resolved = c.items.flatMap((it: any) => resolveCatalogParamsForItem(it));
+              setParams(resolved);
+              return;
+            }
+          }
+        } catch {
+          // ignore
+        }
         setParams(getFallbackParamsForCase(caseId, regNo));
       }
     };
@@ -883,267 +1019,267 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             {testGroups.map((group) => {
               const printSettings = getTestPrintSettings(group.id);
               return (
-              <React.Fragment key={group.id}>
-            {/* Test Panel Banner */}
-            <div
-              style={{
-                backgroundColor: '#f1f5f9',
-                padding: '8px 12px',
-                borderRadius: '6px',
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: '10px',
-              }}
-            >
-              <div style={{ fontWeight: 700, fontSize: '13px', color: '#1e293b' }}>
-                {group.name.toUpperCase()}
-              </div>
-              <button
-                type="button"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#0284c7',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-                onClick={() => showToast('Reorder panel items trigger')}
-              >
-                Reorder
-              </button>
-            </div>
+                <React.Fragment key={group.id}>
+                  {/* Test Panel Banner */}
+                  <div
+                    style={{
+                      backgroundColor: '#f1f5f9',
+                      padding: '8px 12px',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      marginBottom: '10px',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, fontSize: '13px', color: '#1e293b' }}>
+                      {group.name.toUpperCase()}
+                    </div>
+                    <button
+                      type="button"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#0284c7',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                      onClick={() => showToast('Reorder panel items trigger')}
+                    >
+                      Reorder
+                    </button>
+                  </div>
 
-            {/* Test-Level Print Options Strip */}
-            <div
-              style={{
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: '16px',
-                fontSize: '12px',
-                color: '#475569',
-                padding: '4px 0 10px',
-                borderBottom: '1px solid #f1f5f9',
-              }}
-            >
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={printSettings.printReady}
-                  onChange={(e) => updateTestPrintSetting(group.id, 'printReady', e.target.checked)}
-                />
-                Print ready
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={printSettings.keepInSamePage}
-                  onChange={(e) => updateTestPrintSetting(group.id, 'keepInSamePage', e.target.checked)}
-                />
-                Keep in same page
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={printSettings.printFromNewPage}
-                  onChange={(e) => updateTestPrintSetting(group.id, 'printFromNewPage', e.target.checked)}
-                />
-                Print from new page
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={printSettings.pageBreakAfter}
-                  onChange={(e) => updateTestPrintSetting(group.id, 'pageBreakAfter', e.target.checked)}
-                />
-                Page break after (PDF only)
-              </label>
-              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
-                <input
-                  type="checkbox"
-                  checked={printSettings.skipInterpretation}
-                  onChange={(e) => updateTestPrintSetting(group.id, 'skipInterpretation', e.target.checked)}
-                />
-                Skip interpretation
-              </label>
-            </div>
+                  {/* Test-Level Print Options Strip */}
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexWrap: 'wrap',
+                      gap: '16px',
+                      fontSize: '12px',
+                      color: '#475569',
+                      padding: '4px 0 10px',
+                      borderBottom: '1px solid #f1f5f9',
+                    }}
+                  >
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={printSettings.printReady}
+                        onChange={(e) => updateTestPrintSetting(group.id, 'printReady', e.target.checked)}
+                      />
+                      Print ready
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={printSettings.keepInSamePage}
+                        onChange={(e) => updateTestPrintSetting(group.id, 'keepInSamePage', e.target.checked)}
+                      />
+                      Keep in same page
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={printSettings.printFromNewPage}
+                        onChange={(e) => updateTestPrintSetting(group.id, 'printFromNewPage', e.target.checked)}
+                      />
+                      Print from new page
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={printSettings.pageBreakAfter}
+                        onChange={(e) => updateTestPrintSetting(group.id, 'pageBreakAfter', e.target.checked)}
+                      />
+                      Page break after (PDF only)
+                    </label>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={printSettings.skipInterpretation}
+                        onChange={(e) => updateTestPrintSetting(group.id, 'skipInterpretation', e.target.checked)}
+                      />
+                      Skip interpretation
+                    </label>
+                  </div>
 
-            {/* Parameters Table */}
-            <table className="data-table" style={{ marginTop: '8px' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc' }}>
-                  <th style={{ width: '38%' }}>TEST</th>
-                  <th style={{ width: '8%', textAlign: 'center' }}>FLAG</th>
-                  <th style={{ width: '22%' }}>VALUE</th>
-                  <th style={{ width: '14%' }}>UNIT</th>
-                  <th style={{ width: '18%' }}>REFERENCE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.parameters.map((p) => {
-                  const valTrimmed = p.value ? String(p.value).trim() : '';
-                  const numVal = parseFloat(valTrimmed.replace(/,/g, ''));
-                  let flag = '';
-                  let isOutOfRange = false;
-                  if (!isNaN(numVal) && (p.lower > 0 || p.upper > 0)) {
-                    if (p.lower && numVal < p.lower) { flag = 'L'; isOutOfRange = true; }
-                    else if (p.upper && numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
-                  }
-                  const lowerVal = valTrimmed.toLowerCase();
-                  if (lowerVal.includes('present') || lowerVal.includes('turbid') || lowerVal.includes('positive') || valTrimmed === '7.5' || valTrimmed === 'H') {
-                    flag = 'H';
-                    isOutOfRange = true;
-                  }
-                  const formulaSpec = getFormulaForParam(p.name);
-                  const isCalc = Boolean(formulaSpec || p.isCalculated);
-                  const magnitudeWarning = getMagnitudeWarning(p);
-                  return (
-                    <tr key={p.id}>
-                      {/* Parameter Name with Checkbox */}
-                      <td style={{ paddingLeft: p.isSubtest ? '24px' : '10px' }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <input
-                            type="checkbox"
-                            defaultChecked
-                            style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
-                          />
-                          <div>
-                            <div style={{ fontWeight: p.isSubtest ? 500 : 600, color: '#1e293b', fontSize: '13px' }}>
-                              {p.name} {p.isOptional && <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Optional)</span>}
-                            </div>
-                            {formulaSpec && (
-                              <div style={{ fontSize: '11px', color: '#64748b' }}>Method: Calculated</div>
-                            )}
-                          </div>
-                        </div>
-                      </td>
+                  {/* Parameters Table */}
+                  <table className="data-table" style={{ marginTop: '8px' }}>
+                    <thead>
+                      <tr style={{ backgroundColor: '#f8fafc' }}>
+                        <th style={{ width: '38%' }}>TEST</th>
+                        <th style={{ width: '8%', textAlign: 'center' }}>FLAG</th>
+                        <th style={{ width: '22%' }}>VALUE</th>
+                        <th style={{ width: '14%' }}>UNIT</th>
+                        <th style={{ width: '18%' }}>REFERENCE</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {group.parameters.map((p) => {
+                        const valTrimmed = p.value ? String(p.value).trim() : '';
+                        const numVal = parseFloat(valTrimmed.replace(/,/g, ''));
+                        let flag = '';
+                        let isOutOfRange = false;
+                        if (!isNaN(numVal) && (p.lower > 0 || p.upper > 0)) {
+                          if (p.lower && numVal < p.lower) { flag = 'L'; isOutOfRange = true; }
+                          else if (p.upper && numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
+                        }
+                        const lowerVal = valTrimmed.toLowerCase();
+                        if (lowerVal.includes('present') || lowerVal.includes('turbid') || lowerVal.includes('positive') || valTrimmed === '7.5' || valTrimmed === 'H') {
+                          flag = 'H';
+                          isOutOfRange = true;
+                        }
+                        const formulaSpec = getFormulaForParam(p.name);
+                        const isCalc = Boolean(formulaSpec || p.isCalculated);
+                        const magnitudeWarning = getMagnitudeWarning(p);
+                        return (
+                          <tr key={p.id}>
+                            {/* Parameter Name with Checkbox */}
+                            <td style={{ paddingLeft: p.isSubtest ? '24px' : '10px' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                <input
+                                  type="checkbox"
+                                  defaultChecked
+                                  style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
+                                />
+                                <div>
+                                  <div style={{ fontWeight: p.isSubtest ? 500 : 600, color: '#1e293b', fontSize: '13px' }}>
+                                    {p.name} {p.isOptional && <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Optional)</span>}
+                                  </div>
+                                  {formulaSpec && (
+                                    <div style={{ fontSize: '11px', color: '#64748b' }}>Method: Calculated</div>
+                                  )}
+                                </div>
+                              </div>
+                            </td>
 
-                      {/* FLAG Column */}
-                      <td style={{ textAlign: 'center' }}>
-                        {isOutOfRange && (
-                          <span
-                            style={{
-                              fontSize: '11px',
-                              fontWeight: 800,
-                              color: '#dc2626',
-                              backgroundColor: '#fee2e2',
-                              padding: '2px 6px',
-                              borderRadius: '4px',
-                            }}
-                          >
-                            {flag}
-                          </span>
-                        )}
-                      </td>
+                            {/* FLAG Column */}
+                            <td style={{ textAlign: 'center' }}>
+                              {isOutOfRange && (
+                                <span
+                                  style={{
+                                    fontSize: '11px',
+                                    fontWeight: 800,
+                                    color: '#dc2626',
+                                    backgroundColor: '#fee2e2',
+                                    padding: '2px 6px',
+                                    borderRadius: '4px',
+                                  }}
+                                >
+                                  {flag}
+                                </span>
+                              )}
+                            </td>
 
-                      {/* Value Input + Formula Badge + Plus button */}
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                          <input
-                            type="text"
-                            value={p.value}
-                            placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
-                            onChange={(e) => handleParamChange(p.id, e.target.value)}
-                            onBlur={() => handleParamBlur(p.id)}
-                            className="input-control"
-                            style={{
-                              width: p.inputType === 'text' ? '150px' : '90px',
-                              height: '30px',
-                              fontSize: '13px',
-                              fontWeight: isOutOfRange ? 700 : 500,
-                              color: isOutOfRange ? '#dc2626' : '#0f172a',
-                              borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
-                              backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
-                            }}
-                          />
-                          {formulaSpec && (
-                            <span
-                              title={`Formula: ${formulaSpec.label}`}
-                              style={{
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: '20px',
-                                height: '20px',
-                                borderRadius: '4px',
-                                backgroundColor: '#e0f2fe',
-                                color: '#0284c7',
-                                fontSize: '12px',
-                                fontWeight: 800,
-                                fontStyle: 'italic',
-                                fontFamily: 'Georgia, serif',
-                                cursor: 'help',
-                                flexShrink: 0,
-                              }}
-                            >
-                              f
-                            </span>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => showToast(`Add finding comment to ${p.name}`)}
-                            style={{
-                              border: '1px solid #cbd5e1',
-                              borderRadius: '4px',
-                              backgroundColor: '#f8fafc',
-                              color: '#0284c7',
-                              width: '24px',
-                              height: '24px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              cursor: 'pointer',
-                              padding: 0,
-                            }}
-                            title="Add comment"
-                          >
-                            <Plus size={13} />
-                          </button>
-                        </div>
-                        {magnitudeWarning && (
-                          <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', fontWeight: 500 }}>
-                            {magnitudeWarning}
-                          </div>
-                        )}
-                      </td>
+                            {/* Value Input + Formula Badge + Plus button */}
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                <input
+                                  type="text"
+                                  value={p.value}
+                                  placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
+                                  onChange={(e) => handleParamChange(p.id, e.target.value)}
+                                  onBlur={() => handleParamBlur(p.id)}
+                                  className="input-control"
+                                  style={{
+                                    width: p.inputType === 'text' ? '150px' : '90px',
+                                    height: '30px',
+                                    fontSize: '13px',
+                                    fontWeight: isOutOfRange ? 700 : 500,
+                                    color: isOutOfRange ? '#dc2626' : '#0f172a',
+                                    borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
+                                    backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
+                                  }}
+                                />
+                                {formulaSpec && (
+                                  <span
+                                    title={`Formula: ${formulaSpec.label}`}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      width: '20px',
+                                      height: '20px',
+                                      borderRadius: '4px',
+                                      backgroundColor: '#e0f2fe',
+                                      color: '#0284c7',
+                                      fontSize: '12px',
+                                      fontWeight: 800,
+                                      fontStyle: 'italic',
+                                      fontFamily: 'Georgia, serif',
+                                      cursor: 'help',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    f
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => showToast(`Add finding comment to ${p.name}`)}
+                                  style={{
+                                    border: '1px solid #cbd5e1',
+                                    borderRadius: '4px',
+                                    backgroundColor: '#f8fafc',
+                                    color: '#0284c7',
+                                    width: '24px',
+                                    height: '24px',
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    justifyContent: 'center',
+                                    cursor: 'pointer',
+                                    padding: 0,
+                                  }}
+                                  title="Add comment"
+                                >
+                                  <Plus size={13} />
+                                </button>
+                              </div>
+                              {magnitudeWarning && (
+                                <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', fontWeight: 500 }}>
+                                  {magnitudeWarning}
+                                </div>
+                              )}
+                            </td>
 
-                      {/* Unit */}
-                      <td style={{ fontSize: '12px', color: '#64748b' }}>{p.unit}</td>
+                            {/* Unit */}
+                            <td style={{ fontSize: '12px', color: '#64748b' }}>{p.unit}</td>
 
-                      {/* Reference Range + Edit Icon */}
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
-                          <span style={{ color: '#334155', fontWeight: 500 }}>{p.reference || '—'}</span>
-                          <button
-                            type="button"
-                            className="btn-icon"
-                            title="Edit reference range"
-                            onClick={() => showToast(`Edit reference range for ${p.name}`)}
-                          >
-                            <Edit2 size={12} color="#94a3b8" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-                {(() => {
-                  const dlcTotal = getDlcSum(group.parameters);
-                  if (dlcTotal === null) return null;
-                  const isOk = Math.abs(dlcTotal - 100) < 0.01;
-                  return (
-                    <tr style={{ backgroundColor: '#f8fafc' }}>
-                      <td colSpan={2} />
-                      <td colSpan={3} style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 700, color: isOk ? '#15803d' : '#b45309' }}>
-                        DLC Total: {dlcTotal}% {isOk ? '' : '(Should equal 100%)'}
-                      </td>
-                    </tr>
-                  );
-                })()}
-              </tbody>
-            </table>
-            </React.Fragment>
+                            {/* Reference Range + Edit Icon */}
+                            <td>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px' }}>
+                                <span style={{ color: '#334155', fontWeight: 500 }}>{p.reference || '—'}</span>
+                                <button
+                                  type="button"
+                                  className="btn-icon"
+                                  title="Edit reference range"
+                                  onClick={() => showToast(`Edit reference range for ${p.name}`)}
+                                >
+                                  <Edit2 size={12} color="#94a3b8" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                      {(() => {
+                        const dlcTotal = getDlcSum(group.parameters);
+                        if (dlcTotal === null) return null;
+                        const isOk = Math.abs(dlcTotal - 100) < 0.01;
+                        return (
+                          <tr style={{ backgroundColor: '#f8fafc' }}>
+                            <td colSpan={2} />
+                            <td colSpan={3} style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 700, color: isOk ? '#15803d' : '#b45309' }}>
+                              DLC Total: {dlcTotal}% {isOk ? '' : '(Should equal 100%)'}
+                            </td>
+                          </tr>
+                        );
+                      })()}
+                    </tbody>
+                  </table>
+                </React.Fragment>
               );
             })}
 
