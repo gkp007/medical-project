@@ -174,6 +174,13 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
   // Modals & Feedback
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
+  const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
+  const [newAgentName, setNewAgentName] = useState('');
+  const [newAgentPhone, setNewAgentPhone] = useState('');
+  const [isOutsourceEnabled, setIsOutsourceEnabled] = useState(false);
+  const [outsourceSearch, setOutsourceSearch] = useState('');
+  const [isOutsourcePickerOpen, setIsOutsourcePickerOpen] = useState(false);
+  const outsourcePickerRef = useRef<HTMLDivElement>(null);
   const [testToDelete, setTestToDelete] = useState<SelectedInvestigation | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -648,12 +655,15 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
             Register a patient, add tests/panels/packages, and collect payment in one workflow.
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
           {lastRegNo && (
             <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155', backgroundColor: '#f1f5f9', padding: '6px 12px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
               Last Reg. no. <strong>{lastRegNo}</strong>
             </span>
           )}
+          <span style={{ fontSize: '12px', fontWeight: 600, color: '#0369a1', backgroundColor: '#f0f9ff', padding: '6px 12px', borderRadius: '6px', border: '1px solid #bae6fd' }}>
+            Courtesy limit: <strong>200 patients/day</strong>
+          </span>
           <Button
             variant="secondary"
             size="sm"
@@ -893,6 +903,13 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                   </button>
                 </div>
                 <Select value={doctorId} onChange={(e) => setDoctorId(e.target.value)} options={doctorsList} />
+                <button
+                  type="button"
+                  onClick={() => { window.history.pushState({}, '', '/manage/doctors'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'var(--color-primary-link)', padding: 0, textAlign: 'left', fontWeight: 500 }}
+                >
+                  Manage referrers
+                </button>
               </div>
 
               <Select
@@ -906,12 +923,26 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 ]}
               />
 
-              <Select
-                label="Sample collection agent"
-                value={collectionAgent}
-                onChange={(e) => setCollectionAgent(e.target.value)}
-                options={agentsList}
-              />
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1-5)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <label className="form-label">Sample collection agent</label>
+                  <button
+                    type="button"
+                    onClick={() => setIsAgentModalOpen(true)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--font-size-xs)', color: 'var(--color-primary-link)', fontWeight: 600 }}
+                  >
+                    + Add new
+                  </button>
+                </div>
+                <Select value={collectionAgent} onChange={(e) => setCollectionAgent(e.target.value)} options={agentsList} />
+                <button
+                  type="button"
+                  onClick={() => { window.history.pushState({}, '', '/manage/agents'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: '11px', color: 'var(--color-primary-link)', padding: 0, textAlign: 'left', fontWeight: 500 }}
+                >
+                  Manage agents
+                </button>
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 'var(--space-3)', marginBottom: 'var(--space-4)', alignItems: 'end' }}>
@@ -1097,6 +1128,110 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 </tbody>
               </table>
             </div>
+
+            {/* Quick links below Investigations + Outsource Lab Toggle */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-3)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '12px' }}>
+                <button
+                  type="button"
+                  onClick={() => { window.history.pushState({}, '', '/manage/tests'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0284c7', fontWeight: 600, padding: 0 }}
+                >
+                  + Add New Test
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { window.history.pushState({}, '', '/manage/ratelist'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0284c7', fontWeight: 600, padding: 0 }}
+                >
+                  Ratelist
+                </button>
+              </div>
+              {modality === 'LAB' && (
+                <button
+                  type="button"
+                  onClick={() => setIsOutsourceEnabled((prev) => !prev)}
+                  style={{
+                    padding: '4px 10px',
+                    borderRadius: '6px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    border: isOutsourceEnabled ? '1px solid #7c3aed' : '1px dashed #94a3b8',
+                    backgroundColor: isOutsourceEnabled ? '#f5f3ff' : '#f8fafc',
+                    color: isOutsourceEnabled ? '#6d28d9' : '#475569',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isOutsourceEnabled ? '✓ OUTSOURCE LAB Active' : '+ Also add OUTSOURCE LAB'}
+                </button>
+              )}
+            </div>
+
+            {isOutsourceEnabled && modality === 'LAB' && (
+              <div ref={outsourcePickerRef} style={{ marginBottom: 'var(--space-4)', padding: '12px', borderRadius: '8px', border: '1px solid #ddd6fe', backgroundColor: '#faf5ff', position: 'relative' }}>
+                <label className="form-label" style={{ marginBottom: '6px', display: 'block', color: '#5b21b6' }}>
+                  Outsource Lab Investigations
+                </label>
+                <div style={{ position: 'relative' }}>
+                  <Search size={15} color="#7c3aed" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+                  <input
+                    type="text"
+                    className="input-control"
+                    style={{ paddingLeft: '32px' }}
+                    placeholder="Search outsource lab tests..."
+                    value={outsourceSearch}
+                    onFocus={() => setIsOutsourcePickerOpen(true)}
+                    onChange={(e) => {
+                      setOutsourceSearch(e.target.value);
+                      setIsOutsourcePickerOpen(true);
+                    }}
+                  />
+                </div>
+                {isOutsourcePickerOpen && (
+                  <div style={{ position: 'absolute', left: 12, right: 12, top: '76px', zIndex: 40, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15,23,42,0.12)', maxHeight: '220px', overflowY: 'auto' }}>
+                    {catalogEntries
+                      .filter((item) =>
+                        !outsourceSearch.trim() ||
+                        item.name.toLowerCase().includes(outsourceSearch.toLowerCase()) ||
+                        item.code.toLowerCase().includes(outsourceSearch.toLowerCase())
+                      )
+                      .slice(0, 15)
+                      .map((entry) => (
+                        <button
+                          key={`out-${entry.key}`}
+                          type="button"
+                          onClick={() => {
+                            if (selectedTests.some((t) => t.code === entry.code)) {
+                              showToast(`${entry.name} is already added.`);
+                              return;
+                            }
+                            setSelectedTests((prev) => [
+                              ...prev,
+                              {
+                                testId: entry.id,
+                                code: entry.code,
+                                name: `${entry.name} (Outsource)`,
+                                department: 'Outsource Lab',
+                                specimen: entry.specimen || 'Serum',
+                                rate: entry.rate,
+                                discount: 0,
+                                netAmount: entry.rate,
+                                deliveryTime: entry.deliveryTime || 'Within 24h',
+                              },
+                            ]);
+                            setOutsourceSearch('');
+                            setIsOutsourcePickerOpen(false);
+                          }}
+                          style={{ width: '100%', textAlign: 'left', padding: '8px 12px', border: 'none', borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', fontSize: '12px' }}
+                        >
+                          <span style={{ fontWeight: 600, color: '#0f172a' }}>{entry.name}</span>
+                          <span style={{ fontWeight: 700, color: '#6d28d9' }}>Rs.{entry.rate}</span>
+                        </button>
+                      ))}
+                  </div>
+                )}
+              </div>
+            )}
 
             {/* Expandable + Sample collected at */}
             {!showSampleCollectedAt ? (
@@ -1344,6 +1479,47 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       )}
 
       <DoctorModal isOpen={isDoctorModalOpen} onClose={() => setIsDoctorModalOpen(false)} onSave={handleSaveDoctor} />
+
+      <Modal isOpen={isAgentModalOpen} onClose={() => setIsAgentModalOpen(false)} title="Add Sample Collection Agent" size="sm">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          <Input
+            label="Agent Name *"
+            value={newAgentName}
+            onChange={(e) => setNewAgentName(e.target.value)}
+            placeholder="e.g. Ramesh Kumar"
+          />
+          <Input
+            label="Mobile Number"
+            value={newAgentPhone}
+            onChange={(e) => setNewAgentPhone(e.target.value)}
+            placeholder="10-digit mobile"
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '6px' }}>
+            <Button variant="secondary" onClick={() => setIsAgentModalOpen(false)}>Cancel</Button>
+            <Button
+              variant="primary"
+              onClick={async () => {
+                if (!newAgentName.trim()) { showToast('Agent name is required'); return; }
+                let createdId = `agent-${Date.now()}`;
+                try {
+                  const res = await mastersApi.createAgent({ name: newAgentName.trim(), mobile: newAgentPhone.trim() });
+                  if (res?.data?.id) createdId = res.data.id;
+                } catch {
+                  // keep local option
+                }
+                setAgentsList((prev) => [...prev, { label: newAgentName.trim(), value: createdId }]);
+                setCollectionAgent(createdId);
+                setNewAgentName('');
+                setNewAgentPhone('');
+                setIsAgentModalOpen(false);
+                showToast(`Added collection agent: ${newAgentName.trim()}`);
+              }}
+            >
+              Save Agent
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {testToDelete && (
         <ConfirmationModal
