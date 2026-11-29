@@ -22,6 +22,8 @@ import {
 import { Gender, AgeUnit, NamePrefix } from '../../types/patient.types';
 import { SelectedInvestigation } from '../../types/test.types';
 import { casesApi, mastersApi, doctorApi, patientApi } from '../../services/api';
+import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
+import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
 
 export interface NewBillPageProps {
   onSaveAndEnterResults: () => void;
@@ -283,8 +285,12 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         }
 
         const merged: CatalogEntry[] = [];
+        const seenTestNames = new Set<string>();
+        const seenPanelNames = new Set<string>();
+
         if (testsRes.success && Array.isArray(testsRes.data) && testsRes.data.length > 0) {
           testsRes.data.forEach((t: any) => {
+            seenTestNames.add(String(t.name || '').trim().toLowerCase());
             merged.push({
               key: `test:${t.id || t.code}`,
               id: t.id || t.code,
@@ -297,12 +303,29 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               deliveryTime: `Within ${t.tatHours || 4}h`,
             });
           });
-        } else {
-          merged.push(...FALLBACK_TESTS);
         }
+
+        // Merge all 252 master tests from ALL_LABSMART_TESTS so every test is selectable in New Bill
+        ALL_LABSMART_TESTS.forEach((t) => {
+          const normKey = t.name.trim().toLowerCase();
+          if (seenTestNames.has(normKey)) return;
+          seenTestNames.add(normKey);
+          merged.push({
+            key: `test:${t.id}`,
+            id: t.id,
+            itemType: 'test',
+            code: t.shortName || t.id,
+            name: t.name,
+            department: t.category || 'Pathology',
+            specimen: 'Sample',
+            rate: Number(t.ratelistEntries?.[0]?.fee ?? t.price ?? 100),
+            deliveryTime: 'Within 4h',
+          });
+        });
 
         if (panelsRes.success && Array.isArray(panelsRes.data)) {
           panelsRes.data.forEach((p: any) => {
+            seenPanelNames.add(String(p.name || '').trim().toLowerCase());
             merged.push({
               key: `panel:${p.id}`,
               id: p.id,
@@ -316,6 +339,24 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
             });
           });
         }
+
+        // Merge all master panels from ALL_LABSMART_PANELS
+        ALL_LABSMART_PANELS.forEach((p) => {
+          const normKey = p.name.trim().toLowerCase();
+          if (seenPanelNames.has(normKey)) return;
+          seenPanelNames.add(normKey);
+          merged.push({
+            key: `panel:${p.id}`,
+            id: p.id,
+            itemType: 'panel',
+            code: p.name,
+            name: p.name,
+            department: p.category || 'Panel',
+            specimen: 'Panel Group',
+            rate: Number(p.ratelistEntries?.[0]?.fee ?? 250),
+            deliveryTime: 'Within 6h',
+          });
+        });
 
         if (pkgsRes.success && Array.isArray(pkgsRes.data)) {
           pkgsRes.data.forEach((pkg: any) => {
@@ -1011,7 +1052,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                       No matching tests, panels, or packages found for {modality}.
                     </div>
                   ) : (
-                    filteredCatalog.slice(0, 60).map((entry) => {
+                    filteredCatalog.slice(0, 350).map((entry) => {
                       const alreadyAdded = selectedTests.some((t) => t.testId === entry.id || t.code === entry.code);
                       return (
                         <button
