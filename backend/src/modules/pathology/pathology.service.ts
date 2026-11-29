@@ -212,7 +212,7 @@ export class PathologyService {
     const structuredTests = caseRecord.items.map(item => {
       if (!item.test) {
         return {
-          testId: item.testId,
+          testId: item.testId || item.testCode || item.id,
           testCode: item.testCode,
           testName: item.testName,
           department: item.department || 'Laboratory',

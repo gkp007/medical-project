@@ -83,13 +83,15 @@ export class CaseService {
     }
 
     // 2. Fetch Investigations, Panels, and Packages to calculate gross and line items
-    const testIds = data.investigations.map((i: any) => i.testId);
+    const testIds = data.investigations.map((i: any) => i.testId).filter(Boolean);
+    const testNames = data.investigations.map((i: any) => i.name).filter(Boolean);
     const [tests, panels, packages] = await Promise.all([
       prisma.investigation.findMany({
         where: {
           OR: [
             { id: { in: testIds } },
-            { code: { in: testIds } }
+            { code: { in: testIds } },
+            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
           ]
         },
         include: { parameters: { include: { ranges: true } } }
@@ -98,7 +100,8 @@ export class CaseService {
         where: {
           OR: [
             { id: { in: testIds } },
-            { name: { in: testIds } }
+            { name: { in: testIds } },
+            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
           ]
         }
       }),
@@ -106,7 +109,8 @@ export class CaseService {
         where: {
           OR: [
             { id: { in: testIds } },
-            { code: { in: testIds } }
+            { code: { in: testIds } },
+            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
           ]
         }
       })
@@ -116,7 +120,12 @@ export class CaseService {
     const caseItemsData: any[] = [];
 
     for (const selectedInfo of data.investigations) {
-      const matchedTest = tests.find((t) => t.id === selectedInfo.testId || t.code === selectedInfo.testId);
+      const matchedTest = tests.find(
+        (t) =>
+          t.id === selectedInfo.testId ||
+          t.code === selectedInfo.testId ||
+          (selectedInfo.name && t.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
+      );
       if (matchedTest) {
         const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : matchedTest.rate;
         const discount = selectedInfo.discount || 0;
@@ -136,14 +145,19 @@ export class CaseService {
         continue;
       }
 
-      const matchedPanel = panels.find((p) => p.id === selectedInfo.testId || p.name === selectedInfo.testId);
+      const matchedPanel = panels.find(
+        (p) =>
+          p.id === selectedInfo.testId ||
+          p.name === selectedInfo.testId ||
+          (selectedInfo.name && p.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
+      );
       if (matchedPanel) {
         const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : Number(matchedPanel.panelPrice || 0);
         const discount = selectedInfo.discount || 0;
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
         caseItemsData.push({
-          testId: matchedPanel.id,
+          testId: null,
           testCode: matchedPanel.name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 24),
           testName: matchedPanel.name,
           department: matchedPanel.department || matchedPanel.category || 'Pathology',
@@ -156,14 +170,19 @@ export class CaseService {
         continue;
       }
 
-      const matchedPkg = packages.find((pkg) => pkg.id === selectedInfo.testId || pkg.code === selectedInfo.testId);
+      const matchedPkg = packages.find(
+        (pkg) =>
+          pkg.id === selectedInfo.testId ||
+          pkg.code === selectedInfo.testId ||
+          (selectedInfo.name && pkg.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
+      );
       if (matchedPkg) {
         const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : Number(matchedPkg.packagePrice || 0);
         const discount = selectedInfo.discount || 0;
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
         caseItemsData.push({
-          testId: matchedPkg.id,
+          testId: null,
           testCode: matchedPkg.code,
           testName: matchedPkg.name,
           department: selectedInfo.department || 'Package',
@@ -183,8 +202,8 @@ export class CaseService {
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
         caseItemsData.push({
-          testId: selectedInfo.testId,
-          testCode: selectedInfo.testId,
+          testId: null,
+          testCode: selectedInfo.testId || String(selectedInfo.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 24),
           testName: selectedInfo.name,
           department: selectedInfo.department || 'Pathology',
           specimen: 'Serum',

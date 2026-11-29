@@ -278,8 +278,8 @@ model CaseItem {
   id           String        @id @default(uuid())
   caseId       String
   case         Case          @relation(fields: [caseId], references: [id], onDelete: Cascade)
-  testId       String
-  test         Investigation @relation(fields: [testId], references: [id])
+  testId       String?
+  test         Investigation? @relation(fields: [testId], references: [id], onDelete: SetNull)
   testCode     String
   testName     String
   department   String
