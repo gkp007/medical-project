@@ -24,6 +24,12 @@ import {
   Loader2,
 } from 'lucide-react';
 import { pathologyApi } from '../../services/api';
+import {
+  getFormulaForParam,
+  recalculateParams,
+  getDlcSum,
+  getMagnitudeWarning,
+} from './labFormulas';
 
 export interface EnterResultsPageProps {
   onBack: () => void;
@@ -400,6 +406,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         return p;
       })
     );
+  };
+
+  const handleParamBlur = (id: string) => {
+    setParams((prev) => recalculateParams(prev, ageSex, id));
   };
 
   const testGroups = useMemo(() => {
@@ -985,6 +995,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     flag = 'H';
                     isOutOfRange = true;
                   }
+                  const formulaSpec = getFormulaForParam(p.name);
+                  const isCalc = Boolean(formulaSpec || p.isCalculated);
+                  const magnitudeWarning = getMagnitudeWarning(p);
                   return (
                     <tr key={p.id}>
                       {/* Parameter Name with Checkbox */}
@@ -995,8 +1008,13 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                             defaultChecked
                             style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
                           />
-                          <div style={{ fontWeight: p.isSubtest ? 500 : 600, color: '#1e293b', fontSize: '13px' }}>
-                            {p.name} {p.isOptional && <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Optional)</span>}
+                          <div>
+                            <div style={{ fontWeight: p.isSubtest ? 500 : 600, color: '#1e293b', fontSize: '13px' }}>
+                              {p.name} {p.isOptional && <span style={{ fontSize: '11px', color: '#94a3b8' }}>(Optional)</span>}
+                            </div>
+                            {formulaSpec && (
+                              <div style={{ fontSize: '11px', color: '#64748b' }}>Method: Calculated</div>
+                            )}
                           </div>
                         </div>
                       </td>
@@ -1019,7 +1037,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         )}
                       </td>
 
-                      {/* Value Input + Plus button */}
+                      {/* Value Input + Formula Badge + Plus button */}
                       <td>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <input
@@ -1027,6 +1045,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                             value={p.value}
                             placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
                             onChange={(e) => handleParamChange(p.id, e.target.value)}
+                            onBlur={() => handleParamBlur(p.id)}
                             className="input-control"
                             style={{
                               width: p.inputType === 'text' ? '150px' : '90px',
@@ -1034,10 +1053,33 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               fontSize: '13px',
                               fontWeight: isOutOfRange ? 700 : 500,
                               color: isOutOfRange ? '#dc2626' : '#0f172a',
-                              borderColor: isOutOfRange ? '#f87171' : '#cbd5e1',
-                              backgroundColor: isOutOfRange ? '#fef2f2' : '#ffffff',
+                              borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
+                              backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
                             }}
                           />
+                          {formulaSpec && (
+                            <span
+                              title={`Formula: ${formulaSpec.label}`}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                justifyContent: 'center',
+                                width: '20px',
+                                height: '20px',
+                                borderRadius: '4px',
+                                backgroundColor: '#e0f2fe',
+                                color: '#0284c7',
+                                fontSize: '12px',
+                                fontWeight: 800,
+                                fontStyle: 'italic',
+                                fontFamily: 'Georgia, serif',
+                                cursor: 'help',
+                                flexShrink: 0,
+                              }}
+                            >
+                              f
+                            </span>
+                          )}
                           <button
                             type="button"
                             onClick={() => showToast(`Add finding comment to ${p.name}`)}
@@ -1059,6 +1101,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                             <Plus size={13} />
                           </button>
                         </div>
+                        {magnitudeWarning && (
+                          <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', fontWeight: 500 }}>
+                            {magnitudeWarning}
+                          </div>
+                        )}
                       </td>
 
                       {/* Unit */}
@@ -1081,6 +1128,19 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     </tr>
                   );
                 })}
+                {(() => {
+                  const dlcTotal = getDlcSum(group.parameters);
+                  if (dlcTotal === null) return null;
+                  const isOk = Math.abs(dlcTotal - 100) < 0.01;
+                  return (
+                    <tr style={{ backgroundColor: '#f8fafc' }}>
+                      <td colSpan={2} />
+                      <td colSpan={3} style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 700, color: isOk ? '#15803d' : '#b45309' }}>
+                        DLC Total: {dlcTotal}% {isOk ? '' : '(Should equal 100%)'}
+                      </td>
+                    </tr>
+                  );
+                })()}
               </tbody>
             </table>
             </React.Fragment>
