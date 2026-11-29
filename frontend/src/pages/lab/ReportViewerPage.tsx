@@ -254,6 +254,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
           if (pData.case?.interpretation || pData.interpretation?.text) {
             setInterpretation(pData.case?.interpretation || pData.interpretation?.text);
+          } else {
+            setInterpretation('');
           }
         }
       } catch (err) {
@@ -1211,11 +1213,14 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
               {/* Clinical Interpretation / Pathology Remarks */}
               {interpretation && !shouldSkipInterpretation && (
-                <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5 }}>
-                  <strong style={{ display: 'block', marginBottom: '2px', color: '#0f172a', fontWeight: 800 }}>
+                <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
+                  <strong style={{ display: 'block', marginBottom: '4px', color: '#0f172a', fontWeight: 800 }}>
                     Clinical Interpretation:
                   </strong>
-                  <p style={{ margin: 0, color: '#334155' }}>{interpretation}</p>
+                  <div
+                    className="report-interpretation-body"
+                    dangerouslySetInnerHTML={{ __html: interpretation }}
+                  />
                 </div>
               )}
             </>

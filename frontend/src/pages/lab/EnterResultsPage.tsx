@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import {
@@ -15,16 +15,67 @@ import {
   Activity,
   Edit2,
   Plus,
+  Bold,
+  Italic,
+  Underline,
+  Undo2,
+  Redo2,
+  AlignLeft,
+  AlignCenter,
+  AlignRight,
+  AlignJustify,
+  List,
+  ListOrdered,
+  Table,
+  RemoveFormatting,
+  ExternalLink,
 } from 'lucide-react';
 import { casesApi, pathologyApi } from '../../services/api';
 import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
 import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
+import { TESTS_LIBRARY_DATA, PANELS_LIBRARY_DATA } from './interpretationsLibraryData';
 import {
   getFormulaForParam,
   recalculateParams,
   getDlcSum,
   getMagnitudeWarning,
 } from './labFormulas';
+
+const ALL_INTERPRETATION_LIBRARY = [...PANELS_LIBRARY_DATA, ...TESTS_LIBRARY_DATA];
+
+const resolveDefaultInterpretationHtml = (testNames: string[]): string => {
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const matchedHtmls: string[] = [];
+  const seenIds = new Set<string>();
+
+  for (const rawName of testNames) {
+    const n = norm(rawName);
+    if (!n) continue;
+    const exact = ALL_INTERPRETATION_LIBRARY.find((item) => norm(item.name) === n);
+    const aliasMatch =
+      exact ||
+      ALL_INTERPRETATION_LIBRARY.find((item) => {
+        const inorm = norm(item.name);
+        return (
+          n.includes(inorm) ||
+          inorm.includes(n) ||
+          (n.includes('kft') && inorm.includes('kft')) ||
+          (n.includes('kidney function') && inorm.includes('kidney function')) ||
+          (n.includes('lft') && inorm.includes('lft')) ||
+          (n.includes('liver function') && inorm.includes('liver function')) ||
+          (n.includes('cbc') && inorm.includes('cbc')) ||
+          (n.includes('complete blood count') && inorm.includes('complete blood count')) ||
+          (n.includes('lipid') && inorm.includes('lipid')) ||
+          (n.includes('thyroid') && inorm.includes('thyroid'))
+        );
+      });
+    if (aliasMatch && !seenIds.has(aliasMatch.id) && aliasMatch.htmlContent) {
+      seenIds.add(aliasMatch.id);
+      matchedHtmls.push(aliasMatch.htmlContent);
+    }
+  }
+  return matchedHtmls.join('<br/>');
+};
 
 export interface EnterResultsPageProps {
   onBack: () => void;
@@ -339,13 +390,17 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
   const [params, setParams] = useState<TestParam[]>([]);
 
-  // Clinical Notes & Remarks
-  const [moreDetails, setMoreDetails] = useState(
-    'Normal hemogram with normocytic normochromic red cell morphology. Adequate platelets on smear.'
-  );
-  const [isInterpretationEditorOpen, setIsInterpretationEditorOpen] = useState(false);
-  const [interpretationTemplates, setInterpretationTemplates] = useState<any[]>([]);
+  // Clinical Notes & Remarks (HTML rich text)
+  const [moreDetails, setMoreDetails] = useState('');
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const [interpretationTemplates, setInterpretationTemplates] = useState<any[]>(ALL_INTERPRETATION_LIBRARY);
   const [isLoadingInterpretations, setIsLoadingInterpretations] = useState(false);
+
+  useEffect(() => {
+    if (editorRef.current && editorRef.current.innerHTML !== moreDetails) {
+      editorRef.current.innerHTML = moreDetails || '';
+    }
+  }, [moreDetails]);
 
 
   // Load live case metadata and parameters from backend
@@ -497,8 +552,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           } else {
             setParams(getFallbackParamsForCase(caseId, regNo));
           }
-          if (interpretation?.text || typeof interpretation === 'string') {
-            setMoreDetails(typeof interpretation === 'string' ? interpretation : interpretation.text);
+          const interpText = typeof interpretation === 'string' ? interpretation : interpretation?.text;
+          if (interpText && interpText.trim()) {
+            setMoreDetails(interpText);
+          } else if (Array.isArray(tests) && tests.length > 0) {
+            const matchedHtml = resolveDefaultInterpretationHtml(tests.map((t: any) => t.testName || t.name || ''));
+            if (matchedHtml) setMoreDetails(matchedHtml);
           }
         } else {
           setParams(getFallbackParamsForCase(caseId, regNo));
@@ -520,6 +579,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             if (Array.isArray(c.items) && c.items.length > 0) {
               const resolved = c.items.flatMap((it: any) => resolveCatalogParamsForItem(it));
               setParams(resolved);
+              const matchedHtml = resolveDefaultInterpretationHtml(c.items.map((it: any) => it.testName || it.name || ''));
+              if (matchedHtml) setMoreDetails(matchedHtml);
               return;
             }
           }
@@ -598,22 +659,33 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   };
 
   const appendInterpretationSection = (heading: string, body: string) => {
-    setMoreDetails((current) => `${current.trim()}${current.trim() ? '\n\n' : ''}${heading}\n${body}`);
-    setIsInterpretationEditorOpen(true);
+    const addition = `<p><strong>${heading}</strong><br/>${body}</p>`;
+    setMoreDetails((current) => `${current.trim()}${current.trim() ? '<br/>' : ''}${addition}`);
   };
 
-  const openInterpretationEditor = async () => {
-    setIsInterpretationEditorOpen(true);
-    if (interpretationTemplates.length > 0) return;
+  const execEditorCmd = (command: string, value?: string) => {
+    if (editorRef.current) {
+      editorRef.current.focus();
+      document.execCommand(command, false, value);
+      setMoreDetails(editorRef.current.innerHTML);
+    }
+  };
 
+  const insertInterpretationTable = () => {
+    const tableHtml = `<table style="border-collapse: collapse; width: 100%; border: 1px solid #cbd5e1; margin: 8px 0;" border="1"><thead><tr style="background-color: #f8fafc;"><th style="padding: 8px 12px; text-align: left; border: 1px solid #cbd5e1;">Parameter / Cause</th><th style="padding: 8px 12px; text-align: left; border: 1px solid #cbd5e1;">Clinical Significance</th></tr></thead><tbody><tr><td style="padding: 8px 12px; border: 1px solid #cbd5e1;">Finding 1</td><td style="padding: 8px 12px; border: 1px solid #cbd5e1;">Details</td></tr></tbody></table>`;
+    execEditorCmd('insertHTML', tableHtml);
+  };
+
+  const loadBackendInterpretations = async () => {
     setIsLoadingInterpretations(true);
     try {
       const res = await pathologyApi.getInterpretations({ limit: 50 });
       const templates = Array.isArray(res?.data) ? res.data : (res?.data?.interpretations || []);
-      setInterpretationTemplates(templates);
-    } catch (err) {
-      console.error('Failed to load clinical interpretation templates:', err);
-      showToast('Clinical interpretation library is unavailable right now.');
+      if (templates.length > 0) {
+        setInterpretationTemplates([...ALL_INTERPRETATION_LIBRARY, ...templates]);
+      }
+    } catch {
+      // keep local library
     } finally {
       setIsLoadingInterpretations(false);
     }
@@ -1380,7 +1452,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             </div>
           </div>
 
-          {/* Interpretations Section */}
+          {/* Interpretations Section (Inline Labsmart Rich-Text Editor) */}
           <div
             style={{
               backgroundColor: '#ffffff',
@@ -1389,79 +1461,133 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               padding: '16px',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
               <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: '#0f172a' }}>
-                Clinical Interpretations
+                Interpretation
               </h3>
-              <button
-                type="button"
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#0284c7',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-                onClick={openInterpretationEditor}
-              >
-                Edit
-              </button>
+              <span style={{ fontSize: '11px', color: '#64748b' }}>
+                Use <kbd style={{ padding: '1px 5px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Shift</kbd> + <kbd style={{ padding: '1px 5px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Enter</kbd> key to go to new line.
+              </span>
             </div>
-            {!isInterpretationEditorOpen ? (
-              <>
-                <p style={{ fontSize: '12px', color: '#475569', lineHeight: 1.5, marginBottom: '12px' }}>
-                  {moreDetails || 'No clinical interpretation has been added for this report.'}
-                </p>
-                <button type="button" onClick={openInterpretationEditor} style={{ padding: '6px 10px', border: '1px solid #93c5fd', borderRadius: '5px', background: '#ffffff', color: '#2563eb', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>
-                  Edit interpretation
-                </button>
-              </>
-            ) : (
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 10px', marginBottom: '10px', borderRadius: '6px', background: '#fdf2f8', color: '#475569', fontSize: '12px' }}>
-                  <span>📄 You can copy interpretations from the <strong style={{ color: '#2563eb' }}>Library</strong> to update.</span>
-                  <span style={{ padding: '2px 6px', borderRadius: '999px', background: '#fbcfe8', color: '#db2777', fontWeight: 700, fontSize: '10px' }}>NEW</span>
-                </div>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap' }}>
-                  <select
-                    aria-label="Clinical interpretation library"
-                    defaultValue=""
-                    disabled={isLoadingInterpretations}
-                    onChange={(event) => {
-                      const template = interpretationTemplates.find((item) => item.id === event.target.value);
-                      if (template) {
-                        setMoreDetails(template.content || template.text || template.interpretation || '');
-                        showToast(`Applied ${template.title || template.name || 'clinical interpretation'} template.`);
-                      }
-                    }}
-                    className="select-control"
-                    style={{ maxWidth: '360px', fontSize: '12px' }}
-                  >
-                    <option value="">{isLoadingInterpretations ? 'Loading interpretation library…' : 'Copy from interpretation library…'}</option>
-                    {interpretationTemplates.map((template) => (
-                      <option key={template.id} value={template.id}>{template.title || template.name || 'Clinical interpretation template'}</option>
-                    ))}
-                  </select>
-                  <button type="button" onClick={() => appendInterpretationSection('Clinical Notes:', '')} style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#334155', fontWeight: 700, cursor: 'pointer' }}>B</button>
-                  <button type="button" onClick={() => appendInterpretationSection('Possible causes of abnormal parameters:', '')} style={{ padding: '5px 8px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#fff', color: '#334155', cursor: 'pointer' }}>Add table heading</button>
-                </div>
-                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
-                  Clinical notes / Pathologist impression
-                </label>
-                <textarea
-                  className="input-control"
-                  rows={11}
-                  value={moreDetails}
-                  onChange={(e) => setMoreDetails(e.target.value)}
-                  placeholder="Enter clinical notes, abnormal parameter interpretation, and pathologist impression…"
-                  style={{ fontSize: '13px', lineHeight: 1.55, fontFamily: 'inherit', resize: 'vertical' }}
-                />
-                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
-                  <button type="button" onClick={() => setIsInterpretationEditorOpen(false)} style={{ padding: '6px 10px', border: '1px solid #cbd5e1', borderRadius: '5px', background: '#fff', color: '#475569', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}>Done editing</button>
-                </div>
+
+            {/* Library Banner + Selector */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 12px', marginBottom: '10px', borderRadius: '6px', background: '#fdf2f8', border: '1px solid #fbcfe8', color: '#475569', fontSize: '12px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <span>You can now copy interpretations from <strong style={{ color: '#2563eb' }}>Library</strong> <ExternalLink size={12} style={{ display: 'inline', verticalAlign: 'middle', color: '#2563eb' }} /> to update.</span>
+                <span style={{ padding: '2px 7px', borderRadius: '999px', background: '#fbcfe8', color: '#db2777', fontWeight: 700, fontSize: '10px' }}>NEW</span>
               </div>
-            )}
+              <select
+                aria-label="Clinical interpretation library"
+                defaultValue=""
+                disabled={isLoadingInterpretations}
+                onFocus={() => { if (interpretationTemplates.length === ALL_INTERPRETATION_LIBRARY.length) loadBackendInterpretations(); }}
+                onChange={(event) => {
+                  const template = interpretationTemplates.find((item) => item.id === event.target.value);
+                  if (template) {
+                    const html = template.htmlContent || template.content || template.text || template.interpretation || '';
+                    setMoreDetails(html);
+                    showToast(`Applied ${template.title || template.name || 'clinical interpretation'} template.`);
+                  }
+                }}
+                className="select-control"
+                style={{ maxWidth: '300px', fontSize: '12px', height: '30px' }}
+              >
+                <option value="">{isLoadingInterpretations ? 'Loading library…' : 'Copy from Library…'}</option>
+                {interpretationTemplates.map((template) => (
+                  <option key={template.id} value={template.id}>{template.title || template.name || 'Clinical interpretation'}</option>
+                ))}
+              </select>
+            </div>
+
+            {/* Rich Text Toolbar */}
+            <div
+              style={{
+                border: '1px solid #cbd5e1',
+                borderBottom: 'none',
+                borderTopLeftRadius: '6px',
+                borderTopRightRadius: '6px',
+                backgroundColor: '#f8fafc',
+                padding: '6px 8px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <button type="button" title="Clear formatting" onClick={() => execEditorCmd('removeFormat')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><RemoveFormatting size={14} /></button>
+              <button type="button" title="Save interpretation" onClick={handleSaveOnly} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Save size={14} /></button>
+              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
+              <select
+                aria-label="Font family"
+                defaultValue=""
+                onChange={(e) => { if (e.target.value) execEditorCmd('fontName', e.target.value); }}
+                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
+              >
+                <option value="">System Font</option>
+                <option value="Arial">Arial</option>
+                <option value="Georgia">Georgia</option>
+                <option value="Times New Roman">Times New Roman</option>
+              </select>
+              <select
+                aria-label="Block format"
+                defaultValue="p"
+                onChange={(e) => execEditorCmd('formatBlock', e.target.value)}
+                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
+              >
+                <option value="p">Paragraph</option>
+                <option value="h3">Heading 3</option>
+                <option value="h4">Heading 4</option>
+              </select>
+              <select
+                aria-label="Font size"
+                defaultValue="3"
+                onChange={(e) => execEditorCmd('fontSize', e.target.value)}
+                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
+              >
+                <option value="2">10pt</option>
+                <option value="3">12pt</option>
+                <option value="4">14pt</option>
+                <option value="5">16pt</option>
+              </select>
+              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
+              <button type="button" title="Undo" onClick={() => execEditorCmd('undo')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Undo2 size={14} /></button>
+              <button type="button" title="Redo" onClick={() => execEditorCmd('redo')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Redo2 size={14} /></button>
+              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
+              <button type="button" title="Bold" onClick={() => execEditorCmd('bold')} style={{ padding: '4px 6px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#ffffff', cursor: 'pointer', color: '#0f172a', fontWeight: 700 }}><Bold size={14} /></button>
+              <button type="button" title="Italic" onClick={() => execEditorCmd('italic')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Italic size={14} /></button>
+              <button type="button" title="Underline" onClick={() => execEditorCmd('underline')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Underline size={14} /></button>
+              <button type="button" title="Insert table" onClick={insertInterpretationTable} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Table size={14} /></button>
+              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
+              <button type="button" title="Align left" onClick={() => execEditorCmd('justifyLeft')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignLeft size={14} /></button>
+              <button type="button" title="Align center" onClick={() => execEditorCmd('justifyCenter')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignCenter size={14} /></button>
+              <button type="button" title="Align right" onClick={() => execEditorCmd('justifyRight')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignRight size={14} /></button>
+              <button type="button" title="Justify" onClick={() => execEditorCmd('justifyFull')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignJustify size={14} /></button>
+              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
+              <button type="button" title="Bullet list" onClick={() => execEditorCmd('insertUnorderedList')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><List size={14} /></button>
+              <button type="button" title="Numbered list" onClick={() => execEditorCmd('insertOrderedList')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><ListOrdered size={14} /></button>
+            </div>
+
+            {/* Editable Rich-Text Area */}
+            <div
+              ref={editorRef}
+              contentEditable
+              suppressContentEditableWarning
+              onInput={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
+              onBlur={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
+              style={{
+                minHeight: '220px',
+                border: '1px solid #cbd5e1',
+                borderBottomLeftRadius: '6px',
+                borderBottomRightRadius: '6px',
+                padding: '14px 16px',
+                fontSize: '13px',
+                lineHeight: 1.6,
+                color: '#1e293b',
+                backgroundColor: '#ffffff',
+                outline: 'none',
+                overflowX: 'auto',
+              }}
+            />
           </div>
         </div>
       </div>
