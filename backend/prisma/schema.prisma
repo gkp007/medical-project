@@ -485,6 +485,21 @@ model ClinicSetting {
   smtpSenderName      String?  @default("Apex Diagnostic Centre")
   smtpSenderEmail     String?  @default("reports@apexdiagnostics.com")
 
+  // Labsmart Setup & Onboarding Fields
+  addressLine2             String?
+  city                     String?  @default("Gurugram")
+  postalCode               String?  @default("122001")
+  stateName                String?  @default("Haryana")
+  enabledCaseTypes         String?
+  regNoAlias               String?  @default("AMC")
+  regNoStart               Int      @default(1001)
+  useUhid                  Boolean  @default(true)
+  reportModificationWindow String   @default("1 month")
+  kycOwnerName             String?
+  kycOwnerMobile           String?
+  kycDocsNote              String?
+  googleReviewUrl          String?
+
   updatedAt           DateTime @updatedAt
 }
 

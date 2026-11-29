@@ -68,6 +68,7 @@ export const RatelistPage: React.FC = () => {
   const [entries, setEntries] = useState<RatelistEntry[]>(DEFAULT_RATELIST);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'inactive'>('active');
+  const [caseTypeTab, setCaseTypeTab] = useState<'LabCase' | 'OutsourceLabCase'>('LabCase');
   const [typeFilter, setTypeFilter] = useState<'all' | 'Test' | 'Panel' | 'Package' | 'Bill only'>('all');
   const [bulkPercent, setBulkPercent] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -329,6 +330,42 @@ export const RatelistPage: React.FC = () => {
         <span>
           Use <strong>TAB</strong> button on your keyboard to navigate and change the fees and doctor revenue shares one by one.
         </span>
+      </div>
+
+      {/* Case Type Tabs: Lab vs Outsource Lab */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+        <button
+          type="button"
+          onClick={() => setCaseTypeTab('LabCase')}
+          style={{
+            padding: '7px 16px',
+            borderRadius: '6px',
+            border: caseTypeTab === 'LabCase' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+            backgroundColor: caseTypeTab === 'LabCase' ? '#eff6ff' : '#ffffff',
+            color: caseTypeTab === 'LabCase' ? '#1d4ed8' : '#475569',
+            fontWeight: 600,
+            fontSize: '13px',
+            cursor: 'pointer',
+          }}
+        >
+          Lab (LabCase)
+        </button>
+        <button
+          type="button"
+          onClick={() => setCaseTypeTab('OutsourceLabCase')}
+          style={{
+            padding: '7px 16px',
+            borderRadius: '6px',
+            border: caseTypeTab === 'OutsourceLabCase' ? '1px solid #2563eb' : '1px solid #cbd5e1',
+            backgroundColor: caseTypeTab === 'OutsourceLabCase' ? '#eff6ff' : '#ffffff',
+            color: caseTypeTab === 'OutsourceLabCase' ? '#1d4ed8' : '#475569',
+            fontWeight: 600,
+            fontSize: '13px',
+            cursor: 'pointer',
+          }}
+        >
+          Outsource Lab (OutsourceLabCase)
+        </button>
       </div>
 
       {/* Filter Tabs */}

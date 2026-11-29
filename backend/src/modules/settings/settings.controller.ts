@@ -6,8 +6,10 @@ import { EmailService } from '../../shared/email/email.service.js';
 export class SettingsController {
   static async getSettings(_req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const settings = await prisma.clinicSetting.findUnique({
-        where: { id: 'clinic_default' }
+      const settings = await prisma.clinicSetting.upsert({
+        where: { id: 'clinic_default' },
+        update: {},
+        create: { id: 'clinic_default' }
       });
       res.status(200).json({ success: true, data: settings });
     } catch (err) {
@@ -17,9 +19,28 @@ export class SettingsController {
 
   static async updateSettings(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const updated = await prisma.clinicSetting.update({
+      const allowedKeys = [
+        'clinicName', 'tagline', 'registrationNo', 'nablAccreditationNo', 'phone', 'email',
+        'address', 'addressLine2', 'city', 'postalCode', 'stateName', 'enabledCaseTypes',
+        'gstin', 'headerMarginMm', 'footerMarginMm', 'leftMarginMm', 'rightMarginMm',
+        'watermarkEnabled', 'qrCodeEnabled', 'smsSenderId', 'dltPrincipalId',
+        'allowedIp', 'ipLockdownEnabled', 'monthlyTarget', 'logoUrl', 'stampUrl',
+        'regNoAlias', 'regNoStart', 'useUhid', 'reportModificationWindow',
+        'kycOwnerName', 'kycOwnerMobile', 'kycDocsNote', 'googleReviewUrl',
+        'smtpHost', 'smtpPort', 'smtpUser', 'smtpPassword', 'smtpSenderName', 'smtpSenderEmail'
+      ];
+      const data: Record<string, any> = {};
+      for (const k of allowedKeys) {
+        if (req.body[k] !== undefined) {
+          data[k] = k === 'enabledCaseTypes' && typeof req.body[k] !== 'string'
+            ? JSON.stringify(req.body[k])
+            : req.body[k];
+        }
+      }
+      const updated = await prisma.clinicSetting.upsert({
         where: { id: 'clinic_default' },
-        data: req.body
+        update: data,
+        create: { id: 'clinic_default', ...data }
       });
       res.status(200).json({ success: true, data: updated });
     } catch (err) {

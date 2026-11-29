@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { AcceptDueModal } from '../../components/organisms/modals/AcceptDueModal';
 import { CancelBillModal } from '../../components/organisms/modals/CancelBillModal';
-import { casesApi } from '../../services/api';
+import { casesApi, mastersApi } from '../../services/api';
 
 export interface CasesLedgerPageProps {
   onNavigateNewBill: () => void;
@@ -154,6 +154,16 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
     }
   };
 
+  const [agentOptions, setAgentOptions] = useState<string[]>(['Ramesh (Runner)', 'Sunil Kumar (Agent)']);
+
+  useEffect(() => {
+    mastersApi.listAgents().then((res) => {
+      if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+        setAgentOptions(res.data.map((a: any) => a.name).filter(Boolean));
+      }
+    }).catch(() => {});
+  }, []);
+
   useEffect(() => {
     fetchCases(undefined, page);
   }, [hasDueOnly, cancelledOnly, duration, page]);
@@ -281,7 +291,7 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
               onChange={(e) => setDuration(e.target.value)}
               style={{ width: '100%', padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', backgroundColor: '#ffffff' }}
             >
-              <option value="Past 7 days">Past 7 days (12 Oct to 19 Oct 2026)</option>
+              <option value="Past 7 days">Past 7 days</option>
               <option value="Past 30 days">Past 30 days</option>
               <option value="Past 90 days">Past 90 days</option>
               <option value="Custom range">Custom range</option>
@@ -362,8 +372,9 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
               style={{ width: '100%', padding: '7px 10px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', backgroundColor: '#ffffff' }}
             >
               <option value="All">All Agents</option>
-              <option value="Ramesh (Runner)">Ramesh (Runner)</option>
-              <option value="Sunil Kumar (Agent)">Sunil Kumar (Agent)</option>
+              {agentOptions.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
             </select>
           </div>
         </div>

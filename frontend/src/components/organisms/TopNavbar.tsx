@@ -67,6 +67,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const [selectedBranch, setSelectedBranch] = useState(activeBranch);
 
   const helpRef = useRef<HTMLDivElement>(null);
+  const [isSetupOpen, setIsSetupOpen] = useState(false);
+  const setupRef = useRef<HTMLDivElement>(null);
   const branchRef = useRef<HTMLDivElement>(null);
   const profileRef = useRef<HTMLDivElement>(null);
   const notifRef = useRef<HTMLDivElement>(null);
@@ -74,6 +76,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   // Close dropdowns on outside click
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
+      if (setupRef.current && !setupRef.current.contains(e.target as Node)) setIsSetupOpen(false);
       if (helpRef.current && !helpRef.current.contains(e.target as Node)) setIsHelpOpen(false);
       if (branchRef.current && !branchRef.current.contains(e.target as Node)) setIsBranchOpen(false);
       if (profileRef.current && !profileRef.current.contains(e.target as Node)) setIsProfileOpen(false);
@@ -416,6 +419,86 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <Gift size={14} color="#d97706" />
           <span>Refer</span>
         </button>
+
+        {/* Setup Dropdown (10 Labsmart Onboarding & Config Links) */}
+        <div style={{ position: 'relative' }} ref={setupRef}>
+          <button
+            type="button"
+            onClick={() => setIsSetupOpen(!isSetupOpen)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '5px',
+              height: '32px',
+              padding: '0 10px',
+              backgroundColor: '#ecfdf5',
+              border: '1px solid #a7f3d0',
+              color: '#047857',
+              borderRadius: '6px',
+              fontSize: '12px',
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
+            title="Laboratory Setup & Configuration"
+          >
+            <Settings size={13} />
+            <span>Setup</span>
+            <ChevronDown size={12} />
+          </button>
+          {isSetupOpen && (
+            <div
+              style={{
+                position: 'absolute',
+                top: '40px',
+                right: 0,
+                width: '210px',
+                backgroundColor: '#ffffff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                boxShadow: '0 10px 25px rgba(15,23,42,0.12)',
+                padding: '6px 0',
+                zIndex: 80,
+              }}
+            >
+              {[
+                { label: 'KYC', action: () => { localStorage.setItem('labsmart_settings_tab', 'kyc'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Center details', action: () => { localStorage.setItem('labsmart_settings_tab', 'branch'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Ratelist', action: () => { window.history.pushState({}, '', '/manage/ratelist'); window.dispatchEvent(new PopStateEvent('popstate')); } },
+                { label: 'Letterhead', action: () => { localStorage.setItem('labsmart_settings_tab', 'letterhead'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Build google review', action: () => { localStorage.setItem('labsmart_settings_tab', 'reviews'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'SMS', action: () => { localStorage.setItem('labsmart_settings_tab', 'sms'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Case reg. no.', action: () => { localStorage.setItem('labsmart_settings_tab', 'barcodes'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Panels', action: () => { window.history.pushState({}, '', '/manage/panels'); window.dispatchEvent(new PopStateEvent('popstate')); } },
+                { label: 'Proofread', action: () => { localStorage.setItem('labsmart_settings_tab', 'proofread'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+                { label: 'Lab policy', action: () => { localStorage.setItem('labsmart_settings_tab', 'policy'); onNavigateSettings(); window.dispatchEvent(new Event('labsmart-settings-tab')); } },
+              ].map((item) => (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    setIsSetupOpen(false);
+                    item.action();
+                  }}
+                  style={{
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '8px 14px',
+                    border: 'none',
+                    backgroundColor: 'transparent',
+                    fontSize: '13px',
+                    color: '#1e293b',
+                    fontWeight: 500,
+                    cursor: 'pointer',
+                  }}
+                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
+                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* Help & Support ▾ */}
         <div style={{ position: 'relative' }} ref={helpRef}>

@@ -3,17 +3,87 @@ import { Card } from '../../components/atoms/Card';
 import { Button } from '../../components/atoms/Button';
 import { Input } from '../../components/atoms/Input';
 import { Badge } from '../../components/atoms/Badge';
-import { Building, Sliders, MessageSquare, Barcode, Shield, Lock, CreditCard, Save, Check, Sparkles, Clock, ArrowUpRight, X, QrCode } from 'lucide-react';
-import { subscriptionApi } from '../../services/api';
+import { Building, Sliders, MessageSquare, Barcode, Shield, Lock, CreditCard, Save, Check, Sparkles, Clock, ArrowUpRight, X, QrCode, FileCheck, ClipboardCheck, ShieldAlert, Star } from 'lucide-react';
+import { subscriptionApi, settingsApi } from '../../services/api';
+import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
+
+const INDIAN_STATES = [
+  'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
+  'Chandigarh', 'Chhattisgarh', 'Dadra and Nagar Haveli and Daman and Diu', 'Delhi', 'Goa',
+  'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka',
+  'Kerala', 'Ladakh', 'Lakshadweep', 'Madhya Pradesh', 'Maharashtra', 'Manipur', 'Meghalaya',
+  'Mizoram', 'Nagaland', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Sikkim', 'Tamil Nadu',
+  'Telangana', 'Tripura', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal',
+];
+
+const CASE_TYPE_OPTIONS = [
+  { id: 'LabCase', label: 'Lab case' },
+  { id: 'UsgCase', label: 'Usg case' },
+  { id: 'DigitalXrayCase', label: 'Digital xray case' },
+  { id: 'XrayCase', label: 'Xray case' },
+  { id: 'OutsourceLabCase', label: 'Outsource lab case' },
+  { id: 'EcgCase', label: 'Ecg case' },
+  { id: 'CtScanCase', label: 'Ct scan case' },
+  { id: 'MriCase', label: 'Mri case' },
+  { id: 'EpsCase', label: 'Eps case' },
+  { id: 'OpgCase', label: 'Opg case' },
+  { id: 'CardiologyCase', label: 'Cardiology case' },
+  { id: 'EegCase', label: 'Eeg case' },
+  { id: 'MammographyCase', label: 'Mammography case' },
+];
+
+type SettingsTabId = 'branch' | 'letterhead' | 'sms' | 'barcodes' | 'roles' | 'security' | 'plan' | 'kyc' | 'proofread' | 'policy' | 'reviews';
 
 export const SettingsPage: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'branch' | 'letterhead' | 'sms' | 'barcodes' | 'roles' | 'security' | 'plan'>('branch');
+  const [activeTab, setActiveTab] = useState<SettingsTabId>(() => {
+    const requested = localStorage.getItem('labsmart_settings_tab') as SettingsTabId | null;
+    if (requested) {
+      localStorage.removeItem('labsmart_settings_tab');
+      return requested;
+    }
+    return 'branch';
+  });
 
   // Branch Profile State
-  const [labName, setLabName] = useState('Metropolis Diagnostics & Research Center');
+  const [labName, setLabName] = useState('Aastha Multispeciality Polyclinic');
   const [regNo, setRegNo] = useState('DL-GGM-LAB-98102');
   const [phone, setPhone] = useState('+91 98765 43210');
-  const [address, setAddress] = useState('104, Medical Enclave, Sector 14, Gurugram');
+  const [address, setAddress] = useState('104, Medical Enclave, Sector 14');
+  const [addressLine2, setAddressLine2] = useState('');
+  const [city, setCity] = useState('Gurugram');
+  const [postalCode, setPostalCode] = useState('122001');
+  const [stateName, setStateName] = useState('Haryana');
+  const [enabledCaseTypes, setEnabledCaseTypes] = useState<Record<string, boolean>>({
+    LabCase: true, UsgCase: true, DigitalXrayCase: true, XrayCase: true, OutsourceLabCase: true,
+    EcgCase: true, CtScanCase: true, MriCase: true, EpsCase: false, OpgCase: false,
+    CardiologyCase: false, EegCase: false, MammographyCase: false,
+  });
+
+  // Case Reg No. & Sample Tracking
+  const [regNoAlias, setRegNoAlias] = useState('AMC');
+  const [regNoStart, setRegNoStart] = useState('1001');
+  const [useUhid, setUseUhid] = useState(true);
+
+  // KYC State
+  const [kycOwnerName, setKycOwnerName] = useState('');
+  const [kycOwnerMobile, setKycOwnerMobile] = useState('');
+  const [kycDocsNote, setKycDocsNote] = useState('');
+
+  // Lab Policy State
+  const [reportModificationWindow, setReportModificationWindow] = useState('1 month');
+
+  // Proofread Filter
+  const [proofreadCategory, setProofreadCategory] = useState('Haematology');
+  const [proofreadSearch, setProofreadSearch] = useState('');
+
+  // Google Review Builder
+  const [googleReviewUrl, setGoogleReviewUrl] = useState('');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  };
 
   // Letterhead State
   const [headerMargin, setHeaderMargin] = useState<number>(45);
@@ -49,6 +119,51 @@ export const SettingsPage: React.FC = () => {
 
   useEffect(() => {
     loadSubscription();
+    settingsApi.getSettings().then((res) => {
+      const s = res?.data;
+      if (s) {
+        if (s.clinicName) setLabName(s.clinicName);
+        if (s.registrationNo) setRegNo(s.registrationNo);
+        if (s.phone) setPhone(s.phone);
+        if (s.address) setAddress(s.address);
+        if (s.addressLine2 !== undefined && s.addressLine2 !== null) setAddressLine2(s.addressLine2);
+        if (s.city) setCity(s.city);
+        if (s.postalCode) setPostalCode(s.postalCode);
+        if (s.stateName) setStateName(s.stateName);
+        if (s.enabledCaseTypes) {
+          try {
+            const parsed = typeof s.enabledCaseTypes === 'string' ? JSON.parse(s.enabledCaseTypes) : s.enabledCaseTypes;
+            if (Array.isArray(parsed)) {
+              const map: Record<string, boolean> = {};
+              CASE_TYPE_OPTIONS.forEach((ct) => { map[ct.id] = parsed.includes(ct.id); });
+              setEnabledCaseTypes(map);
+            } else if (parsed && typeof parsed === 'object') {
+              setEnabledCaseTypes(parsed);
+            }
+          } catch { }
+        }
+        if (s.headerMarginMm !== undefined) setHeaderMargin(s.headerMarginMm);
+        if (s.footerMarginMm !== undefined) setFooterMargin(s.footerMarginMm);
+        if (s.watermarkEnabled !== undefined) setWatermark(s.watermarkEnabled);
+        if (s.regNoAlias) setRegNoAlias(s.regNoAlias);
+        if (s.regNoStart !== undefined) setRegNoStart(String(s.regNoStart));
+        if (s.useUhid !== undefined) setUseUhid(Boolean(s.useUhid));
+        if (s.reportModificationWindow) setReportModificationWindow(s.reportModificationWindow);
+        if (s.kycOwnerName) setKycOwnerName(s.kycOwnerName);
+        if (s.kycOwnerMobile) setKycOwnerMobile(s.kycOwnerMobile);
+        if (s.kycDocsNote) setKycDocsNote(s.kycDocsNote);
+        if (s.googleReviewUrl) setGoogleReviewUrl(s.googleReviewUrl);
+      }
+    }).catch(() => {});
+    const onTabSwitch = () => {
+      const requested = localStorage.getItem('labsmart_settings_tab') as SettingsTabId | null;
+      if (requested) {
+        localStorage.removeItem('labsmart_settings_tab');
+        setActiveTab(requested);
+      }
+    };
+    window.addEventListener('labsmart-settings-tab', onTabSwitch);
+    return () => window.removeEventListener('labsmart-settings-tab', onTabSwitch);
   }, []);
 
   const handleSubscribe = async () => {
@@ -97,10 +212,14 @@ export const SettingsPage: React.FC = () => {
               { id: 'branch', label: '1. Center Details', icon: <Building size={16} /> },
               { id: 'letterhead', label: '2. Letterhead Designer', icon: <Sliders size={16} /> },
               { id: 'sms', label: '3. SMS & WhatsApp', icon: <MessageSquare size={16} /> },
-              { id: 'barcodes', label: '4. Barcode Tracking', icon: <Barcode size={16} /> },
+              { id: 'barcodes', label: '4. Case Reg. No. & Barcodes', icon: <Barcode size={16} /> },
               { id: 'roles', label: '5. Staff Logins & Roles', icon: <Shield size={16} /> },
               { id: 'security', label: '6. Browser Security & IP', icon: <Lock size={16} /> },
               { id: 'plan', label: '7. Cloud Plan & Billings', icon: <CreditCard size={16} /> },
+              { id: 'kyc', label: '8. KYC & Documents', icon: <FileCheck size={16} /> },
+              { id: 'proofread', label: '9. Proofread Ranges', icon: <ClipboardCheck size={16} /> },
+              { id: 'policy', label: '10. Lab Policy', icon: <ShieldAlert size={16} /> },
+              { id: 'reviews', label: '11. Build Google Review', icon: <Star size={16} /> },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -154,12 +273,80 @@ export const SettingsPage: React.FC = () => {
                   />
                 </div>
                 <Input
-                  label="Center Physical Address"
+                  label="Address Line 1"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                 />
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+                  <Input
+                    label="Address Line 2"
+                    value={addressLine2}
+                    onChange={(e) => setAddressLine2(e.target.value)}
+                    placeholder="Landmark / Locality"
+                  />
+                  <Input
+                    label="City"
+                    value={city}
+                    onChange={(e) => setCity(e.target.value)}
+                  />
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+                  <Input
+                    label="Postal Code"
+                    value={postalCode}
+                    onChange={(e) => setPostalCode(e.target.value)}
+                  />
+                  <div className="form-group">
+                    <label className="form-label">State</label>
+                    <select
+                      className="select-control"
+                      value={stateName}
+                      onChange={(e) => setStateName(e.target.value)}
+                    >
+                      {INDIAN_STATES.map((st) => (
+                        <option key={st} value={st}>{st}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
                 <div>
-                  <Button variant="primary" icon={<Save size={16} />}>
+                  <label className="form-label" style={{ display: 'block', marginBottom: '8px' }}>Case types</label>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: '8px', padding: '12px', border: '1px solid var(--border-subtle)', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
+                    {CASE_TYPE_OPTIONS.map((ct) => (
+                      <label key={ct.id} style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer', color: '#334155' }}>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(enabledCaseTypes[ct.id])}
+                          onChange={(e) => setEnabledCaseTypes((prev) => ({ ...prev, [ct.id]: e.target.checked }))}
+                        />
+                        <span>{ct.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <Button
+                    variant="primary"
+                    icon={<Save size={16} />}
+                    onClick={async () => {
+                      try {
+                        await settingsApi.updateSettings({
+                          clinicName: labName,
+                          registrationNo: regNo,
+                          phone,
+                          address,
+                          addressLine2,
+                          city,
+                          postalCode,
+                          stateName,
+                          enabledCaseTypes: Object.keys(enabledCaseTypes).filter((k) => enabledCaseTypes[k]),
+                        });
+                        showToast('Center details saved to database!');
+                      } catch {
+                        showToast('Failed to save center details.');
+                      }
+                    }}
+                  >
                     Save Branch Profile
                   </Button>
                 </div>
@@ -242,21 +429,45 @@ export const SettingsPage: React.FC = () => {
             </Card>
           )}
 
-          {/* Submodule 4: Barcodes */}
+          {/* Submodule 4: Case Reg. No. & Barcodes */}
           {activeTab === 'barcodes' && (
-            <Card title="Sample Collection & Barcode Label Printer">
+            <Card title="Case Reg. No., Sample Tracking & Barcode Label Printer">
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+                  <Input label="Reg. no. alias" value={regNoAlias} onChange={(e) => setRegNoAlias(e.target.value)} placeholder="e.g. BPC" />
+                  <Input label="Set reg. no. starting point" type="number" value={regNoStart} onChange={(e) => setRegNoStart(e.target.value)} placeholder="1001" />
+                </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
                   <Input label="Barcode Symbology" defaultValue="Code 128" readOnly />
                   <Input label="Label Size" defaultValue="50mm x 25mm (Thermal)" readOnly />
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-size-sm)' }}>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-size-sm)', cursor: 'pointer' }}>
+                    <input type="checkbox" checked={useUhid} onChange={(e) => setUseUhid(e.target.checked)} /> Use UHID (Unique Health ID)
+                  </label>
+                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-size-sm)', cursor: 'pointer' }}>
                     <input type="checkbox" defaultChecked /> Auto-trigger barcode printing upon bill registration
                   </label>
                 </div>
                 <div>
-                  <Button variant="primary" icon={<Save size={16} />}>Update Barcode Setup</Button>
+                  <Button
+                    variant="primary"
+                    icon={<Save size={16} />}
+                    onClick={async () => {
+                      try {
+                        await settingsApi.updateSettings({
+                          regNoAlias,
+                          regNoStart: Number(regNoStart) || 1001,
+                          useUhid,
+                        });
+                        showToast('Case reg. no. & barcode settings saved to database!');
+                      } catch {
+                        showToast('Failed to save case reg. no. settings.');
+                      }
+                    }}
+                  >
+                    Update
+                  </Button>
                 </div>
               </div>
             </Card>
@@ -657,8 +868,205 @@ export const SettingsPage: React.FC = () => {
               )}
             </div>
           )}
+
+          {/* Submodule 8: KYC & Documents */}
+          {activeTab === 'kyc' && (
+            <Card title="KYC & Laboratory Verification">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
+                  <Input label="Lab owner name" value={kycOwnerName} onChange={(e) => setKycOwnerName(e.target.value)} placeholder="Owner full name" />
+                  <Input label="Lab owner mobile (+91)" value={kycOwnerMobile} onChange={(e) => setKycOwnerMobile(e.target.value)} placeholder="10-digit mobile" />
+                </div>
+                <Input label="Lab name" value={labName} onChange={(e) => setLabName(e.target.value)} />
+                <Input label="Lab address" value={address} onChange={(e) => setAddress(e.target.value)} />
+                <Input label="Allowed Documents / License Reference" value={kycDocsNote} onChange={(e) => setKycDocsNote(e.target.value)} placeholder="Registration certificate, Aadhaar, Clinical Establishment License" />
+                <div>
+                  <Button
+                    variant="primary"
+                    icon={<Save size={16} />}
+                    onClick={async () => {
+                      try {
+                        await settingsApi.updateSettings({
+                          clinicName: labName,
+                          address,
+                          kycOwnerName,
+                          kycOwnerMobile,
+                          kycDocsNote,
+                        });
+                        showToast('KYC details saved to database!');
+                      } catch {
+                        showToast('Failed to save KYC details.');
+                      }
+                    }}
+                  >
+                    Update KYC
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Submodule 9: Proofread Normal Ranges */}
+          {activeTab === 'proofread' && (
+            <Card title="Proofread Normal Values & Reference Ranges">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                  {['Haematology', 'Biochemistry', 'Serology & Immunology', 'Clinical Pathology', 'Endocrinology', 'Microbiology'].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setProofreadCategory(cat)}
+                      style={{
+                        padding: '5px 12px',
+                        borderRadius: '16px',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        border: proofreadCategory === cat ? '1px solid #0284c7' : '1px solid #cbd5e1',
+                        backgroundColor: proofreadCategory === cat ? '#0284c7' : '#ffffff',
+                        color: proofreadCategory === cat ? '#ffffff' : '#475569',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+                <Input
+                  placeholder="Search test name in category..."
+                  value={proofreadSearch}
+                  onChange={(e) => setProofreadSearch(e.target.value)}
+                />
+                <div className="table-container" style={{ maxHeight: '420px', overflowY: 'auto' }}>
+                  <table className="data-table">
+                    <thead>
+                      <tr>
+                        <th>Test</th>
+                        <th>Unit</th>
+                        <th>Reference Range</th>
+                        <th style={{ textAlign: 'right' }}>Action</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {ALL_LABSMART_TESTS.filter(
+                        (t) =>
+                          t.category === proofreadCategory &&
+                          (!proofreadSearch.trim() || t.name.toLowerCase().includes(proofreadSearch.toLowerCase()))
+                      ).map((t) => (
+                        <tr key={t.id}>
+                          <td className="table-cell-bold">{t.name}</td>
+                          <td>{t.unit || '—'}</td>
+                          <td style={{ fontSize: '12px', color: '#475569' }}>
+                            {t.normalValues?.ranges?.[0]?.displayRange ||
+                              t.normalValues?.textualNormal ||
+                              (t.parameters && t.parameters.length > 0 ? `${t.parameters.length} parameters` : '—')}
+                          </td>
+                          <td style={{ textAlign: 'right' }}>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                localStorage.setItem('labsmart_active_test_id', t.id);
+                                window.history.pushState({}, '', `/37749971/lab_tests/${t.id}`);
+                                window.dispatchEvent(new PopStateEvent('popstate'));
+                              }}
+                              style={{ background: 'none', border: 'none', color: '#2563eb', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}
+                            >
+                              Edit normal values
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Submodule 10: Lab Policy */}
+          {activeTab === 'policy' && (
+            <Card title="Lab Policy">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxWidth: '460px' }}>
+                <div className="form-group">
+                  <label className="form-label">Allow modification of lab reports upto</label>
+                  <select
+                    className="select-control"
+                    value={reportModificationWindow}
+                    onChange={(e) => setReportModificationWindow(e.target.value)}
+                  >
+                    <option value="3 days">3 days</option>
+                    <option value="1 week">1 week</option>
+                    <option value="15 days">15 days</option>
+                    <option value="1 month">1 month</option>
+                    <option value="3 months">3 months</option>
+                    <option value="1 year">1 year</option>
+                    <option value="3 years">3 years</option>
+                    <option value="5 years">5 years</option>
+                  </select>
+                  <p className="text-muted" style={{ fontSize: '12px', marginTop: '6px' }}>
+                    Hard limit: 5 years. Reports older than the selected window cannot be modified.
+                  </p>
+                </div>
+                <div>
+                  <Button
+                    variant="primary"
+                    icon={<Save size={16} />}
+                    onClick={async () => {
+                      try {
+                        await settingsApi.updateSettings({ reportModificationWindow });
+                        showToast(`Lab policy saved (${reportModificationWindow})`);
+                      } catch {
+                        showToast('Failed to save lab policy.');
+                      }
+                    }}
+                  >
+                    Update
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
+
+          {/* Submodule 11: Build Google Review */}
+          {activeTab === 'reviews' && (
+            <Card title="Build Google Review">
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', maxWidth: '520px' }}>
+                <p className="text-muted" style={{ fontSize: '13px', margin: 0 }}>
+                  Automatically invite satisfied patients to leave a Google review via SMS & WhatsApp when reports are ready.
+                </p>
+                <Input
+                  label="Google Business Review Link"
+                  value={googleReviewUrl}
+                  onChange={(e) => setGoogleReviewUrl(e.target.value)}
+                  placeholder="https://g.page/r/..."
+                />
+                <div>
+                  <Button
+                    variant="primary"
+                    icon={<Save size={16} />}
+                    onClick={async () => {
+                      try {
+                        await settingsApi.updateSettings({ googleReviewUrl });
+                        showToast('Google review link saved to database!');
+                      } catch {
+                        showToast('Failed to save Google review link.');
+                      }
+                    }}
+                  >
+                    Save Review Link
+                  </Button>
+                </div>
+              </div>
+            </Card>
+          )}
         </div>
       </div>
+
+      {toastMsg && (
+        <div style={{ position: 'fixed', bottom: '24px', right: '24px', backgroundColor: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '8px', zIndex: 9999, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 500, boxShadow: '0 10px 15px -3px rgba(0,0,0,0.2)' }}>
+          <Check size={16} color="#22c55e" />
+          <span>{toastMsg}</span>
+        </div>
+      )}
     </div>
   );
 };

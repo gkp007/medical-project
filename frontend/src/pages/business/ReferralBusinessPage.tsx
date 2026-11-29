@@ -114,7 +114,12 @@ export const ReferralBusinessPage: React.FC = () => {
     loadStatements();
   }, [activePeriod]);
 
-  const periods = ['Today', 'Yesterday', 'Last Week', 'October', 'September', 'August', 'Custom'];
+  const now = new Date();
+  const monthName = (offset: number) => {
+    const d = new Date(now.getFullYear(), now.getMonth() - offset, 1);
+    return d.toLocaleString('en-US', { month: 'long' });
+  };
+  const periods = ['Today', 'Yesterday', 'Last Week', monthName(0), monthName(1), monthName(2), 'Custom'];
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
