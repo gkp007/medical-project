@@ -48,6 +48,7 @@ interface TestParam {
   upper: number;
   isOptional?: boolean;
   isCalculated?: boolean;
+  isIncluded?: boolean;
   inputType?: 'number' | 'text';
 }
 
@@ -399,7 +400,18 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           const patientObj = res.data.patient || caseObj?.patient;
           const doctorObj = res.data.doctor || caseObj?.doctor;
           const tests = res.data.tests;
-          const interpretation = res.data.interpretation;
+          const interpretation = res.data.interpretation ?? caseObj?.interpretation;
+          const remotePrintSettings = res.data.printSettings || caseObj?.printSettings;
+          if (remotePrintSettings) {
+            if (typeof remotePrintSettings.printCategoriesFromNewPage === 'boolean') {
+              setPrintCategoriesFromNewPage(remotePrintSettings.printCategoriesFromNewPage);
+              localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(remotePrintSettings.printCategoriesFromNewPage));
+            }
+            if (remotePrintSettings.tests && typeof remotePrintSettings.tests === 'object') {
+              setTestPrintSettings(remotePrintSettings.tests);
+              localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(remotePrintSettings.tests));
+            }
+          }
 
           if (caseObj) {
             if (caseObj.billNumber) setRegNo(caseObj.billNumber);
@@ -468,6 +480,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     upper: up,
                     isCalculated: p.isCalculated,
                     isOptional: p.isOptional,
+                    isIncluded: p.isIncluded !== false,
                     isSubtest: p.isSubtest || isDiff,
                     inputType: isText ? 'text' : 'number',
                   });
@@ -606,15 +619,49 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     }
   };
 
+  const toggleParamIncluded = (id: string, checked: boolean) => {
+    setParams((prev) => prev.map((p) => (p.id === id ? { ...p, isIncluded: checked } : p)));
+  };
+
+  const buildSavePayload = () => {
+    const serializedParams = params.map((p) => {
+      const valStr = p.value !== undefined && p.value !== null ? String(p.value).trim() : '';
+      const numVal = parseFloat(valStr.replace(/,/g, ''));
+      let flag = '';
+      if (!isNaN(numVal) && (p.lower > 0 || p.upper > 0)) {
+        if (p.lower && numVal < p.lower) flag = 'L';
+        else if (p.upper && numVal > p.upper) flag = 'H';
+      }
+      return {
+        parameterId: p.id,
+        code: p.code || p.name,
+        name: p.name,
+        value: p.value ?? '',
+        unit: p.unit || '',
+        referenceInterval: p.reference || p.displayRange || '',
+        flag,
+        testId: p.testId,
+        testName: p.testName,
+        isIncluded: p.isIncluded !== false,
+        isSubtest: Boolean(p.isSubtest),
+        isCalculated: Boolean(p.isCalculated),
+      };
+    });
+    const printSettingsPayload = {
+      printCategoriesFromNewPage,
+      tests: testPrintSettings,
+    };
+    return { serializedParams, printSettingsPayload };
+  };
+
   const handleSaveOnly = async () => {
     setIsSavingDraft(true);
     if (caseId) {
       try {
-        await pathologyApi.saveDraft(
-          caseId,
-          params.map((p) => ({ code: p.name, value: p.value })),
-          moreDetails
-        );
+        const { serializedParams, printSettingsPayload } = buildSavePayload();
+        localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
+        localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
+        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
         setStatus('In progress');
         showToast('Draft results saved to database.');
       } catch (err) {
@@ -629,7 +676,15 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     }
   };
 
-  const handleMarkFinal = () => {
+  const handleMarkFinal = async () => {
+    if (caseId) {
+      try {
+        const { serializedParams, printSettingsPayload } = buildSavePayload();
+        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+      } catch {
+        // continue
+      }
+    }
     setStatus('Final');
     showToast('Report marked as Final. Ready for Pathologist signature.');
   };
@@ -637,6 +692,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const handleConfirmSignOff = async () => {
     if (caseId) {
       try {
+        const { serializedParams, printSettingsPayload } = buildSavePayload();
+        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
         await pathologyApi.signoff(caseId, moreDetails);
         setStatus('Signed off');
         setIsSignOffConfirmOpen(false);
@@ -765,7 +822,17 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
-            onClick={() => {
+            onClick={async () => {
+              if (caseId) {
+                localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
+                localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
+                try {
+                  const { serializedParams, printSettingsPayload } = buildSavePayload();
+                  await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+                } catch {
+                  // proceed to report view with localStorage fallback
+                }
+              }
               localStorage.setItem('labsmart_report_return_to', 'enter_results');
               onViewReport();
             }}
@@ -1141,7 +1208,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <input
                                   type="checkbox"
-                                  defaultChecked
+                                  checked={p.isIncluded !== false}
+                                  onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
                                   style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
                                 />
                                 <div>

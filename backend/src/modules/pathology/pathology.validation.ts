@@ -4,9 +4,20 @@ export const saveResultsSchema = z.object({
   parameters: z.array(z.object({
     parameterId: z.string().optional(),
     code: z.string().optional(),
-    value: z.union([z.number(), z.string()])
+    name: z.string().optional(),
+    value: z.union([z.number(), z.string()]),
+    unit: z.string().optional(),
+    method: z.string().optional(),
+    referenceInterval: z.string().optional(),
+    flag: z.string().optional(),
+    testId: z.string().optional(),
+    testName: z.string().optional(),
+    isIncluded: z.boolean().optional(),
+    isSubtest: z.boolean().optional(),
+    isCalculated: z.boolean().optional()
   })),
-  interpretation: z.string().optional()
+  interpretation: z.string().optional(),
+  printSettings: z.any().optional()
 });
 
 export const authorizeReportSchema = z.object({

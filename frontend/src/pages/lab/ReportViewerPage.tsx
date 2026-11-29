@@ -24,6 +24,7 @@ interface ReportTestParam {
 }
 
 interface ReportPanel {
+  testId?: string;
   panelName: string;
   department: string;
   parameters: ReportTestParam[];
@@ -109,6 +110,16 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   const [interpretation, setInterpretation] = useState(
     'Microcytic hypochromic red cell indices with significant neutrophilic leukocytosis. Platelets are adequate on smear. Advise serum ferritin and clinical correlation for possible bacterial focus.'
   );
+  const [printLayoutSettings, setPrintLayoutSettings] = useState<{
+    printCategoriesFromNewPage: boolean;
+    tests: Record<string, {
+      printReady: boolean;
+      keepInSamePage: boolean;
+      printFromNewPage: boolean;
+      pageBreakAfter: boolean;
+      skipInterpretation: boolean;
+    }>;
+  }>({ printCategoriesFromNewPage: true, tests: {} });
 
   // Load dynamic data for active case
   useEffect(() => {
@@ -141,6 +152,24 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
         if (paramsRes.success && paramsRes.data) {
           const pData = paramsRes.data;
+          let resolvedPrintSettings = pData.printSettings || pData.case?.printSettings || null;
+          if (!resolvedPrintSettings) {
+            try {
+              const savedTests = localStorage.getItem(`labsmart_report_layout_${activeCaseId}`);
+              const savedCat = localStorage.getItem(`labsmart_report_category_layout_${activeCaseId}`);
+              resolvedPrintSettings = {
+                printCategoriesFromNewPage: savedCat !== null ? savedCat === 'true' : true,
+                tests: savedTests ? JSON.parse(savedTests) : {},
+              };
+            } catch {
+              resolvedPrintSettings = { printCategoriesFromNewPage: true, tests: {} };
+            }
+          }
+          setPrintLayoutSettings({
+            printCategoriesFromNewPage: resolvedPrintSettings.printCategoriesFromNewPage ?? true,
+            tests: resolvedPrintSettings.tests || {},
+          });
+
           if (pData.tests && pData.tests.length > 0) {
             setDepartment(pData.tests[0].department?.toUpperCase() || 'HAEMATOLOGY');
             const loadedPanels: ReportPanel[] = pData.tests.map((t: any) => {
@@ -150,7 +179,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
               let addedChemicalHeader = false;
               let addedMicroscopicHeader = false;
 
-              (t.parameters || []).forEach((p: any) => {
+              (t.parameters || []).filter((p: any) => p.isIncluded !== false).forEach((p: any) => {
                 const codeUpper = p.code?.toUpperCase() || '';
                 const isDiff = ['NEUT', 'LYMPH', 'EOS', 'MONO', 'BASO'].includes(codeUpper);
                 if (isDiff && !addedDlcHeader) {
@@ -214,6 +243,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
               });
 
               return {
+                testId: t.testId || t.id || t.testCode,
                 panelName: t.testName?.toUpperCase() || t.name?.toUpperCase() || 'INVESTIGATION REPORT',
                 department: t.department?.toUpperCase() || 'HAEMATOLOGY',
                 parameters: mappedParams,
@@ -1065,90 +1095,132 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
         </div>
 
         {/* INVESTIGATION TEST PANELS */}
-        {panels.map((panel, pIdx) => (
-          <div key={pIdx} style={{ marginBottom: '16px' }}>
-            {/* Department & Test Heading */}
-            <div style={{ fontSize: '12px', fontWeight: 900, color: '#334155', letterSpacing: '0.06em', marginBottom: '2px' }}>
-              {panel.department}
-            </div>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em', marginBottom: '6px' }}>
-              {panel.panelName}
-            </div>
+        {(() => {
+          const visiblePanels = panels.filter((panel) => {
+            const ts = panel.testId ? printLayoutSettings.tests[panel.testId] : undefined;
+            return ts ? ts.printReady !== false : true;
+          });
+          const shouldSkipInterpretation =
+            visiblePanels.length > 0 &&
+            visiblePanels.every((panel) => {
+              const ts = panel.testId ? printLayoutSettings.tests[panel.testId] : undefined;
+              return Boolean(ts?.skipInterpretation);
+            });
 
-            {/* 5-Column Table: TEST | FLAG | VALUE | UNIT | REFERENCE */}
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px' }}>
-              <thead>
-                <tr style={{ borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', backgroundColor: '#ffffff', textAlign: 'left' }}>
-                  <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
-                  <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
-                  <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
-                  <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
-                  <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
-                </tr>
-              </thead>
-              <tbody>
-                {panel.parameters.map((param, idx) => {
-                  if (param.isHeader) {
-                    return (
-                      <tr key={idx} style={{ backgroundColor: '#ffffff' }}>
-                        <td colSpan={5} style={{ padding: '7px 6px 3px 6px', fontWeight: 800, color: '#0f172a', fontSize: '11px' }}>
-                          {param.name}
-                        </td>
-                      </tr>
-                    );
-                  }
-
-                  const isHighOrLow = param.flag === 'H' || param.flag === 'L';
+          return (
+            <>
+              {visiblePanels.length === 0 ? (
+                <div style={{ padding: '24px', textAlign: 'center', color: '#64748b', border: '1px dashed #cbd5e1', borderRadius: '6px', marginBottom: '16px', fontSize: '12px' }}>
+                  No tests marked as &quot;Print ready&quot; for this report. Enable &quot;Print ready&quot; in Enter Results to include tests in the PDF/printout.
+                </div>
+              ) : (
+                visiblePanels.map((panel, pIdx) => {
+                  const ts = panel.testId ? printLayoutSettings.tests[panel.testId] : undefined;
+                  const categoryChanged = pIdx > 0 && visiblePanels[pIdx - 1].department !== panel.department;
+                  const breakBefore =
+                    (ts?.printFromNewPage && pIdx > 0) ||
+                    (printLayoutSettings.printCategoriesFromNewPage && categoryChanged);
 
                   return (
-                    <tr
-                      key={idx}
+                    <div
+                      key={pIdx}
                       style={{
-                        borderBottom: '1px solid #f1f5f9',
-                        backgroundColor: '#ffffff',
+                        marginBottom: '16px',
+                        pageBreakBefore: breakBefore ? 'always' : undefined,
+                        breakBefore: breakBefore ? 'page' : undefined,
+                        pageBreakInside: ts?.keepInSamePage !== false ? 'avoid' : undefined,
+                        breakInside: ts?.keepInSamePage !== false ? 'avoid' : undefined,
+                        pageBreakAfter: ts?.pageBreakAfter ? 'always' : undefined,
+                        breakAfter: ts?.pageBreakAfter ? 'page' : undefined,
                       }}
                     >
-                      {/* Test Name */}
-                      <td style={{ padding: '4px 6px', paddingLeft: param.isSubtest ? '18px' : '6px', color: '#0f172a', fontWeight: param.isSubtest ? 500 : 700 }}>
-                        {param.name}
-                      </td>
+                      {/* Department & Test Heading */}
+                      <div style={{ fontSize: '12px', fontWeight: 900, color: '#334155', letterSpacing: '0.06em', marginBottom: '2px' }}>
+                        {panel.department}
+                      </div>
+                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em', marginBottom: '6px' }}>
+                        {panel.panelName}
+                      </div>
 
-                      {/* FLAG (L or H in red) */}
-                      <td style={{ padding: '4px 6px', textAlign: 'center', fontWeight: 800, color: isHighOrLow ? '#dc2626' : 'transparent' }}>
-                        {param.flag || ''}
-                      </td>
+                      {/* 5-Column Table: TEST | FLAG | VALUE | UNIT | REFERENCE */}
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px' }}>
+                        <thead>
+                          <tr style={{ borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', backgroundColor: '#ffffff', textAlign: 'left' }}>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {panel.parameters.map((param, idx) => {
+                            if (param.isHeader) {
+                              return (
+                                <tr key={idx} style={{ backgroundColor: '#ffffff' }}>
+                                  <td colSpan={5} style={{ padding: '7px 6px 3px 6px', fontWeight: 800, color: '#0f172a', fontSize: '11px' }}>
+                                    {param.name}
+                                  </td>
+                                </tr>
+                              );
+                            }
 
-                      {/* Observed Value */}
-                      <td style={{ padding: '4px 6px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? '#dc2626' : '#1e293b' }}>
-                        {param.observed}
-                      </td>
+                            const isHighOrLow = param.flag === 'H' || param.flag === 'L';
 
-                      {/* Unit */}
-                      <td style={{ padding: '4px 6px', color: '#475569' }}>
-                        {param.unit}
-                      </td>
+                            return (
+                              <tr
+                                key={idx}
+                                style={{
+                                  borderBottom: '1px solid #f1f5f9',
+                                  backgroundColor: '#ffffff',
+                                }}
+                              >
+                                {/* Test Name */}
+                                <td style={{ padding: '4px 6px', paddingLeft: param.isSubtest ? '18px' : '6px', color: '#0f172a', fontWeight: param.isSubtest ? 500 : 700 }}>
+                                  {param.name}
+                                </td>
 
-                      {/* Reference Interval */}
-                      <td style={{ padding: '4px 6px', color: '#475569', fontWeight: 500 }}>
-                        {param.reference}
-                      </td>
-                    </tr>
+                                {/* FLAG (L or H in red) */}
+                                <td style={{ padding: '4px 6px', textAlign: 'center', fontWeight: 800, color: isHighOrLow ? '#dc2626' : 'transparent' }}>
+                                  {param.flag || ''}
+                                </td>
+
+                                {/* Observed Value */}
+                                <td style={{ padding: '4px 6px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? '#dc2626' : '#1e293b' }}>
+                                  {param.observed}
+                                </td>
+
+                                {/* Unit */}
+                                <td style={{ padding: '4px 6px', color: '#475569' }}>
+                                  {param.unit}
+                                </td>
+
+                                {/* Reference Interval */}
+                                <td style={{ padding: '4px 6px', color: '#475569', fontWeight: 500 }}>
+                                  {param.reference}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ))}
+                })
+              )}
 
-        {/* Clinical Interpretation / Pathology Remarks */}
-        {interpretation && (
-          <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5 }}>
-            <strong style={{ display: 'block', marginBottom: '2px', color: '#0f172a', fontWeight: 800 }}>
-              Clinical Interpretation:
-            </strong>
-            <p style={{ margin: 0, color: '#334155' }}>{interpretation}</p>
-          </div>
-        )}
+              {/* Clinical Interpretation / Pathology Remarks */}
+              {interpretation && !shouldSkipInterpretation && (
+                <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5 }}>
+                  <strong style={{ display: 'block', marginBottom: '2px', color: '#0f172a', fontWeight: 800 }}>
+                    Clinical Interpretation:
+                  </strong>
+                  <p style={{ margin: 0, color: '#334155' }}>{interpretation}</p>
+                </div>
+              )}
+            </>
+          );
+        })()}
 
         {/* Centered End Marker */}
         <div style={{ textAlign: 'center', fontSize: '11px', fontWeight: 600, color: '#64748b', margin: '24px 0 28px 0', letterSpacing: '0.05em' }}>

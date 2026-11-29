@@ -211,13 +211,34 @@ export class PathologyService {
     // Structure tests with parameters, ranges and 90-day delta check
     const structuredTests = caseRecord.items.map(item => {
       if (!item.test) {
+        const fallbackTestId = item.testId || item.testCode || item.id;
+        const catalogSavedParams = savedParams
+          .filter((p: any) =>
+            (p.testId && (p.testId === fallbackTestId || p.testId === item.testCode)) ||
+            (p.testName && p.testName.toLowerCase() === item.testName.toLowerCase())
+          )
+          .map((p: any) => ({
+            id: p.parameterId || p.code || p.name,
+            code: p.code || p.name,
+            name: p.name || p.code,
+            unit: p.unit || '',
+            method: p.method || '',
+            value: p.value ?? '',
+            flag: p.flag || '',
+            displayRange: p.referenceInterval || p.displayRange || '',
+            referenceInterval: p.referenceInterval || p.displayRange || '',
+            isIncluded: p.isIncluded !== false,
+            isSubtest: Boolean(p.isSubtest),
+            isCalculated: Boolean(p.isCalculated),
+            ranges: []
+          }));
         return {
-          testId: item.testId || item.testCode || item.id,
+          testId: fallbackTestId,
           testCode: item.testCode,
           testName: item.testName,
           department: item.department || 'Laboratory',
           specimen: item.specimen || 'Serum',
-          parameters: []
+          parameters: catalogSavedParams
         };
       }
       const params = item.test.parameters.map(param => {
@@ -299,6 +320,7 @@ export class PathologyService {
           flag: evalResult.flag,
           displayRange: evalResult.referenceIntervalText,
           referenceInterval: evalResult.referenceIntervalText,
+          isIncluded: saved ? saved.isIncluded !== false : true,
           selectType: mappedRanges[0]?.selectType || 'numeric_range',
           ranges: mappedRanges
         };
@@ -314,6 +336,15 @@ export class PathologyService {
       };
     });
 
+    let parsedPrintSettings: any = null;
+    if (caseRecord.clinicalResult?.printSettings) {
+      try {
+        parsedPrintSettings = JSON.parse(caseRecord.clinicalResult.printSettings);
+      } catch {
+        parsedPrintSettings = null;
+      }
+    }
+
     return {
       case: {
         id: caseRecord.id,
@@ -325,8 +356,10 @@ export class PathologyService {
         isAuthorized: caseRecord.clinicalResult?.isAuthorized || false,
         authorizedBy: caseRecord.clinicalResult?.authorizedBy,
         authorizedAt: caseRecord.clinicalResult?.authorizedAt,
-        interpretation: caseRecord.clinicalResult?.interpretation || ''
+        interpretation: caseRecord.clinicalResult?.interpretation || '',
+        printSettings: parsedPrintSettings
       },
+      printSettings: parsedPrintSettings,
       patient: {
         id: caseRecord.patient.id,
         uhid: caseRecord.patient.uhid,
@@ -340,7 +373,7 @@ export class PathologyService {
     };
   }
 
-  static async saveResults(caseId: string, inputParameters: any[], interpretation?: string) {
+  static async saveResults(caseId: string, inputParameters: any[], interpretation?: string, printSettings?: any) {
     const worksheet = await this.getResultsWorksheet(caseId);
 
     if (worksheet.case.isAuthorized) {
@@ -453,6 +486,7 @@ export class PathologyService {
         flag: evalResult.flag,
         referenceInterval: evalResult.referenceIntervalText,
         displayRange: evalResult.referenceIntervalText,
+        isIncluded: userInput ? userInput.isIncluded !== false : true,
         isAbnormal: evalResult.isAbnormal,
         isPanicCritical: evalResult.isPanicCritical
       });
@@ -460,14 +494,45 @@ export class PathologyService {
 
     // Reconstruct evaluatedParameters in presentation order (grouped by tests)
     const evaluatedParameters: any[] = [];
+    const seenKeys = new Set<string>();
     worksheet.tests.forEach(test => {
       test.parameters.forEach(p => {
         const evaluated = evaluatedParametersMap.get(p.id);
         if (evaluated) {
           evaluatedParameters.push(evaluated);
+          seenKeys.add(p.id);
+          if (p.code) seenKeys.add(p.code);
+          if (p.name) seenKeys.add(p.name);
         }
       });
     });
+
+    // Preserve catalog-only / client-resolved parameters that are not in InvestigationParameter table
+    inputParameters.forEach((p: any) => {
+      const keyId = p.parameterId || p.code || p.name;
+      if (keyId && (seenKeys.has(keyId) || (p.code && seenKeys.has(p.code)) || (p.name && seenKeys.has(p.name)))) {
+        return;
+      }
+      evaluatedParameters.push({
+        parameterId: p.parameterId || p.code || p.name,
+        code: p.code || p.name,
+        name: p.name || p.code,
+        unit: p.unit || '',
+        method: p.method || '',
+        value: p.value ?? '',
+        flag: p.flag || '',
+        referenceInterval: p.referenceInterval || '',
+        displayRange: p.referenceInterval || '',
+        testId: p.testId,
+        testName: p.testName,
+        isIncluded: p.isIncluded !== false,
+        isSubtest: Boolean(p.isSubtest),
+        isCalculated: Boolean(p.isCalculated),
+        isAbnormal: p.flag === 'H' || p.flag === 'L'
+      });
+    });
+
+    const serializedPrintSettings = printSettings !== undefined ? JSON.stringify(printSettings) : undefined;
 
     // Update ClinicalResult and Case status
     await prisma.$transaction(async (tx) => {
@@ -475,12 +540,14 @@ export class PathologyService {
         where: { caseId },
         update: {
           parameterValues: JSON.stringify(evaluatedParameters),
-          interpretation: interpretation || null
+          interpretation: interpretation || null,
+          ...(serializedPrintSettings !== undefined ? { printSettings: serializedPrintSettings } : {})
         },
         create: {
           caseId,
           parameterValues: JSON.stringify(evaluatedParameters),
-          interpretation: interpretation || null
+          interpretation: interpretation || null,
+          ...(serializedPrintSettings !== undefined ? { printSettings: serializedPrintSettings } : {})
         }
       });
 

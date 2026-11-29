@@ -33,8 +33,8 @@ export class PathologyController {
 
   static async saveResults(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const { parameters, interpretation } = req.body;
-      const result = await PathologyService.saveResults(req.params.caseId as string, parameters, interpretation);
+      const { parameters, interpretation, printSettings } = req.body;
+      const result = await PathologyService.saveResults(req.params.caseId as string, parameters, interpretation, printSettings);
       res.status(200).json({ success: true, data: result });
     } catch (err) {
       next(err);

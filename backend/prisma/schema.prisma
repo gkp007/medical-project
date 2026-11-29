@@ -312,6 +312,7 @@ model ClinicalResult {
   case             Case      @relation(fields: [caseId], references: [id], onDelete: Cascade)
   parameterValues  String    // JSON stringified array of parameter values and evaluation flags
   interpretation   String?
+  printSettings    String?   // JSON stringified report print/layout checkbox settings
   technologistNote String?
   isAuthorized     Boolean   @default(false)
   authorizedBy     String?

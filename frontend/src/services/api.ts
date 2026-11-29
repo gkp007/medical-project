@@ -225,10 +225,10 @@ export const pathologyApi = {
 
   getParams: (caseId: string) => request<any>(`/pathology/cases/${caseId}/params`),
 
-  saveDraft: (caseId: string, parameters: any[], interpretation?: string) =>
+  saveDraft: (caseId: string, parameters: any[], interpretation?: string, printSettings?: any) =>
     request<any>(`/pathology/cases/${caseId}/draft`, {
       method: 'POST',
-      body: JSON.stringify({ parameters, interpretation }),
+      body: JSON.stringify({ parameters, interpretation, printSettings }),
     }),
 
   signoff: (caseId: string, pathologistNotes?: string) =>
