@@ -42,19 +42,8 @@ const CASE_TYPE_OPTIONS: MultiSelectOption[] = [
   { label: 'XRAY (Conventional X-Ray)', value: 'XRAY', category: 'Radiology' },
 ];
 
-// Master Referring Doctors for MultiSelect
-const REFERRING_DOCTORS_LIST: MultiSelectOption[] = [
-  { label: 'Dr. Anil Verma, MBBS MD (Internal Medicine)', value: 'REF-001', category: 'Physician' },
-  { label: 'Dr. Priya Sharma, MS (Orthopaedics)', value: 'REF-002', category: 'Surgeon' },
-  { label: 'Dr. S. K. Gupta, MD (General Medicine)', value: 'REF-003', category: 'Physician' },
-  { label: 'Dr. Sunil Bansal, MS (Orthopaedics)', value: 'REF-004', category: 'Surgeon' },
-  { label: 'Dr. Rajesh Khanna, DM (Cardiology)', value: 'REF-005', category: 'Cardiology' },
-  { label: 'Dr. Sunita Patil, DGO (Obstetrics & Gynae)', value: 'REF-006', category: 'Gynaecology' },
-  { label: 'Dr. Vikram Malhotra, DM (Neurology)', value: 'REF-007', category: 'Neurology' },
-  { label: 'Dr. Ramesh Saxena, MD (Paediatrics)', value: 'REF-008', category: 'Paediatrics' },
-  { label: 'Dr. Meena Agarwal, MD (Pathology)', value: 'REF-009', category: 'Pathology' },
-  { label: 'Self Referral / Walk-in Patient', value: 'SELF', category: 'General' },
-];
+// Live referring doctors loaded from backend (doctorApi.listDoctors)
+const REFERRING_DOCTORS_LIST: MultiSelectOption[] = [];
 
 export const ReferralBusinessPage: React.FC = () => {
   const [activePeriod, setActivePeriod] = useState<string>('Today');

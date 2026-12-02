@@ -18,7 +18,7 @@ import {
 import { AcceptDueModal } from '../../components/organisms/modals/AcceptDueModal';
 import { ReferModal } from '../../components/organisms/modals/ReferModal';
 import { SmsCreditsModal } from '../../components/organisms/modals/SmsCreditsModal';
-import { businessApi, paymentsApi } from '../../services/api';
+import { businessApi, paymentsApi, settingsApi } from '../../services/api';
 
 export interface DashboardPageProps {
   onNavigateNewBill: () => void;
@@ -85,14 +85,19 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
   // Recent Transactions & Activities
   const [recentTransactions, setRecentTransactions] = useState<RecentTransaction[]>([]);
   const [recentActivities, setRecentActivities] = useState<Array<{ id: string; summary: string; time: string; owner: string }>>([]);
+  const [smsBalance, setSmsBalance] = useState<number>(0);
 
   const loadDashboardData = async () => {
     try {
-      const [dueRes, txRes, actRes] = await Promise.all([
+      const [dueRes, txRes, actRes, settingsRes] = await Promise.all([
         businessApi.getDuesAging().catch(() => null),
         paymentsApi.listTransactions().catch(() => null),
-        businessApi.listActivities({ limit: 5 }).catch(() => null)
+        businessApi.listActivities({ limit: 5 }).catch(() => null),
+        settingsApi.getSettings().catch(() => null)
       ]);
+      if (settingsRes?.success && settingsRes?.data && settingsRes.data.smsCredits !== undefined) {
+        setSmsBalance(Number(settingsRes.data.smsCredits || 0));
+      }
 
       if ((dueRes?.success || dueRes?.status === 'success') && Array.isArray(dueRes?.data?.debtors)) {
         const mappedDues: DuePatient[] = dueRes.data.debtors.map((d: any) => ({
@@ -707,7 +712,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
                   borderRadius: '9999px',
                 }}
               >
-                98
+                {smsBalance}
               </span>
             </div>
             <ChevronDown size={16} color="#64748b" />
@@ -803,7 +808,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
       <SmsCreditsModal
         isOpen={isSmsModalOpen}
         onClose={() => setIsSmsModalOpen(false)}
-        currentBalance={98}
+        currentBalance={smsBalance}
       />
 
       {toastMessage && (

@@ -135,6 +135,51 @@ const isQualitativeOrTextTest = (name: string, unit?: string, testType?: string,
   return false;
 };
 
+const getQualitativeOptionsForParam = (name: string): Array<{ label: string; abnormal?: boolean }> | null => {
+  const n = name.toLowerCase();
+  if (/blood group/.test(n)) {
+    return [
+      { label: 'A Positive (A+)' }, { label: 'A Negative (A-)' },
+      { label: 'B Positive (B+)' }, { label: 'B Negative (B-)' },
+      { label: 'AB Positive (AB+)' }, { label: 'AB Negative (AB-)' },
+      { label: 'O Positive (O+)' }, { label: 'O Negative (O-)' },
+    ];
+  }
+  if (/rh\b|rhesus/.test(n) && !/rheumatoid/.test(n)) {
+    return [{ label: 'Positive' }, { label: 'Negative' }];
+  }
+  if (/vdrl|rpr|syphilis/.test(n)) {
+    return [{ label: 'Non-Reactive' }, { label: 'Reactive', abnormal: true }];
+  }
+  if (/colour|color/.test(n)) {
+    return [
+      { label: 'Pale Yellow' }, { label: 'Yellow' }, { label: 'Dark Yellow', abnormal: true },
+      { label: 'Reddish', abnormal: true }, { label: 'Whitish' }, { label: 'Brown', abnormal: true },
+    ];
+  }
+  if (/transparency|appearance/.test(n)) {
+    return [
+      { label: 'Clear' }, { label: 'Slightly Turbid', abnormal: true }, { label: 'Turbid', abnormal: true },
+    ];
+  }
+  if (/leukocyte|blood\b|protein|albumin|sugar|glucose|ketone|bilirubin|urobilinogen|nitrite/.test(n) && /urine|stool/i.test(n)) {
+    return [
+      { label: 'Absent' }, { label: 'Negative' },
+      { label: 'Trace', abnormal: true }, { label: 'Present (+)', abnormal: true },
+      { label: 'Present (++)', abnormal: true }, { label: 'Present (+++)', abnormal: true },
+    ];
+  }
+  if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid/.test(n)) {
+    return [
+      { label: 'Negative' },
+      { label: 'Positive', abnormal: true },
+      { label: 'Non-Reactive' },
+      { label: 'Reactive', abnormal: true },
+    ];
+  }
+  return null;
+};
+
 const resolveCatalogParamsForItem = (t: any): TestParam[] => {
   const testId = t.testId || t.id || t.testCode || 'test';
   const rawName = String(t.testName || t.name || '').trim();
@@ -256,112 +301,8 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
   }];
 };
 
-const getFallbackParamsForCase = (cId: string, bNo: string): TestParam[] => {
-  if (cId === 'case-995' || bNo === '995') {
-    return [
-      // Lipid Profile
-      { id: 'lp-1', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'Total Cholesterol', value: '224', unit: 'mg/dL', reference: '< 200', lower: 0, upper: 200, inputType: 'number' },
-      { id: 'lp-2', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'Triglycerides', value: '185', unit: 'mg/dL', reference: '< 150', lower: 0, upper: 150, inputType: 'number' },
-      { id: 'lp-3', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'HDL Cholesterol', value: '38', unit: 'mg/dL', reference: '> 40', lower: 40, upper: 60, inputType: 'number' },
-      { id: 'lp-4', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'LDL Cholesterol', value: '149', unit: 'mg/dL', reference: '< 100', lower: 0, upper: 100, inputType: 'number' },
-      { id: 'lp-5', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'VLDL Cholesterol', value: '37', unit: 'mg/dL', reference: '5 - 30', lower: 5, upper: 30, inputType: 'number' },
-      { id: 'lp-6', testId: 't-lipid', testName: 'Lipid Profile Standard', department: 'Biochemistry', name: 'Total Cholesterol / HDL', value: '5.9', unit: 'ratio', reference: '< 4.5', lower: 0, upper: 4.5, inputType: 'number' },
-      // LFT
-      { id: 'lft-1', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Bilirubin Total', value: '0.9', unit: 'mg/dL', reference: '0.2 - 1.2', lower: 0.2, upper: 1.2, inputType: 'number' },
-      { id: 'lft-2', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Bilirubin Direct', value: '0.2', unit: 'mg/dL', reference: '0.0 - 0.3', lower: 0.0, upper: 0.3, inputType: 'number' },
-      { id: 'lft-3', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Bilirubin Indirect', value: '0.7', unit: 'mg/dL', reference: '0.2 - 0.9', lower: 0.2, upper: 0.9, inputType: 'number' },
-      { id: 'lft-4', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'SGOT / AST', value: '32', unit: 'U/L', reference: '5 - 40', lower: 5, upper: 40, inputType: 'number' },
-      { id: 'lft-5', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'SGPT / ALT', value: '45', unit: 'U/L', reference: '7 - 56', lower: 7, upper: 56, inputType: 'number' },
-      { id: 'lft-6', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Alkaline Phosphatase (ALP)', value: '98', unit: 'U/L', reference: '44 - 147', lower: 44, upper: 147, inputType: 'number' },
-      { id: 'lft-7', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Total Protein', value: '7.2', unit: 'g/dL', reference: '6.0 - 8.3', lower: 6.0, upper: 8.3, inputType: 'number' },
-      { id: 'lft-8', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Albumin', value: '4.1', unit: 'g/dL', reference: '3.5 - 5.0', lower: 3.5, upper: 5.0, inputType: 'number' },
-      { id: 'lft-9', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'Globulin', value: '3.1', unit: 'g/dL', reference: '2.0 - 3.5', lower: 2.0, upper: 3.5, inputType: 'number' },
-      { id: 'lft-10', testId: 't-lft', testName: 'Liver Function Test (LFT)', department: 'Biochemistry', name: 'A/G Ratio', value: '1.3', unit: 'ratio', reference: '1.2 - 2.2', lower: 1.2, upper: 2.2, inputType: 'number' },
-    ];
-  } else if (cId === 'case-988' || bNo === '988') {
-    return [
-      // KFT
-      { id: 'kft-1', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Blood Urea', value: '28', unit: 'mg/dL', reference: '15 - 45', lower: 15, upper: 45, inputType: 'number' },
-      { id: 'kft-2', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Blood Urea Nitrogen (BUN)', value: '13', unit: 'mg/dL', reference: '7 - 20', lower: 7, upper: 20, inputType: 'number' },
-      { id: 'kft-3', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Serum Creatinine', value: '1.0', unit: 'mg/dL', reference: '0.7 - 1.3', lower: 0.7, upper: 1.3, inputType: 'number' },
-      { id: 'kft-4', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Uric Acid', value: '5.4', unit: 'mg/dL', reference: '3.5 - 7.2', lower: 3.5, upper: 7.2, inputType: 'number' },
-      { id: 'kft-5', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Serum Calcium', value: '9.4', unit: 'mg/dL', reference: '8.5 - 10.5', lower: 8.5, upper: 10.5, inputType: 'number' },
-      { id: 'kft-6', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Phosphorus', value: '3.6', unit: 'mg/dL', reference: '2.5 - 4.5', lower: 2.5, upper: 4.5, inputType: 'number' },
-      { id: 'kft-7', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Sodium', value: '140', unit: 'mEq/L', reference: '135 - 145', lower: 135, upper: 145, inputType: 'number' },
-      { id: 'kft-8', testId: 't-kft', testName: 'Kidney Function Test (KFT)', department: 'Biochemistry', name: 'Potassium', value: '4.2', unit: 'mEq/L', reference: '3.5 - 5.1', lower: 3.5, upper: 5.1, inputType: 'number' },
-      // Urine Routine
-      { id: 'urn-1', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'QUANTITY', value: '30', unit: 'ml', reference: '-', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-2', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'COLOUR', value: 'Pale Yellow', unit: '', reference: 'Pale Yellow', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-3', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'TRANSPARENCY', value: 'Clear', unit: '', reference: 'Clear', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-4', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'SPECIFIC GRAVITY', value: '1.015', unit: '', reference: '1.005 - 1.03', lower: 1.005, upper: 1.03, inputType: 'text' },
-      { id: 'urn-5', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PH', value: '6.0', unit: '', reference: '5 - 7', lower: 5, upper: 7, inputType: 'text' },
-      { id: 'urn-6', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'LEUKOCYTES', value: 'Negative', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-7', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'BLOOD', value: 'Negative', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-8', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PROTEIN / ALBUMIN', value: 'Nil', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-9', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'SUGAR / GLUCOSE', value: 'Nil', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-10', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'KETONE BODIES', value: 'Negative', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-11', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PUS CELLS', value: '1-2', unit: '/HPF', reference: '0 - 5', lower: 0, upper: 5, inputType: 'text' },
-      { id: 'urn-12', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'EPITHELIAL CELLS', value: '2-3', unit: '/HPF', reference: '0 - 5', lower: 0, upper: 5, inputType: 'text' },
-      { id: 'urn-13', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'R.B.C', value: 'Nil', unit: '/HPF', reference: 'Nil', lower: 0, upper: 0, inputType: 'text' },
-    ];
-  } else if (cId === 'case-3656' || bNo === '3656') {
-    return [
-      { id: 'urn-1', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'QUANTITY', value: '10', unit: 'ml', reference: '-', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-2', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'COLOUR', value: 'Yellow', unit: '', reference: 'Pale Yellow', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-3', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'TRANSPARENCY', value: 'Turbid', unit: '', reference: 'Clear', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-4', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'SPECIFIC GRAVITY', value: '1.01', unit: '', reference: '1.005 - 1.03', lower: 1.005, upper: 1.03, inputType: 'text' },
-      { id: 'urn-5', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PH', value: '7.5', unit: '', reference: '5 - 7', lower: 5, upper: 7, inputType: 'text' },
-      { id: 'urn-6', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'LEUKOCYTES', value: 'Present (+++)', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-7', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'BLOOD', value: 'Present (++)', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-8', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PROTEIN / ALBUMIN', value: 'Present (++)', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-9', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'SUGAR / GLUCOSE', value: 'Absent', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-10', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'KETONE BODIES', value: 'Absent', unit: '', reference: 'Absent', lower: 0, upper: 0, inputType: 'text' },
-      { id: 'urn-11', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'PUS CELLS', value: '20-25', unit: '/HPF', reference: '0 - 5', lower: 0, upper: 5, inputType: 'text' },
-      { id: 'urn-12', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'EPITHELIAL CELLS', value: '8-10', unit: '/HPF', reference: '0 - 5', lower: 0, upper: 5, inputType: 'text' },
-      { id: 'urn-13', testId: 't-urn', testName: 'Urine Routine Examination', department: 'Clinical Pathology', name: 'R.B.C', value: '10-12', unit: '/HPF', reference: 'Nil', lower: 0, upper: 0, inputType: 'text' },
-    ];
-  } else if (cId === 'case-1000' || bNo === '1000') {
-    return [
-      { id: 'hb-1', testId: 't-hba1c', testName: 'HbA1c Glycated Hemoglobin', department: 'Biochemistry', name: 'HbA1c Glycated Hemoglobin', value: '6.8', unit: '%', reference: '4.0 - 5.6', lower: 4.0, upper: 5.6, inputType: 'number' },
-      { id: 'hb-2', testId: 't-hba1c', testName: 'HbA1c Glycated Hemoglobin', department: 'Biochemistry', name: 'Estimated Average Glucose (eAG)', value: '148', unit: 'mg/dL', reference: '70 - 120', lower: 70, upper: 120, inputType: 'number' },
-      { id: 'fbs-1', testId: 't-fbs', testName: 'Fasting Blood Sugar', department: 'Biochemistry', name: 'Fasting Blood Sugar', value: '132', unit: 'mg/dL', reference: '70 - 99', lower: 70, upper: 99, inputType: 'number' },
-    ];
-  } else if (cId === 'case-1001' || bNo === '1001') {
-    return [
-      { id: 'cbc-1', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Hemoglobin', value: '14.2', unit: 'g/dl', reference: '12 - 15', lower: 12, upper: 15, inputType: 'number' },
-      { id: 'cbc-2', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Total Leukocyte Count', value: '7,500', unit: 'cumm', reference: '4,000 - 11,000', lower: 4000, upper: 11000, inputType: 'number' },
-      { id: 'cbc-3', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Neutrophils', isSubtest: true, value: '62', unit: '%', reference: '40 - 70', lower: 40, upper: 70, inputType: 'number' },
-      { id: 'cbc-4', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Lymphocyte', isSubtest: true, value: '30', unit: '%', reference: '20 - 40', lower: 20, upper: 40, inputType: 'number' },
-      { id: 'cbc-5', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Eosinophils', isSubtest: true, value: '4', unit: '%', reference: '1 - 6', lower: 1, upper: 6, inputType: 'number' },
-      { id: 'cbc-6', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Monocytes', isSubtest: true, value: '3', unit: '%', reference: '2 - 8', lower: 2, upper: 8, inputType: 'number' },
-      { id: 'cbc-7', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Basophils', isSubtest: true, value: '1', unit: '%', reference: '0 - 1', lower: 0, upper: 1, inputType: 'number' },
-      { id: 'cbc-8', testId: 't-cbc', testName: 'Complete Blood Count (CBC with Automated Differential)', department: 'Haematology', name: 'Platelet Count', value: '280,000', unit: 'cumm', reference: '150,000 - 450,000', lower: 150000, upper: 450000, inputType: 'number' },
-    ];
-  } else if (cId === 'case-3660' || bNo === '3660') {
-    return [
-      { id: 'cbc-1', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Hemoglobin', value: '8.4', unit: 'g/dl', reference: '12 - 15', lower: 12, upper: 15, inputType: 'number' },
-      { id: 'cbc-2', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Total Leukocyte Count', value: '12,900', unit: 'cumm', reference: '4,000 - 11,000', lower: 4000, upper: 11000, inputType: 'number' },
-      { id: 'cbc-3', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Neutrophils', isSubtest: true, value: '71', unit: '%', reference: '40 - 70', lower: 40, upper: 70, inputType: 'number' },
-      { id: 'cbc-4', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Lymphocyte', isSubtest: true, value: '22', unit: '%', reference: '20 - 40', lower: 20, upper: 40, inputType: 'number' },
-      { id: 'cbc-5', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Eosinophils', isSubtest: true, value: '06', unit: '%', reference: '1 - 6', lower: 1, upper: 6, inputType: 'number' },
-      { id: 'cbc-6', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Monocytes', isSubtest: true, value: '1', unit: '%', reference: '2 - 8', lower: 2, upper: 8, inputType: 'number' },
-      { id: 'cbc-7', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Basophils', isSubtest: true, value: '0', unit: '%', reference: '0 - 1', lower: 0, upper: 1, inputType: 'number' },
-      { id: 'cbc-8', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Platelet Count', value: '240,000', unit: 'cumm', reference: '150,000 - 450,000', lower: 150000, upper: 450000, inputType: 'number' },
-    ];
-  }
-  // Return empty for real cases that failed to load so we never silently show fake CBC data
-  if (cId && !cId.startsWith('case-')) {
-    return [];
-  }
-  // Default CBC fallback only for demo preview mode
-  return [
-    { id: 'cbc-1', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Hemoglobin', value: '14.2', unit: 'g/dl', reference: '12 - 15', lower: 12, upper: 15, inputType: 'number' },
-    { id: 'cbc-2', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Total Leukocyte Count', value: '7,500', unit: 'cumm', reference: '4,000 - 11,000', lower: 4000, upper: 11000, inputType: 'number' },
-    { id: 'cbc-3', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Neutrophils', isSubtest: true, value: '62', unit: '%', reference: '40 - 70', lower: 40, upper: 70, inputType: 'number' },
-    { id: 'cbc-4', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Lymphocyte', isSubtest: true, value: '30', unit: '%', reference: '20 - 40', lower: 20, upper: 40, inputType: 'number' },
-    { id: 'cbc-5', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Eosinophils', isSubtest: true, value: '4', unit: '%', reference: '1 - 6', lower: 1, upper: 6, inputType: 'number' },
-    { id: 'cbc-6', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Platelet Count', value: '280,000', unit: 'cumm', reference: '150,000 - 450,000', lower: 150000, upper: 450000, inputType: 'number' },
-  ];
+const getFallbackParamsForCase = (_cId: string, _bNo: string): TestParam[] => {
+  return [];
 };
 
 export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
@@ -370,7 +311,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   caseId: propCaseId,
 }) => {
   // Case Metadata
-  const [caseId, setCaseId] = useState<string>(() => propCaseId || localStorage.getItem('labsmart_active_case_id') || 'case-995');
+  const [caseId, setCaseId] = useState<string>(() => propCaseId || localStorage.getItem('labsmart_active_case_id') || '');
+  const [customInputParamIds, setCustomInputParamIds] = useState<Record<string, boolean>>({});
   const [regNo, setRegNo] = useState(() => localStorage.getItem('labsmart_active_bill_number') || '995');
   const [dailyCode, setDailyCode] = useState('L1');
   const [patientName, setPatientName] = useState('Patient');
@@ -448,39 +390,6 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       console.error('Failed to restore report layout settings:', err);
     }
     const loadCaseParams = async () => {
-      // Pre-set demographics from known registry if available
-      if (caseId === 'case-995' || regNo === '995') {
-        setPatientName('Anil Saxena');
-        setAgeSex('44 YRS / M');
-        setDoctor('Self Referral / Walk-in');
-        setStatus('In progress');
-      } else if (caseId === 'case-988' || regNo === '988') {
-        setPatientName('Vikas Malhotra');
-        setAgeSex('38 YRS / M');
-        setDoctor('Dr. Anil Verma (MBBS, MD)');
-        setStatus('Final');
-      } else if (caseId === 'case-3656' || regNo === '3656') {
-        setPatientName('Mrs. Khiramati Patel');
-        setAgeSex('28 YRS / F');
-        setDoctor('Dr. Drx. Pramod Ku.Pradhani (Pharmacist)');
-        setStatus('Signed off');
-      } else if (caseId === 'case-3660' || regNo === '3660') {
-        setPatientName('Gouri Kumbhar');
-        setAgeSex('39 YRS / F');
-        setDoctor('Dr. SUBHENDU KUMAR MEHER ((o&g))');
-        setStatus('Final');
-      } else if (caseId === 'case-1000' || regNo === '1000') {
-        setPatientName('Sunita Rao');
-        setAgeSex('58 YRS / F');
-        setDoctor('Dr. Priya Sharma (MS)');
-        setStatus('Signed off');
-      } else if (caseId === 'case-1001' || regNo === '1001') {
-        setPatientName('Rahul Sharma');
-        setAgeSex('32 YRS / M');
-        setDoctor('Dr. Anil Verma (MBBS, MD)');
-        setStatus('Signed off');
-      }
-
       try {
         const res = await pathologyApi.getParams(caseId);
         if (res.success && res.data) {
@@ -1308,10 +1217,20 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                           else if (p.upper && numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
                         }
                         const lowerVal = valTrimmed.toLowerCase();
-                        if (lowerVal.includes('present') || lowerVal.includes('turbid') || lowerVal.includes('positive') || valTrimmed === '7.5' || valTrimmed === 'H') {
+                        if (
+                          (lowerVal.includes('present') && !lowerVal.includes('absent')) ||
+                          lowerVal.includes('turbid') ||
+                          (lowerVal.includes('positive') && !lowerVal.includes('a positive') && !lowerVal.includes('b positive') && !lowerVal.includes('ab positive') && !lowerVal.includes('o positive')) ||
+                          (lowerVal.includes('reactive') && !lowerVal.includes('non-reactive') && !lowerVal.includes('non reactive')) ||
+                          lowerVal === 'trace' ||
+                          valTrimmed === '7.5' ||
+                          valTrimmed === 'H'
+                        ) {
                           flag = 'H';
                           isOutOfRange = true;
                         }
+                        const qualOptions = getQualitativeOptionsForParam(p.name);
+                        const useCustomInput = Boolean(customInputParamIds[p.id]);
                         const formulaSpec = getFormulaForParam(p.name);
                         const isCalc = Boolean(formulaSpec || p.isCalculated);
                         const magnitudeWarning = getMagnitudeWarning(p);
@@ -1386,26 +1305,61 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               )}
                             </td>
 
-                            {/* Value Input + Formula Badge + Plus button */}
+                            {/* Value Input + Qualitative Dropdown + Formula Badge + Plus button */}
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                                <input
-                                  type="text"
-                                  value={p.value}
-                                  placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
-                                  onChange={(e) => handleParamChange(p.id, e.target.value)}
-                                  onBlur={() => handleParamBlur(p.id)}
-                                  className="input-control"
-                                  style={{
-                                    width: p.inputType === 'text' ? '150px' : '90px',
-                                    height: '30px',
-                                    fontSize: '13px',
-                                    fontWeight: isOutOfRange ? 700 : 500,
-                                    color: isOutOfRange ? '#dc2626' : '#0f172a',
-                                    borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
-                                    backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
-                                  }}
-                                />
+                                {qualOptions && !useCustomInput ? (
+                                  <select
+                                    value={p.value || ''}
+                                    onChange={(e) => {
+                                      const val = e.target.value;
+                                      if (val === '__ADD_NEW__') {
+                                        setCustomInputParamIds((prev) => ({ ...prev, [p.id]: true }));
+                                        return;
+                                      }
+                                      handleParamChange(p.id, val);
+                                    }}
+                                    className="select-control"
+                                    style={{
+                                      width: '180px',
+                                      height: '30px',
+                                      fontSize: '13px',
+                                      fontWeight: isOutOfRange ? 700 : 500,
+                                      color: isOutOfRange ? '#dc2626' : '#0f172a',
+                                      borderColor: isOutOfRange ? '#f87171' : '#cbd5e1',
+                                      backgroundColor: isOutOfRange ? '#fef2f2' : '#ffffff',
+                                    }}
+                                  >
+                                    <option value="">Select result…</option>
+                                    {qualOptions.map((opt) => (
+                                      <option key={opt.label} value={opt.label}>
+                                        {opt.label}{opt.abnormal ? ' (Abnormal)' : ''}
+                                      </option>
+                                    ))}
+                                    {p.value && !qualOptions.some((o) => o.label === p.value) && (
+                                      <option value={p.value}>{p.value}</option>
+                                    )}
+                                    <option value="__ADD_NEW__">+ Add new / custom…</option>
+                                  </select>
+                                ) : (
+                                  <input
+                                    type="text"
+                                    value={p.value}
+                                    placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
+                                    onChange={(e) => handleParamChange(p.id, e.target.value)}
+                                    onBlur={() => handleParamBlur(p.id)}
+                                    className="input-control"
+                                    style={{
+                                      width: p.inputType === 'text' ? '160px' : '90px',
+                                      height: '30px',
+                                      fontSize: '13px',
+                                      fontWeight: isOutOfRange ? 700 : 500,
+                                      color: isOutOfRange ? '#dc2626' : '#0f172a',
+                                      borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
+                                      backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
+                                    }}
+                                  />
+                                )}
                                 {formulaSpec && (
                                   <span
                                     title={`Formula: ${formulaSpec.label}`}

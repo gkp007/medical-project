@@ -10,7 +10,7 @@ import {
   ChevronUp,
   RotateCcw,
 } from 'lucide-react';
-import { casesApi } from '../../services/api';
+import { casesApi, doctorApi } from '../../services/api';
 
 export interface HistoricalReportItem {
   id: string;
@@ -39,7 +39,14 @@ export const SearchReportsPage: React.FC<SearchReportsPageProps> = ({
 }) => {
   // Filter States
   const [duration, setDuration] = useState('Past 7 days');
-  const [dateRangeText, setDateRangeText] = useState('12 Oct 2026 to 19 Oct 2026');
+  const [dateRangeText, setDateRangeText] = useState(() => {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(end.getDate() - 7);
+    const fmt = (d: Date) => d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+    return `${fmt(start)} to ${fmt(end)}`;
+  });
+  const [doctorOptions, setDoctorOptions] = useState<Array<{ id: string; name: string; degree?: string }>>([]);
   const [patientFirstName, setPatientFirstName] = useState('');
   const [status, setStatus] = useState('All');
   const [referredBy, setReferredBy] = useState('');
@@ -52,100 +59,16 @@ export const SearchReportsPage: React.FC<SearchReportsPageProps> = ({
   const [selectedTest, setSelectedTest] = useState('');
   const [collectionCentre, setCollectionCentre] = useState('');
 
-  // Sample Reports Data with real backend integrated IDs
   const [reports, setReports] = useState<HistoricalReportItem[]>([]);
-  /* Legacy placeholder records retained below only as development reference; the rendered list is server-authoritative.
-    {
-      id: 'case-1001',
-      regNo: '1001',
-      dailyCode: 'L1',
-      dateTime: '18/10/2026 07:26 PM',
-      patientName: 'Rahul Sharma',
-      ageGender: '32 YRS/M',
-      phone: '9876543210',
-      referredBy: 'Dr. Anil Verma',
-      referredDegree: 'MBBS, MD',
-      tests: ['Complete Blood Count (CBC)'],
-      collectionCentre: 'Main',
-      status: 'Signed off',
-      uhid: '35375569',
-    },
-    {
-      id: 'case-1000',
-      regNo: '1000',
-      dailyCode: 'L1',
-      dateTime: '17/10/2026 05:14 PM',
-      patientName: 'Sunita Rao',
-      ageGender: '58 YRS/F',
-      phone: '9822334455',
-      referredBy: 'Dr. Priya Sharma',
-      referredDegree: 'MS',
-      tests: ['HbA1c Glycated Hemoglobin', 'Fasting Blood Sugar'],
-      collectionCentre: 'Main',
-      status: 'Signed off',
-      uhid: '35375560',
-    },
-    {
-      id: 'case-995',
-      regNo: '995',
-      dailyCode: 'L2',
-      dateTime: '16/10/2026 11:30 AM',
-      patientName: 'Anil Saxena',
-      ageGender: '44 YRS/M',
-      phone: '9811002233',
-      referredBy: 'Self Referral / Walk-in',
-      referredDegree: '',
-      tests: ['Lipid Profile Standard', 'Liver Function Test (LFT)'],
-      collectionCentre: 'City Care (AG-102)',
-      status: 'In progress',
-      uhid: '35375545',
-    },
-    {
-      id: 'case-988',
-      regNo: '988',
-      dailyCode: 'L1',
-      dateTime: '15/10/2026 03:45 PM',
-      patientName: 'Vikas Malhotra',
-      ageGender: '38 YRS/M',
-      phone: '9944556677',
-      referredBy: 'Dr. Anil Verma',
-      referredDegree: 'MBBS, MD',
-      tests: ['Kidney Function Test (KFT)', 'Urine Routine Examination'],
-      collectionCentre: 'Main',
-      status: 'Final',
-      uhid: '35375530',
-    },
-    {
-      id: 'case-3660',
-      regNo: '3660',
-      dailyCode: 'L1',
-      dateTime: '22/11/2026 09:30 AM',
-      patientName: 'Gouri Kumbhar',
-      ageGender: '39 YRS/F',
-      phone: '9866778899',
-      referredBy: 'Dr. SUBHENDU KUMAR MEHER ((o&g))',
-      referredDegree: '',
-      tests: ['Complete Blood Count (CBC)'],
-      collectionCentre: 'Main',
-      status: 'Final',
-      uhid: '35373660',
-    },
-    {
-      id: 'case-3656',
-      regNo: '3656',
-      dailyCode: 'L8',
-      dateTime: '21/11/2026 10:15 AM',
-      patientName: 'Mrs. Khiramati Patel',
-      ageGender: '28 YRS/F',
-      phone: '9855667788',
-      referredBy: 'Dr. Drx. Pramod Ku.Pradhani (Pharmacist)',
-      referredDegree: '',
-      tests: ['Urine Routine Examination'],
-      collectionCentre: 'Main',
-      status: 'Signed off',
-      uhid: '35373656',
-    },
-  ]; */
+
+  useEffect(() => {
+    doctorApi.listDoctors().then((res) => {
+      const list = Array.isArray(res?.data) ? res.data : (res?.data?.doctors || []);
+      if (Array.isArray(list)) {
+        setDoctorOptions(list.map((d: any) => ({ id: d.id, name: d.name, degree: d.degree })));
+      }
+    }).catch(() => {});
+  }, []);
 
   const [activeMenuId, setActiveMenuId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -360,15 +283,11 @@ export const SearchReportsPage: React.FC<SearchReportsPageProps> = ({
                 style={{ height: '36px', fontSize: '13px' }}
               >
                 <option value="">Select referrer...</option>
-                <option value="Dr. Anil Verma">Dr. Anil Verma (MBBS, MD - Internal Med)</option>
-                <option value="Dr. Priya Sharma">Dr. Priya Sharma (MS - Surgery & Ortho)</option>
-                <option value="Dr. S. K. Gupta">Dr. S. K. Gupta (MD - General Medicine)</option>
-                <option value="Dr. Sunil Bansal">Dr. Sunil Bansal (MS - Orthopaedics)</option>
-                <option value="Dr. Rajesh Khanna">Dr. Rajesh Khanna (DM - Cardiology)</option>
-                <option value="Dr. Sunita Patil">Dr. Sunita Patil (DGO - Gynaecology)</option>
-                <option value="Dr. Vikram Malhotra">Dr. Vikram Malhotra (DM - Neurology)</option>
-                <option value="Dr. Ramesh Saxena">Dr. Ramesh Saxena (MD - Paediatrics)</option>
-                <option value="Dr. Meena Agarwal">Dr. Meena Agarwal (MD - Pathology)</option>
+                {doctorOptions.map((doc) => (
+                  <option key={doc.id} value={doc.name}>
+                    {doc.name}{doc.degree ? ` (${doc.degree})` : ''}
+                  </option>
+                ))}
                 <option value="Self Referral">Self Referral / Walk-in Patient</option>
               </select>
             </div>

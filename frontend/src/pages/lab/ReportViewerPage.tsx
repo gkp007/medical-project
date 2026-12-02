@@ -31,7 +31,7 @@ interface ReportPanel {
 }
 
 export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNavigateEditResults, caseId }) => {
-  const [activeCaseId, setActiveCaseId] = useState<string>(() => caseId || localStorage.getItem('labsmart_active_case_id') || 'case-995');
+  const [activeCaseId, setActiveCaseId] = useState<string>(() => caseId || localStorage.getItem('labsmart_active_case_id') || '');
   const [reportVersion, setReportVersion] = useState<'Version 1' | 'Version 2'>('Version 2');
   const [pdfEngine, setPdfEngine] = useState<'Latest' | 'Classic'>('Latest');
 
@@ -63,53 +63,23 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   const [highlightAbnormal, setHighlightAbnormal] = useState<boolean>(true);
   const [showSignatures, setShowSignatures] = useState<boolean>(true);
 
-  // Patient & Clinical Data
+  // Patient & Clinical Data (loaded from backend)
   const [patientData, setPatientData] = useState({
-    name: 'MR. NIROJ MIRDHA',
-    ageSex: '12 YRS / M',
-    doctor: 'Dr. Rajesh N. Panda',
-    bpc: '3559',
-    mobile: '9559955899',
-    sampleType: 'Whole Blood EDTA',
-    regDate: '11/11/2026 10:30 AM',
-    collectedDate: '11/11/2026 10:45 AM',
-    receivedDate: '11/11/2026 11:00 AM',
-    reportedDate: '11/11/2026 01:15 PM',
+    name: '',
+    ageSex: '',
+    doctor: '',
+    bpc: '',
+    mobile: '',
+    sampleType: '',
+    regDate: '',
+    collectedDate: '',
+    receivedDate: '',
+    reportedDate: '',
   });
-  const [isAuthorized, setIsAuthorized] = useState(true);
-  const [department, setDepartment] = useState('HAEMATOLOGY');
-  const [panels, setPanels] = useState<ReportPanel[]>([
-    {
-      panelName: 'COMPLETE BLOOD COUNT (CBC)',
-      department: 'HAEMATOLOGY',
-      parameters: [
-        { name: 'HEMOGLOBIN', flag: 'L', observed: '11.6', unit: 'g/dL', reference: '12.0 - 15.0', isAbnormal: true },
-        { name: 'TOTAL LEUKOCYTE COUNT', flag: 'H', observed: '14,500', unit: '/cumm', reference: '4,000 - 11,000', isAbnormal: true },
-        { name: 'DIFFERENTIAL LEUCOCYTE COUNT', isHeader: true, observed: '', unit: '', reference: '' },
-        { name: 'NEUTROPHILS', isSubtest: true, flag: 'H', observed: '91', unit: '%', reference: '40 - 70', isAbnormal: true },
-        { name: 'LYMPHOCYTE', isSubtest: true, flag: 'L', observed: '7', unit: '%', reference: '20 - 40', isAbnormal: true },
-        { name: 'EOSINOPHILS', isSubtest: true, flag: '', observed: '01', unit: '%', reference: '01 - 06' },
-        { name: 'MONOCYTES', isSubtest: true, flag: '', observed: '01', unit: '%', reference: '01 - 04' },
-        { name: 'BASOPHILS', isSubtest: true, flag: '', observed: '00', unit: '%', reference: '< 02' },
-        { name: 'PLATELET COUNT', flag: '', observed: '2,81,000', unit: '/cumm', reference: '1,50,000 - 4,50,000' },
-        { name: 'TOTAL RBC COUNT', flag: 'H', observed: '5.98', unit: 'million/cumm', reference: '4.5 - 5.5', isAbnormal: true },
-        { name: 'HEMATOCRIT VALUE, HCT', flag: 'L', observed: '39.4', unit: '%', reference: '40.0 - 50.0', isAbnormal: true },
-        { name: 'MEAN CORPUSCULAR VOLUME, MCV', flag: 'L', observed: '65.9', unit: 'fL', reference: '83.0 - 101.0', isAbnormal: true },
-        { name: 'MEAN CELL HAEMOGLOBIN, MCH', flag: 'L', observed: '19.4', unit: 'pg', reference: '20.0 - 32.0', isAbnormal: true },
-        { name: 'MEAN CELL HAEMOGLOBIN CON, MCHC', flag: '', observed: '29.4', unit: '%', reference: '20.5 - 34.5' },
-        { name: 'MEAN PLATELET VOLUME, MPV', flag: '', observed: '7.2', unit: 'fL', reference: '6.5 - 12.0' },
-        { name: 'R.D.W. - SD', flag: 'L', observed: '30.0', unit: 'fL', reference: '35.0 - 56.0', isAbnormal: true },
-        { name: 'R.D.W. - CV', flag: '', observed: '13.6', unit: '%', reference: '11.6 - 14.0' },
-        { name: 'PCT', flag: '', observed: '0.203', unit: '%', reference: '0.19 - 0.36' },
-        { name: 'P-LCR', flag: 'L', observed: '12.1', unit: '%', reference: '19.7 - 42.4', isAbnormal: true },
-        { name: 'PLCC', flag: '', observed: '34', unit: 'x10^3/μL', reference: '30 - 90' },
-        { name: 'P.D.W.', flag: 'H', observed: '15.7', unit: 'fL', reference: '9.6 - 15.2', isAbnormal: true },
-      ],
-    },
-  ]);
-  const [interpretation, setInterpretation] = useState(
-    'Microcytic hypochromic red cell indices with significant neutrophilic leukocytosis. Platelets are adequate on smear. Advise serum ferritin and clinical correlation for possible bacterial focus.'
-  );
+  const [isAuthorized, setIsAuthorized] = useState(false);
+  const [department, setDepartment] = useState('LABORATORY');
+  const [panels, setPanels] = useState<ReportPanel[]>([]);
+  const [interpretation, setInterpretation] = useState('');
   const [printLayoutSettings, setPrintLayoutSettings] = useState<{
     printCategoriesFromNewPage: boolean;
     tests: Record<string, {
@@ -259,205 +229,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           }
         }
       } catch (err) {
-        console.error('Failed to load report data from backend, applying fallback for case:', err);
-        const bNo = localStorage.getItem('labsmart_active_bill_number') || '';
-        if (activeCaseId === 'case-995' || bNo === '995') {
-          setDepartment('BIOCHEMISTRY');
-          setPatientData({
-            name: 'MR. ANIL SAXENA',
-            ageSex: '44 YRS / M',
-            doctor: 'Self Referral / Walk-in',
-            bpc: '995',
-            mobile: '9811002233',
-            sampleType: 'Serum / Clot Blood',
-            regDate: new Date().toLocaleDateString(),
-            collectedDate: new Date().toLocaleDateString(),
-            receivedDate: new Date().toLocaleDateString(),
-            reportedDate: new Date().toLocaleDateString(),
-          });
-          setPanels([
-            {
-              panelName: 'LIPID PROFILE STANDARD',
-              department: 'BIOCHEMISTRY',
-              parameters: [
-                { name: 'TOTAL CHOLESTEROL', flag: 'H', observed: '224', unit: 'mg/dL', reference: '< 200', isAbnormal: true },
-                { name: 'TRIGLYCERIDES', flag: 'H', observed: '185', unit: 'mg/dL', reference: '< 150', isAbnormal: true },
-                { name: 'HDL CHOLESTEROL', flag: 'L', observed: '38', unit: 'mg/dL', reference: '> 40', isAbnormal: true },
-                { name: 'LDL CHOLESTEROL', flag: 'H', observed: '149', unit: 'mg/dL', reference: '< 100', isAbnormal: true },
-                { name: 'VLDL CHOLESTEROL', flag: 'H', observed: '37', unit: 'mg/dL', reference: '5 - 30', isAbnormal: true },
-                { name: 'TOTAL CHOLESTEROL / HDL', flag: 'H', observed: '5.9', unit: 'ratio', reference: '< 4.5', isAbnormal: true },
-              ]
-            },
-            {
-              panelName: 'LIVER FUNCTION TEST (LFT)',
-              department: 'BIOCHEMISTRY',
-              parameters: [
-                { name: 'BILIRUBIN TOTAL', flag: '', observed: '0.9', unit: 'mg/dL', reference: '0.2 - 1.2' },
-                { name: 'BILIRUBIN DIRECT', flag: '', observed: '0.2', unit: 'mg/dL', reference: '0.0 - 0.3' },
-                { name: 'BILIRUBIN INDIRECT', flag: '', observed: '0.7', unit: 'mg/dL', reference: '0.2 - 0.9' },
-                { name: 'SGOT / AST', flag: '', observed: '32', unit: 'U/L', reference: '5 - 40' },
-                { name: 'SGPT / ALT', flag: '', observed: '45', unit: 'U/L', reference: '7 - 56' },
-                { name: 'ALKALINE PHOSPHATASE (ALP)', flag: '', observed: '98', unit: 'U/L', reference: '44 - 147' },
-                { name: 'TOTAL PROTEIN', flag: '', observed: '7.2', unit: 'g/dL', reference: '6.0 - 8.3' },
-                { name: 'ALBUMIN', flag: '', observed: '4.1', unit: 'g/dL', reference: '3.5 - 5.0' },
-                { name: 'GLOBULIN', flag: '', observed: '3.1', unit: 'g/dL', reference: '2.0 - 3.5' },
-                { name: 'A/G RATIO', flag: '', observed: '1.3', unit: 'ratio', reference: '1.2 - 2.2' },
-              ]
-            }
-          ]);
-        } else if (activeCaseId === 'case-988' || bNo === '988') {
-          setDepartment('BIOCHEMISTRY & CLINICAL PATHOLOGY');
-          setPatientData({
-            name: 'MR. VIKAS MALHOTRA',
-            ageSex: '38 YRS / M',
-            doctor: 'Dr. Anil Verma (MBBS, MD)',
-            bpc: '988',
-            mobile: '9944556677',
-            sampleType: 'Serum & Urine Specimen',
-            regDate: new Date().toLocaleDateString(),
-            collectedDate: new Date().toLocaleDateString(),
-            receivedDate: new Date().toLocaleDateString(),
-            reportedDate: new Date().toLocaleDateString(),
-          });
-          setPanels([
-            {
-              panelName: 'KIDNEY FUNCTION TEST (KFT)',
-              department: 'BIOCHEMISTRY',
-              parameters: [
-                { name: 'BLOOD UREA', flag: '', observed: '28', unit: 'mg/dL', reference: '15 - 45' },
-                { name: 'BLOOD UREA NITROGEN (BUN)', flag: '', observed: '13', unit: 'mg/dL', reference: '7 - 20' },
-                { name: 'SERUM CREATININE', flag: '', observed: '1.0', unit: 'mg/dL', reference: '0.7 - 1.3' },
-                { name: 'URIC ACID', flag: '', observed: '5.4', unit: 'mg/dL', reference: '3.5 - 7.2' },
-                { name: 'SERUM CALCIUM', flag: '', observed: '9.4', unit: 'mg/dL', reference: '8.5 - 10.5' },
-                { name: 'PHOSPHORUS', flag: '', observed: '3.6', unit: 'mg/dL', reference: '2.5 - 4.5' },
-                { name: 'SODIUM', flag: '', observed: '140', unit: 'mEq/L', reference: '135 - 145' },
-                { name: 'POTASSIUM', flag: '', observed: '4.2', unit: 'mEq/L', reference: '3.5 - 5.1' },
-              ]
-            },
-            {
-              panelName: 'URINE ROUTINE EXAMINATION',
-              department: 'CLINICAL PATHOLOGY',
-              parameters: [
-                { name: 'PHYSICAL EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'QUANTITY', flag: '', observed: '30', unit: 'ml', reference: '-' },
-                { name: 'COLOUR', flag: '', observed: 'Pale Yellow', unit: '', reference: 'Pale Yellow' },
-                { name: 'TRANSPARENCY', flag: '', observed: 'Clear', unit: '', reference: 'Clear' },
-                { name: 'SPECIFIC GRAVITY', flag: '', observed: '1.015', unit: '', reference: '1.005 - 1.03' },
-                { name: 'PH', flag: '', observed: '6.0', unit: '', reference: '5 - 7' },
-                { name: 'CHEMICAL EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'LEUKOCYTES', flag: '', observed: 'Negative', unit: '', reference: 'Absent' },
-                { name: 'BLOOD', flag: '', observed: 'Negative', unit: '', reference: 'Absent' },
-                { name: 'PROTEIN / ALBUMIN', flag: '', observed: 'Nil', unit: '', reference: 'Absent' },
-                { name: 'SUGAR / GLUCOSE', flag: '', observed: 'Nil', unit: '', reference: 'Absent' },
-                { name: 'KETONE BODIES', flag: '', observed: 'Negative', unit: '', reference: 'Absent' },
-                { name: 'MICROSCOPIC EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'PUS CELLS', flag: '', observed: '1-2', unit: '/HPF', reference: '0 - 5' },
-                { name: 'EPITHELIAL CELLS', flag: '', observed: '2-3', unit: '/HPF', reference: '0 - 5' },
-                { name: 'R.B.C', flag: '', observed: 'Nil', unit: '/HPF', reference: 'Nil' },
-              ]
-            }
-          ]);
-        } else if (activeCaseId === 'case-1000' || bNo === '1000') {
-          setDepartment('BIOCHEMISTRY');
-          setPatientData({
-            name: 'MS. SUNITA RAO',
-            ageSex: '58 YRS / F',
-            doctor: 'Dr. Priya Sharma (MS)',
-            bpc: '1000',
-            mobile: '9822334455',
-            sampleType: 'Whole Blood EDTA & Fluoride Plasma',
-            regDate: new Date().toLocaleDateString(),
-            collectedDate: new Date().toLocaleDateString(),
-            receivedDate: new Date().toLocaleDateString(),
-            reportedDate: new Date().toLocaleDateString(),
-          });
-          setPanels([
-            {
-              panelName: 'HBA1C GLYCATED HEMOGLOBIN',
-              department: 'BIOCHEMISTRY',
-              parameters: [
-                { name: 'HBA1C GLYCATED HEMOGLOBIN', flag: 'H', observed: '6.8', unit: '%', reference: '4.0 - 5.6', isAbnormal: true },
-                { name: 'ESTIMATED AVERAGE GLUCOSE (EAG)', flag: 'H', observed: '148', unit: 'mg/dL', reference: '70 - 120', isAbnormal: true },
-              ]
-            },
-            {
-              panelName: 'FASTING BLOOD SUGAR',
-              department: 'BIOCHEMISTRY',
-              parameters: [
-                { name: 'FASTING BLOOD SUGAR', flag: 'H', observed: '132', unit: 'mg/dL', reference: '70 - 99', isAbnormal: true },
-              ]
-            }
-          ]);
-        } else if (activeCaseId === 'case-1001' || bNo === '1001') {
-          setDepartment('HAEMATOLOGY');
-          setPatientData({
-            name: 'MR. RAHUL SHARMA',
-            ageSex: '32 YRS / M',
-            doctor: 'Dr. Anil Verma (MBBS, MD)',
-            bpc: '1001',
-            mobile: '9876543210',
-            sampleType: 'Whole Blood EDTA',
-            regDate: new Date().toLocaleDateString(),
-            collectedDate: new Date().toLocaleDateString(),
-            receivedDate: new Date().toLocaleDateString(),
-            reportedDate: new Date().toLocaleDateString(),
-          });
-          setPanels([
-            {
-              panelName: 'COMPLETE BLOOD COUNT (CBC WITH AUTOMATED DIFFERENTIAL)',
-              department: 'HAEMATOLOGY',
-              parameters: [
-                { name: 'HEMOGLOBIN', flag: '', observed: '14.2', unit: 'g/dl', reference: '12 - 15' },
-                { name: 'TOTAL LEUKOCYTE COUNT', flag: '', observed: '7,500', unit: 'cumm', reference: '4,000 - 11,000' },
-                { name: 'DIFFERENTIAL LEUCOCYTE COUNT', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'NEUTROPHILS', isSubtest: true, flag: '', observed: '62', unit: '%', reference: '40 - 70' },
-                { name: 'LYMPHOCYTE', isSubtest: true, flag: '', observed: '30', unit: '%', reference: '20 - 40' },
-                { name: 'EOSINOPHILS', isSubtest: true, flag: '', observed: '4', unit: '%', reference: '1 - 6' },
-                { name: 'MONOCYTES', isSubtest: true, flag: '', observed: '3', unit: '%', reference: '2 - 8' },
-                { name: 'BASOPHILS', isSubtest: true, flag: '', observed: '1', unit: '%', reference: '0 - 1' },
-                { name: 'PLATELET COUNT', flag: '', observed: '280,000', unit: 'cumm', reference: '150,000 - 450,000' },
-              ]
-            }
-          ]);
-        } else if (activeCaseId === 'case-3656' || bNo === '3656') {
-          setDepartment('CLINICAL PATHOLOGY');
-          setPatientData({
-            name: 'MRS. KHIRAMATI PATEL',
-            ageSex: '28 YRS / F',
-            doctor: 'Dr. Drx. Pramod Ku.Pradhani (Pharmacist)',
-            bpc: '3656',
-            mobile: '9855667788',
-            sampleType: 'Urine Specimen',
-            regDate: new Date().toLocaleDateString(),
-            collectedDate: new Date().toLocaleDateString(),
-            receivedDate: new Date().toLocaleDateString(),
-            reportedDate: new Date().toLocaleDateString(),
-          });
-          setPanels([
-            {
-              panelName: 'URINE ROUTINE EXAMINATION',
-              department: 'CLINICAL PATHOLOGY',
-              parameters: [
-                { name: 'PHYSICAL EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'QUANTITY', flag: '', observed: '10', unit: 'ml', reference: '-' },
-                { name: 'COLOUR', flag: '', observed: 'Yellow', unit: '', reference: 'Pale Yellow' },
-                { name: 'TRANSPARENCY', flag: '', observed: 'Turbid', unit: '', reference: 'Clear', isAbnormal: true },
-                { name: 'SPECIFIC GRAVITY', flag: '', observed: '1.01', unit: '', reference: '1.005 - 1.03' },
-                { name: 'PH', flag: 'H', observed: '7.5', unit: '', reference: '5 - 7', isAbnormal: true },
-                { name: 'CHEMICAL EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'LEUKOCYTES', flag: '', observed: 'Present (+++)', unit: '', reference: 'Absent', isAbnormal: true },
-                { name: 'BLOOD', flag: '', observed: 'Present (++)', unit: '', reference: 'Absent', isAbnormal: true },
-                { name: 'PROTEIN / ALBUMIN', flag: '', observed: 'Present (++)', unit: '', reference: 'Absent', isAbnormal: true },
-                { name: 'SUGAR / GLUCOSE', flag: '', observed: 'Absent', unit: '', reference: 'Absent' },
-                { name: 'KETONE BODIES', flag: '', observed: 'Absent', unit: '', reference: 'Absent' },
-                { name: 'MICROSCOPIC EXAMINATION', isHeader: true, observed: '', unit: '', reference: '' },
-                { name: 'PUS CELLS', flag: '', observed: '20-25', unit: '/HPF', reference: '0 - 5', isAbnormal: true },
-                { name: 'EPITHELIAL CELLS', flag: '', observed: '8-10', unit: '/HPF', reference: '0 - 5', isAbnormal: true },
-                { name: 'R.B.C', flag: '', observed: '10-12', unit: '/HPF', reference: 'Nil', isAbnormal: true },
-              ]
-            }
-          ]);
-        }
+        console.error('Failed to load report data from backend:', err);
       }
     };
 

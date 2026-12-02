@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/atoms/Card';
 import { Button } from '../../components/atoms/Button';
-import { casesApi } from '../../services/api';
+import { casesApi, doctorApi } from '../../services/api';
 import { Input } from '../../components/atoms/Input';
 import { Select } from '../../components/atoms/Select';
 import { Badge } from '../../components/atoms/Badge';
@@ -82,8 +82,19 @@ export const XRayReportsPage: React.FC = () => {
 
   // Filter States (7-Field Filter Grid)
   const [durationPreset, setDurationPreset] = useState('Last 30 days');
-  const [fromDate, setFromDate] = useState('19/09/2026');
-  const [toDate, setToDate] = useState('19/10/2026');
+  const [fromDate, setFromDate] = useState(() => {
+    const d = new Date();
+    d.setDate(d.getDate() - 30);
+    return d.toLocaleDateString('en-GB');
+  });
+  const [toDate, setToDate] = useState(() => new Date().toLocaleDateString('en-GB'));
+  const [doctorOptions, setDoctorOptions] = useState<Array<{ id: string; name: string; degree?: string }>>([]);
+  useEffect(() => {
+    doctorApi.listDoctors().then((res) => {
+      const list = Array.isArray(res?.data) ? res.data : (res?.data?.doctors || []);
+      if (Array.isArray(list)) setDoctorOptions(list);
+    }).catch(() => {});
+  }, []);
   const [patientSearch, setPatientSearch] = useState('');
   const [regNoSearch, setRegNoSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -370,9 +381,11 @@ export const XRayReportsPage: React.FC = () => {
               onChange={(e) => setRefDoctorFilter(e.target.value)}
             >
               <option value="ALL">All Referring Doctors</option>
-              <option value="Bansal">Dr. Sunil Bansal, MS (Ortho)</option>
-              <option value="Gupta">Dr. Rajesh Gupta, MD (Med)</option>
-              <option value="Verma">Dr. Anil Verma, MS (ENT)</option>
+              {doctorOptions.map((d) => (
+                <option key={d.id} value={d.name}>
+                  {d.name}{d.degree ? `, ${d.degree}` : ''}
+                </option>
+              ))}
             </select>
           </div>
 

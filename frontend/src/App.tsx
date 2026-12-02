@@ -244,7 +244,7 @@ export function App() {
     return screen;
   });
 
-  const [activeCaseId, setActiveCaseId] = useState<string>(() => localStorage.getItem('labsmart_active_case_id') || 'case-995');
+  const [activeCaseId, setActiveCaseId] = useState<string>(() => localStorage.getItem('labsmart_active_case_id') || '');
 
   const setActiveScreen = (screen: string) => {
     setActiveScreenState(screen);
@@ -526,7 +526,7 @@ export function App() {
         return (
           <TodayReportsPage
             onNavigateEnterResults={(cId?: string, reg?: string) => {
-              const targetId = cId || localStorage.getItem('labsmart_active_case_id') || 'case-995';
+              const targetId = cId || localStorage.getItem('labsmart_active_case_id') || '';
               const targetReg = reg || localStorage.getItem('labsmart_active_bill_number') || '995';
               setActiveCaseId(targetId);
               localStorage.setItem('labsmart_active_case_id', targetId);
@@ -535,7 +535,7 @@ export function App() {
               setActiveScreen('enter_results');
             }}
             onNavigateViewReport={(cId?: string, reg?: string) => {
-              const targetId = cId || localStorage.getItem('labsmart_active_case_id') || 'case-995';
+              const targetId = cId || localStorage.getItem('labsmart_active_case_id') || '';
               const targetReg = reg || localStorage.getItem('labsmart_active_bill_number') || '995';
               setActiveCaseId(targetId);
               localStorage.setItem('labsmart_active_case_id', targetId);

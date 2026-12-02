@@ -38,25 +38,33 @@ export const DoctorAccessPage: React.FC = () => {
     doctorApi.listDoctors().then((res) => {
       const list = res?.data?.doctors || res?.data || [];
       if (Array.isArray(list)) {
-        setAccessList(
-          list.map((d: any) => ({
-            id: d.id,
-            docId: d.id,
-            name: d.name || 'Doctor',
-            speciality: d.degree || d.specialization || 'General Practice',
-            address: d.address || 'Clinic',
-            mobile: d.mobile || 'Not Available',
-            email: d.email || 'Not Available',
-            invitedOn: d.createdAt ? new Date(d.createdAt).toLocaleDateString('en-GB') : 'Active',
-            status: d.hasPortalAccess ? 'Access Granted' : d.isActive === false ? 'Access Revoked' : 'Invited',
-          }))
-        );
+        const mapped: DoctorPortalAccess[] = list.map((d: any) => ({
+          id: d.id,
+          docId: d.id,
+          name: d.name || 'Doctor',
+          speciality: d.degree || d.specialization || 'General Practice',
+          address: d.address || 'Clinic',
+          mobile: d.mobile || 'Not Available',
+          email: d.email || 'Not Available',
+          invitedOn: d.createdAt ? new Date(d.createdAt).toLocaleDateString('en-GB') : 'Active',
+          status: d.hasPortalAccess ? 'Access Granted' : d.isActive === false ? 'Access Revoked' : 'Invited',
+        }));
+        setAccessList(mapped);
+        if (mapped.length > 0) {
+          const first = mapped[0];
+          setSelectedDocId(first.id);
+          setCustomDocName(first.name);
+          setCustomSpeciality(first.speciality);
+          setCustomAddress(first.address);
+          setInviteMobile(first.mobile === 'Not Available' ? '' : first.mobile);
+          setInviteEmail(first.email === 'Not Available' ? '' : first.email);
+        }
       }
     }).catch(() => {});
   }, []);
 
   const [activeTab, setActiveTab] = useState<'Invited' | 'Access Granted' | 'Access Revoked'>('Invited');
-  const [selectedDocId, setSelectedDocId] = useState('3');
+  const [selectedDocId, setSelectedDocId] = useState('');
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
   const [docToRevoke, setDocToRevoke] = useState<DoctorPortalAccess | null>(null);
   const [docToRestore, setDocToRestore] = useState<DoctorPortalAccess | null>(null);
@@ -64,13 +72,13 @@ export const DoctorAccessPage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Invite form details
-  const [customDocName, setCustomDocName] = useState('Dr. Priya Sharma');
-  const [customSpeciality, setCustomSpeciality] = useState('MS General Surgery');
-  const [customAddress, setCustomAddress] = useState('Apollo Clinic, Ring Road');
-  const [inviteMobile, setInviteMobile] = useState('+91 9812345678');
-  const [inviteEmail, setInviteEmail] = useState('dr.priya@clinic.in');
+  const [customDocName, setCustomDocName] = useState('');
+  const [customSpeciality, setCustomSpeciality] = useState('');
+  const [customAddress, setCustomAddress] = useState('');
+  const [inviteMobile, setInviteMobile] = useState('');
+  const [inviteEmail, setInviteEmail] = useState('');
   const [inviteSmsPreview, setInviteSmsPreview] = useState(
-    'Dear Doctor, Labsmart Diagnostics has invited you to access patient pathology and radiology reports online. Click here to login: https://labsmartlis.com/dr/invite'
+    'Dear Doctor, you have been invited to access patient pathology and radiology reports online.'
   );
 
   const showToast = (msg: string) => {
@@ -80,48 +88,13 @@ export const DoctorAccessPage: React.FC = () => {
 
   const handleSelectDoctorChange = (val: string) => {
     setSelectedDocId(val);
-    if (val === '3') {
-      setCustomDocName('Dr. Priya Sharma');
-      setCustomSpeciality('MS General Surgery');
-      setCustomAddress('Apollo Clinic, Ring Road');
-      setInviteMobile('+91 9812345678');
-      setInviteEmail('dr.priya@clinic.in');
-    } else if (val === '5') {
-      setCustomDocName('Dr. Sunil Bansal');
-      setCustomSpeciality('MS Orthopaedics');
-      setCustomAddress('Orthopaedic Care Centre, Model Town');
-      setInviteMobile('+91 9871122334');
-      setInviteEmail('dr.bansal@orthocare.in');
-    } else if (val === '6') {
-      setCustomDocName('Dr. Ramesh Saxena');
-      setCustomSpeciality('MD Paediatrics');
-      setCustomAddress('Rainbow Child Clinic, Karol Bagh');
-      setInviteMobile('+91 9810987654');
-      setInviteEmail('dr.saxena@childcare.com');
-    } else if (val === '7') {
-      setCustomDocName('Dr. Rajesh Khanna');
-      setCustomSpeciality('DM Cardiology');
-      setCustomAddress('Heart & Rhythm Centre, Civil Lines');
-      setInviteMobile('+91 9822355667');
-      setInviteEmail('dr.khanna@cardioheart.org');
-    } else if (val === '8') {
-      setCustomDocName('Dr. Sunita Patil');
-      setCustomSpeciality('DGO Obstetrics & Gynaecology');
-      setCustomAddress('Motherhood Maternity Centre, Saket');
-      setInviteMobile('+91 9833466778');
-      setInviteEmail('dr.sunita@motherhood.in');
-    } else if (val === '9') {
-      setCustomDocName('Dr. Vikram Malhotra');
-      setCustomSpeciality('DM Neurology');
-      setCustomAddress('Neuro Science Hospital, Sector 22');
-      setInviteMobile('+91 9844577889');
-      setInviteEmail('dr.vikram@neurospine.org');
-    } else if (val === '10') {
-      setCustomDocName('Dr. Meena Agarwal');
-      setCustomSpeciality('MD Pathology');
-      setCustomAddress('City Diagnostic Laboratory, MG Road');
-      setInviteMobile('+91 9855688990');
-      setInviteEmail('dr.meena@pathocare.com');
+    const doc = accessList.find((d) => d.id === val);
+    if (doc) {
+      setCustomDocName(doc.name);
+      setCustomSpeciality(doc.speciality);
+      setCustomAddress(doc.address);
+      setInviteMobile(doc.mobile === 'Not Available' ? '' : doc.mobile);
+      setInviteEmail(doc.email === 'Not Available' ? '' : doc.email);
     }
   };
 
@@ -328,13 +301,15 @@ export const DoctorAccessPage: React.FC = () => {
           value={selectedDocId}
           onChange={(e) => handleSelectDoctorChange(e.target.value)}
         >
-          <option value="3">ID: 3, Dr. Priya Sharma (MS General Surgery)</option>
-          <option value="5">ID: 5, Dr. Sunil Bansal (MS Orthopaedics)</option>
-          <option value="6">ID: 6, Dr. Ramesh Saxena (MD Paediatrics)</option>
-          <option value="7">ID: 7, Dr. Rajesh Khanna (DM Cardiology)</option>
-          <option value="8">ID: 8, Dr. Sunita Patil (DGO Gynaecology)</option>
-          <option value="9">ID: 9, Dr. Vikram Malhotra (DM Neurology)</option>
-          <option value="10">ID: 10, Dr. Meena Agarwal (MD Pathology)</option>
+          {accessList.length === 0 ? (
+            <option value="">No doctors loaded</option>
+          ) : (
+            accessList.map((doc) => (
+              <option key={doc.id} value={doc.id}>
+                {doc.name} ({doc.speciality})
+              </option>
+            ))
+          )}
         </select>
 
         <button
