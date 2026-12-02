@@ -100,6 +100,8 @@ interface TestParam {
   isOptional?: boolean;
   isCalculated?: boolean;
   isIncluded?: boolean;
+  groupBy?: string;
+  isDocument?: boolean;
   inputType?: 'number' | 'text';
 }
 
@@ -110,6 +112,28 @@ interface TestPrintSettings {
   pageBreakAfter: boolean;
   skipInterpretation: boolean;
 }
+
+const DOCUMENT_DEFAULT_TEMPLATES: Record<string, string> = {
+  'widal slide method': 'Salmonella typhi O : < 1:40 (Negative)\nSalmonella typhi H : < 1:40 (Negative)\nSalmonella paratyphi A (H) : < 1:40 (Negative)\nSalmonella paratyphi B (H) : < 1:40 (Negative)\nImpression: Negative for significant Salmonella agglutinins.',
+  'widal tube method': 'S. typhi O : 1:20 (Negative)\nS. typhi H : 1:20 (Negative)\nS. paratyphi AH : 1:20 (Negative)\nS. paratyphi BH : 1:20 (Negative)\nNote: Titre >= 1:80 is considered significant.',
+  'culture and sensitivity': 'Specimen: \nGram Stain / Direct Smear: \nCulture Result (48 hrs aerobic incubation): No pathogenic organism isolated.\nColony Count: \nAntibiotic Sensitivity: Sensitive / Intermediate / Resistant',
+  'peripheral blood smear': 'RBC Morphology: Normocytic normochromic.\nWBC Morphology: Normal distribution and maturation. No immature cells or blasts seen.\nPlatelets: Adequate on smear.\nHemoparasites: No malaria / microfilaria seen.',
+  'fnac fine needle aspiration': 'Site of Aspiration: \nSmears Studied: \nMicroscopic Findings: \nImpression: ',
+  'pap smear': 'Specimen Adequacy: Satisfactory for evaluation.\nEpithelial Cell Abnormality: Negative for intraepithelial lesion or malignancy (NILM).\nMicroorganisms: Normal vaginal flora.\nRecommendation: Routine follow-up.',
+  'body fluid': 'Fluid Type: \nAppearance: Clear / Straw-coloured\nTotal Cell Count: /cumm\nDifferential: Polymorphs %, Lymphocytes %\nProtein: g/dL | Glucose: mg/dL\nImpression: ',
+  'mantoux test': 'Test Dose: 5 TU PPD intradermal on volar aspect of left forearm.\nInduration at 48-72 hours: mm\nResult: Negative (< 5 mm) / Positive (>= 10 mm)',
+  'allergy screening test': 'Total IgE: \nAllergen Panel Summary: \nRemarks: ',
+};
+
+const isQualitativeOrTextTest = (name: string, unit?: string, testType?: string, selectType?: string): boolean => {
+  if (selectType === 'text' || testType === 'Document') return true;
+  const n = name.toLowerCase();
+  if (/qualitative|card|rapid|slide|blood group|rh\b|vdrl|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|widal|smear|culture|fnac|pap|biopsy|stool|semen|reactive/.test(n)) {
+    return true;
+  }
+  if (!unit && /positive|negative|reactive|present|absent/i.test(n)) return true;
+  return false;
+};
 
 const resolveCatalogParamsForItem = (t: any): TestParam[] => {
   const testId = t.testId || t.id || t.testCode || 'test';
@@ -125,6 +149,7 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
         const low = r?.lowerValue ?? 0;
         const up = r?.upperValue ?? 0;
         const ref = r?.displayRange || mp.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
+        const isText = mp.inputType === 'text' || mp.inputType === 'string' || mp.normalValues?.selectType === 'text' || isQualitativeOrTextTest(mp.name, mp.unit);
         return {
           id: `${groupTestId}_${mt.id}_${mp.id || idx}`,
           testId: groupTestId,
@@ -138,8 +163,9 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
           displayRange: ref,
           lower: low,
           upper: up,
+          groupBy: mp.groupBy,
           isOptional: mp.isOptional,
-          inputType: mp.inputType === 'text' || mp.inputType === 'string' ? 'text' : 'number',
+          inputType: isText ? 'text' : 'number',
         };
       });
     }
@@ -147,7 +173,9 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
     const low = r?.lowerValue ?? 0;
     const up = r?.upperValue ?? 0;
     const ref = r?.displayRange || mt.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
-    const isText = mt.normalValues?.selectType === 'text' || mt.testType === 'Document';
+    const isDoc = mt.testType === 'Document';
+    const isText = isQualitativeOrTextTest(mt.name, mt.unit, mt.testType, mt.normalValues?.selectType);
+    const defaultDocText = isDoc ? (DOCUMENT_DEFAULT_TEMPLATES[norm(mt.name)] || '') : '';
     return [{
       id: `${groupTestId}_${mt.id}`,
       testId: groupTestId,
@@ -155,12 +183,13 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
       department: mt.category || groupDept,
       code: mt.shortName || mt.id,
       name: mt.name,
-      value: mt.defaultResultText || '',
+      value: mt.defaultResultText || defaultDocText,
       unit: mt.unit || '',
       reference: ref,
       displayRange: ref,
       lower: low,
       upper: up,
+      isDocument: isDoc,
       inputType: isText ? 'text' : 'number',
     }];
   };
@@ -320,7 +349,11 @@ const getFallbackParamsForCase = (cId: string, bNo: string): TestParam[] => {
       { id: 'cbc-8', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Platelet Count', value: '240,000', unit: 'cumm', reference: '150,000 - 450,000', lower: 150000, upper: 450000, inputType: 'number' },
     ];
   }
-  // Default CBC fallback if nothing matches
+  // Return empty for real cases that failed to load so we never silently show fake CBC data
+  if (cId && !cId.startsWith('case-')) {
+    return [];
+  }
+  // Default CBC fallback only for demo preview mode
   return [
     { id: 'cbc-1', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Hemoglobin', value: '14.2', unit: 'g/dl', reference: '12 - 15', lower: 12, upper: 15, inputType: 'number' },
     { id: 'cbc-2', testId: 't-cbc', testName: 'Complete Blood Count (CBC)', department: 'Haematology', name: 'Total Leukocyte Count', value: '7,500', unit: 'cumm', reference: '4,000 - 11,000', lower: 4000, upper: 11000, inputType: 'number' },
@@ -1256,7 +1289,16 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                       </tr>
                     </thead>
                     <tbody>
-                      {group.parameters.map((p) => {
+                      {group.parameters.length === 0 && (
+                        <tr>
+                          <td colSpan={5} style={{ padding: '16px', textAlign: 'center', color: '#64748b', fontSize: '13px' }}>
+                            No parameters found for this investigation. Please verify the test setup or reload.
+                          </td>
+                        </tr>
+                      )}
+                      {group.parameters.map((p, pIdx) => {
+                        const prevGroupBy = pIdx > 0 ? group.parameters[pIdx - 1]?.groupBy : undefined;
+                        const showGroupHeading = Boolean(p.groupBy && p.groupBy !== prevGroupBy);
                         const valTrimmed = p.value ? String(p.value).trim() : '';
                         const numVal = parseFloat(valTrimmed.replace(/,/g, ''));
                         let flag = '';
@@ -1274,7 +1316,38 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         const isCalc = Boolean(formulaSpec || p.isCalculated);
                         const magnitudeWarning = getMagnitudeWarning(p);
                         return (
-                          <tr key={p.id}>
+                          <React.Fragment key={p.id}>
+                          {showGroupHeading && (
+                            <tr style={{ backgroundColor: '#f8fafc' }}>
+                              <td colSpan={5} style={{ padding: '8px 12px', fontWeight: 700, fontSize: '12px', color: '#334155', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                                {p.groupBy}
+                              </td>
+                            </tr>
+                          )}
+                          {p.isDocument ? (
+                            <tr>
+                              <td colSpan={5} style={{ padding: '12px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
+                                  <input
+                                    type="checkbox"
+                                    checked={p.isIncluded !== false}
+                                    onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
+                                    style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
+                                  />
+                                  <span style={{ fontWeight: 700, color: '#1e293b', fontSize: '13px' }}>{p.name} (Document Report)</span>
+                                </div>
+                                <textarea
+                                  className="input-control"
+                                  rows={7}
+                                  value={p.value}
+                                  placeholder={`Enter ${p.name} structured report findings...`}
+                                  onChange={(e) => handleParamChange(p.id, e.target.value)}
+                                  style={{ width: '100%', fontSize: '13px', lineHeight: 1.55, fontFamily: 'inherit', resize: 'vertical' }}
+                                />
+                              </td>
+                            </tr>
+                          ) : (
+                          <tr>
                             {/* Parameter Name with Checkbox */}
                             <td style={{ paddingLeft: p.isSubtest ? '24px' : '10px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1402,6 +1475,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               </div>
                             </td>
                           </tr>
+                          )}
+                          </React.Fragment>
                         );
                       })}
                       {(() => {
