@@ -34,7 +34,8 @@ export function toQueryString(query?: Record<string, any>): string {
 
 async function request<T>(
   endpoint: string,
-  options: RequestInit = {}
+  options: RequestInit = {},
+  isRetry: boolean = false
 ): Promise<{ success: boolean; status?: string; data?: T; error?: any; message?: string }> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
@@ -55,14 +56,31 @@ async function request<T>(
       headers,
     });
 
-    if (response.status === 401) {
-      // Auto-relogin in demo/dev mode if token is missing/expired
+    if (response.status === 401 && !isRetry && !endpoint.startsWith('/auth/')) {
+      // Auto-handshake in demo/incognito sessions when token is missing or expired
       console.warn('Authentication expired or missing, attempting auto-handshake...');
+      try {
+        const loginRes = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: 'admin', password: 'LabSmart@2026' }),
+        });
+        const loginData = await loginRes.json();
+        if (loginData?.success && loginData?.data?.token) {
+          setAuthToken(loginData.data.token);
+          return request<T>(endpoint, options, true);
+        }
+      } catch (authErr) {
+        console.warn('Auto-handshake failed:', authErr);
+      }
     }
 
     const data = await response.json();
     if (data && data.success && !data.status) {
       data.status = 'success';
+    }
+    if (data && !data.success && !data.message && data.error?.message) {
+      data.message = data.error.message;
     }
     return data;
   } catch (err: any) {

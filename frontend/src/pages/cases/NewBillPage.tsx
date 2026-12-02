@@ -586,7 +586,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
           else onSaveAndPrintBill();
         }, 500);
       } else {
-        showToast(res.message || 'Error generating bill');
+        showToast(res.message || res.error?.message || 'Error generating bill');
       }
     } catch (err: any) {
       console.error('Failed to create case:', err);
