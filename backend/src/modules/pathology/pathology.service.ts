@@ -230,6 +230,8 @@ export class PathologyService {
             isIncluded: p.isIncluded !== false,
             isSubtest: Boolean(p.isSubtest),
             isCalculated: Boolean(p.isCalculated),
+            remark: p.remark || '',
+            groupBy: p.groupBy || '',
             ranges: []
           }));
         return {
@@ -528,6 +530,8 @@ export class PathologyService {
         isIncluded: p.isIncluded !== false,
         isSubtest: Boolean(p.isSubtest),
         isCalculated: Boolean(p.isCalculated),
+        remark: p.remark || '',
+        groupBy: p.groupBy || '',
         isAbnormal: p.flag === 'H' || p.flag === 'L'
       });
     });

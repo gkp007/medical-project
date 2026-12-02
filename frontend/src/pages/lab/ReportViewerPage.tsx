@@ -20,6 +20,7 @@ interface ReportTestParam {
   observed: string;
   unit: string;
   reference: string;
+  remark?: string;
   isAbnormal?: boolean;
 }
 
@@ -89,7 +90,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
       pageBreakAfter: boolean;
       skipInterpretation: boolean;
     }>;
-  }>({ printCategoriesFromNewPage: true, tests: {} });
+    groupNotes?: Record<string, { notes?: string; remarks?: string; advice?: string }>;
+  }>({ printCategoriesFromNewPage: true, tests: {}, groupNotes: {} });
 
   // Load dynamic data for active case
   useEffect(() => {
@@ -138,6 +140,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           setPrintLayoutSettings({
             printCategoriesFromNewPage: resolvedPrintSettings.printCategoriesFromNewPage ?? true,
             tests: resolvedPrintSettings.tests || {},
+            groupNotes: resolvedPrintSettings.groupNotes || {},
           });
 
           if (pData.tests && pData.tests.length > 0) {
@@ -208,6 +211,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                   observed: valStr,
                   unit: p.unit || '',
                   reference: p.displayRange || p.referenceInterval || (p.ranges?.[0]?.textualNormal) || (p.normalMin && p.normalMax ? `${p.normalMin} - ${p.normalMax}` : '—'),
+                  remark: p.remark || '',
                   isAbnormal: isAbnormalVal,
                 });
               });
@@ -775,7 +779,53 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           </div>
         )}
 
-        {/* 4-COLUMN PATIENT DEMOGRAPHICS TABLE (Labsmart LIS v2 Format) */}
+        {/* PATIENT DEMOGRAPHICS HEADER: Version 1 (Classic 2-Column) vs Version 2 (Modern 4-Column) */}
+        {reportVersion === 'Version 1' ? (
+          <div style={{ border: '1px solid #0f172a', padding: '10px 14px', marginBottom: '14px', backgroundColor: '#fafafa', fontSize: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+              <div>
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Patient Name</span>
+                  <span style={{ fontWeight: 900, color: '#0f172a' }}>: {patientData.name}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Age / Sex</span>
+                  <span style={{ fontWeight: 600 }}>: {patientData.ageSex}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Referred By</span>
+                  <span style={{ fontWeight: 600 }}>: {patientData.doctor}</span>
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Reg. No.</span>
+                  <span style={{ fontWeight: 800 }}>: #{patientData.bpc}</span>
+                </div>
+              </div>
+              <div>
+                <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Sample Type</span>
+                  <span style={{ fontWeight: 600 }}>: {patientData.sampleType || 'Whole Blood / Serum'}</span>
+                </div>
+                {showTat && (
+                  <>
+                    <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Collected On</span>
+                      <span>: {patientData.collectedDate}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Received On</span>
+                      <span>: {patientData.receivedDate}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Reported On</span>
+                      <span>: {patientData.reportedDate}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
         <div style={{ borderBottom: '2px solid #0f172a', borderTop: withLetterhead ? 'none' : '2px solid #0f172a', paddingBottom: '12px', paddingTop: withLetterhead ? '0' : '8px', marginBottom: '14px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.9fr 1.1fr 0.6fr', gap: '10px', alignItems: 'start', fontSize: '12px' }}>
             {/* Col 1: Patient Details */}
@@ -867,6 +917,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             ) : <div />}
           </div>
         </div>
+        )}
 
         {/* INVESTIGATION TEST PANELS */}
         {(() => {
@@ -916,23 +967,32 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         {panel.panelName}
                       </div>
 
-                      {/* 5-Column Table: TEST | FLAG | VALUE | UNIT | REFERENCE */}
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px' }}>
+                      {/* Table: Version 1 (4-col Classic) vs Version 2 (5-col Modern) */}
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px', border: reportVersion === 'Version 1' ? '1px solid #cbd5e1' : 'none' }}>
                         <thead>
-                          <tr style={{ borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', backgroundColor: '#ffffff', textAlign: 'left' }}>
-                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
-                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
-                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
-                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
-                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
-                          </tr>
+                          {reportVersion === 'Version 1' ? (
+                            <tr style={{ backgroundColor: '#f1f5f9', borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', textAlign: 'left' }}>
+                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '44%', borderRight: '1px solid #e2e8f0' }}>INVESTIGATION</th>
+                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '20%', borderRight: '1px solid #e2e8f0' }}>RESULT</th>
+                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '14%', borderRight: '1px solid #e2e8f0' }}>UNIT</th>
+                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '22%' }}>NORMAL RANGE</th>
+                            </tr>
+                          ) : (
+                            <tr style={{ borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', backgroundColor: '#ffffff', textAlign: 'left' }}>
+                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
+                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
+                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
+                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
+                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
+                            </tr>
+                          )}
                         </thead>
                         <tbody>
                           {panel.parameters.map((param, idx) => {
                             if (param.isHeader) {
                               return (
-                                <tr key={idx} style={{ backgroundColor: '#ffffff' }}>
-                                  <td colSpan={5} style={{ padding: '7px 6px 3px 6px', fontWeight: 800, color: '#0f172a', fontSize: '11px' }}>
+                                <tr key={idx} style={{ backgroundColor: reportVersion === 'Version 1' ? '#f8fafc' : '#ffffff' }}>
+                                  <td colSpan={reportVersion === 'Version 1' ? 4 : 5} style={{ padding: '7px 6px 3px 6px', fontWeight: 800, color: '#0f172a', fontSize: '11px' }}>
                                     {param.name}
                                   </td>
                                 </tr>
@@ -940,6 +1000,30 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                             }
 
                             const isHighOrLow = param.flag === 'H' || param.flag === 'L';
+
+                            if (reportVersion === 'Version 1') {
+                              return (
+                                <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
+                                  <td style={{ padding: '5px 8px', paddingLeft: param.isSubtest ? '20px' : '8px', color: '#0f172a', fontWeight: param.isSubtest ? 500 : 700, borderRight: '1px solid #e2e8f0' }}>
+                                    <div>{param.name}</div>
+                                    {param.remark && (
+                                      <div style={{ fontSize: '10px', fontWeight: 400, fontStyle: 'italic', color: '#475569', marginTop: '2px' }}>
+                                        Remarks: {param.remark}
+                                      </div>
+                                    )}
+                                  </td>
+                                  <td style={{ padding: '5px 8px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? '#dc2626' : '#1e293b', borderRight: '1px solid #e2e8f0' }}>
+                                    {param.observed} {isHighOrLow ? `(${param.flag})` : ''}
+                                  </td>
+                                  <td style={{ padding: '5px 8px', color: '#475569', borderRight: '1px solid #e2e8f0' }}>
+                                    {param.unit}
+                                  </td>
+                                  <td style={{ padding: '5px 8px', color: '#475569', fontWeight: 500 }}>
+                                    {param.reference}
+                                  </td>
+                                </tr>
+                              );
+                            }
 
                             return (
                               <tr
@@ -951,7 +1035,12 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                               >
                                 {/* Test Name */}
                                 <td style={{ padding: '4px 6px', paddingLeft: param.isSubtest ? '18px' : '6px', color: '#0f172a', fontWeight: param.isSubtest ? 500 : 700 }}>
-                                  {param.name}
+                                  <div>{param.name}</div>
+                                  {param.remark && (
+                                    <div style={{ fontSize: '10px', fontWeight: 400, fontStyle: 'italic', color: '#475569', marginTop: '2px' }}>
+                                      Remarks: {param.remark}
+                                    </div>
+                                  )}
                                 </td>
 
                                 {/* FLAG (L or H in red) */}
@@ -983,6 +1072,22 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 })
               )}
 
+              {/* Dedicated Notes / Remarks / Advice */}
+              {(() => {
+                const entries = Object.values(printLayoutSettings.groupNotes || {});
+                const notesList = entries.map((e) => e.notes?.trim()).filter(Boolean);
+                const remarksList = entries.map((e) => e.remarks?.trim()).filter(Boolean);
+                const adviceList = entries.map((e) => e.advice?.trim()).filter(Boolean);
+                if (notesList.length === 0 && remarksList.length === 0 && adviceList.length === 0) return null;
+                return (
+                  <div style={{ marginTop: '10px', fontSize: '11px', lineHeight: 1.5, color: '#334155', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {notesList.length > 0 && <div><strong>Notes:</strong> {notesList.join(' | ')}</div>}
+                    {remarksList.length > 0 && <div><strong>Remarks:</strong> {remarksList.join(' | ')}</div>}
+                    {adviceList.length > 0 && <div><strong>Advice:</strong> {adviceList.join(' | ')}</div>}
+                  </div>
+                );
+              })()}
+
               {/* Clinical Interpretation / Pathology Remarks */}
               {interpretation && !shouldSkipInterpretation && (
                 <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
@@ -1001,7 +1106,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
         {/* Centered End Marker */}
         <div style={{ textAlign: 'center', fontSize: '11px', fontWeight: 600, color: '#64748b', margin: '24px 0 28px 0', letterSpacing: '0.05em' }}>
-          ~~~ End of report ~~~
+          {reportVersion === 'Version 1' ? '** END OF REPORT **' : '~~~ End of report ~~~'}
         </div>
 
         {/* Signatures & Certification Block */}

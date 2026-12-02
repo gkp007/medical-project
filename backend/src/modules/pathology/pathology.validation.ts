@@ -14,7 +14,9 @@ export const saveResultsSchema = z.object({
     testName: z.string().optional(),
     isIncluded: z.boolean().optional(),
     isSubtest: z.boolean().optional(),
-    isCalculated: z.boolean().optional()
+    isCalculated: z.boolean().optional(),
+    remark: z.string().optional(),
+    groupBy: z.string().optional()
   })),
   interpretation: z.string().optional(),
   printSettings: z.any().optional()

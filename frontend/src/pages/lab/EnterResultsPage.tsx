@@ -29,6 +29,7 @@ import {
   Table,
   RemoveFormatting,
   ExternalLink,
+  Trash2,
 } from 'lucide-react';
 import { casesApi, pathologyApi } from '../../services/api';
 import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
@@ -102,6 +103,8 @@ interface TestParam {
   isIncluded?: boolean;
   groupBy?: string;
   isDocument?: boolean;
+  remark?: string;
+  showRemark?: boolean;
   inputType?: 'number' | 'text';
 }
 
@@ -313,6 +316,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   // Case Metadata
   const [caseId, setCaseId] = useState<string>(() => propCaseId || localStorage.getItem('labsmart_active_case_id') || '');
   const [customInputParamIds, setCustomInputParamIds] = useState<Record<string, boolean>>({});
+  const [groupNotes, setGroupNotes] = useState<Record<string, { showNotes?: boolean; notes?: string; showRemarks?: boolean; remarks?: string; showAdvice?: boolean; advice?: string }>>({});
   const [regNo, setRegNo] = useState(() => localStorage.getItem('labsmart_active_bill_number') || '995');
   const [dailyCode, setDailyCode] = useState('L1');
   const [patientName, setPatientName] = useState('Patient');
@@ -408,6 +412,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               setTestPrintSettings(remotePrintSettings.tests);
               localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(remotePrintSettings.tests));
             }
+            if (remotePrintSettings.groupNotes && typeof remotePrintSettings.groupNotes === 'object') {
+              setGroupNotes(remotePrintSettings.groupNotes);
+              localStorage.setItem(`labsmart_report_group_notes_${caseId}`, JSON.stringify(remotePrintSettings.groupNotes));
+            }
           }
 
           if (caseObj) {
@@ -479,6 +487,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     isOptional: p.isOptional,
                     isIncluded: p.isIncluded !== false,
                     isSubtest: p.isSubtest || isDiff,
+                    groupBy: p.groupBy || '',
+                    remark: p.remark || '',
+                    showRemark: Boolean(p.remark),
                     inputType: isText ? 'text' : 'number',
                   });
                 });
@@ -600,11 +611,6 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     });
   };
 
-  const appendInterpretationSection = (heading: string, body: string) => {
-    const addition = `<p><strong>${heading}</strong><br/>${body}</p>`;
-    setMoreDetails((current) => `${current.trim()}${current.trim() ? '<br/>' : ''}${addition}`);
-  };
-
   const execEditorCmd = (command: string, value?: string) => {
     if (editorRef.current) {
       editorRef.current.focus();
@@ -659,11 +665,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         isIncluded: p.isIncluded !== false,
         isSubtest: Boolean(p.isSubtest),
         isCalculated: Boolean(p.isCalculated),
+        remark: p.remark || '',
+        groupBy: p.groupBy || '',
       };
     });
     const printSettingsPayload = {
       printCategoriesFromNewPage,
       tests: testPrintSettings,
+      groupNotes,
     };
     return { serializedParams, printSettingsPayload };
   };
@@ -1385,11 +1394,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 )}
                                 <button
                                   type="button"
-                                  onClick={() => showToast(`Add finding comment to ${p.name}`)}
+                                  onClick={() => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, showRemark: !item.showRemark } : item))}
                                   style={{
                                     border: '1px solid #cbd5e1',
                                     borderRadius: '4px',
-                                    backgroundColor: '#f8fafc',
+                                    backgroundColor: p.showRemark ? '#e0f2fe' : '#f8fafc',
                                     color: '#0284c7',
                                     width: '24px',
                                     height: '24px',
@@ -1399,7 +1408,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                     cursor: 'pointer',
                                     padding: 0,
                                   }}
-                                  title="Add comment"
+                                  title="Add Remarks (optional)"
                                 >
                                   <Plus size={13} />
                                 </button>
@@ -1430,6 +1439,35 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                             </td>
                           </tr>
                           )}
+                          {(p.showRemark || p.remark) && !p.isDocument && (
+                            <tr style={{ backgroundColor: '#fafafa' }}>
+                              <td style={{ paddingLeft: p.isSubtest ? '38px' : '28px', verticalAlign: 'top', paddingTop: '8px' }}>
+                                <span style={{ fontSize: '12px', fontWeight: 700, fontStyle: 'italic', color: '#334155' }}>
+                                  Remarks (optional):
+                                </span>
+                              </td>
+                              <td colSpan={4} style={{ padding: '6px 10px' }}>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                  <textarea
+                                    rows={2}
+                                    className="input-control"
+                                    value={p.remark || ''}
+                                    placeholder={`Enter optional remark for ${p.name}...`}
+                                    onChange={(e) => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, remark: e.target.value, showRemark: true } : item))}
+                                    style={{ flex: 1, fontSize: '12px', fontStyle: 'italic', resize: 'vertical' }}
+                                  />
+                                  <button
+                                    type="button"
+                                    title="Remove remark"
+                                    onClick={() => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, remark: '', showRemark: false } : item))}
+                                    style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer', padding: '4px' }}
+                                  >
+                                    <Trash2 size={15} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          )}
                           </React.Fragment>
                         );
                       })}
@@ -1452,33 +1490,81 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               );
             })}
 
-            {/* Add Notes / Remarks Buttons */}
-            <div style={{ display: 'flex', gap: '8px', marginTop: '14px', paddingTop: '10px', borderTop: '1px solid #f1f5f9' }}>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '12px', padding: '4px 10px' }}
-                onClick={() => appendInterpretationSection('Clinical Notes:', 'Add relevant clinical findings, symptoms, or specimen observations here.')}
-              >
-                + Add notes
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '12px', padding: '4px 10px' }}
-                onClick={() => appendInterpretationSection('Remarks:', 'Add technician or quality-control remarks here.')}
-              >
-                + Add remarks
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                style={{ fontSize: '12px', padding: '4px 10px' }}
-                onClick={() => appendInterpretationSection('Advice:', 'Add a follow-up or clinical correlation recommendation here.')}
-              >
-                + Add advices
-              </button>
-            </div>
+            {/* Dedicated Notes / Remarks / Advice Fields (matching Labsmart) */}
+            {(() => {
+              const primaryKey = testGroups[0]?.id || 'default';
+              const gn = groupNotes[primaryKey] || {};
+              const updateGn = (patch: Partial<typeof gn>) => {
+                setGroupNotes((prev) => {
+                  const next = { ...prev, [primaryKey]: { ...(prev[primaryKey] || {}), ...patch } };
+                  if (caseId) localStorage.setItem(`labsmart_report_group_notes_${caseId}`, JSON.stringify(next));
+                  return next;
+                });
+              };
+              return (
+                <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  {(gn.showNotes || gn.notes) && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 28px', gap: '10px', alignItems: 'center' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 700, fontStyle: 'italic', color: '#1e293b' }}>Notes</label>
+                      <textarea
+                        rows={2}
+                        className="input-control"
+                        value={gn.notes || ''}
+                        placeholder="Enter clinical notes..."
+                        onChange={(e) => updateGn({ notes: e.target.value, showNotes: true })}
+                        style={{ fontSize: '13px', resize: 'vertical' }}
+                      />
+                      <button type="button" title="Remove Notes" onClick={() => updateGn({ notes: '', showNotes: false })} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><Trash2 size={15} /></button>
+                    </div>
+                  )}
+                  {(gn.showRemarks || gn.remarks) && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 28px', gap: '10px', alignItems: 'center' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 700, fontStyle: 'italic', color: '#1e293b' }}>Remarks</label>
+                      <textarea
+                        rows={2}
+                        className="input-control"
+                        value={gn.remarks || ''}
+                        placeholder="Enter technician or QC remarks..."
+                        onChange={(e) => updateGn({ remarks: e.target.value, showRemarks: true })}
+                        style={{ fontSize: '13px', resize: 'vertical' }}
+                      />
+                      <button type="button" title="Remove Remarks" onClick={() => updateGn({ remarks: '', showRemarks: false })} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><Trash2 size={15} /></button>
+                    </div>
+                  )}
+                  {(gn.showAdvice || gn.advice) && (
+                    <div style={{ display: 'grid', gridTemplateColumns: '140px 1fr 28px', gap: '10px', alignItems: 'center' }}>
+                      <label style={{ fontSize: '13px', fontWeight: 700, fontStyle: 'italic', color: '#1e293b' }}>Advice</label>
+                      <textarea
+                        rows={2}
+                        className="input-control"
+                        value={gn.advice || ''}
+                        placeholder="Enter follow-up or clinical advice..."
+                        onChange={(e) => updateGn({ advice: e.target.value, showAdvice: true })}
+                        style={{ fontSize: '13px', resize: 'vertical' }}
+                      />
+                      <button type="button" title="Remove Advice" onClick={() => updateGn({ advice: '', showAdvice: false })} style={{ background: 'none', border: 'none', color: '#94a3b8', cursor: 'pointer' }}><Trash2 size={15} /></button>
+                    </div>
+                  )}
+                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                    {!(gn.showNotes || gn.notes) && (
+                      <button type="button" className="btn btn-secondary" style={{ fontSize: '12px', padding: '4px 10px' }} onClick={() => updateGn({ showNotes: true })}>
+                        + Add notes
+                      </button>
+                    )}
+                    {!(gn.showRemarks || gn.remarks) && (
+                      <button type="button" className="btn btn-secondary" style={{ fontSize: '12px', padding: '4px 10px' }} onClick={() => updateGn({ showRemarks: true })}>
+                        + Add remarks
+                      </button>
+                    )}
+                    {!(gn.showAdvice || gn.advice) && (
+                      <button type="button" className="btn btn-secondary" style={{ fontSize: '12px', padding: '4px 10px' }} onClick={() => updateGn({ showAdvice: true })}>
+                        + Add advices
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Interpretations Section (Inline Labsmart Rich-Text Editor) */}
