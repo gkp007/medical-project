@@ -520,10 +520,10 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
     setIsSaving(true);
     try {
-      const parsedYears = Number(ageYears) || 0;
-      const parsedMonths = Number(ageMonths) || 0;
-      const parsedDays = Number(ageDays) || 0;
-      let effectiveAge = Number(age) || 30;
+      const parsedYears = Math.max(0, Math.min(130, Math.round(Number(ageYears) || 0)));
+      const parsedMonths = Math.max(0, Math.min(11, Math.round(Number(ageMonths) || 0)));
+      const parsedDays = Math.max(0, Math.min(31, Math.round(Number(ageDays) || 0)));
+      let effectiveAge = Math.max(0, Math.min(130, Math.round(Number(age) || 30)));
       let effectiveUnit = ageUnit;
       if (parsedYears > 0) { effectiveAge = parsedYears; effectiveUnit = 'Years'; }
       else if (parsedMonths > 0) { effectiveAge = parsedMonths; effectiveUnit = 'Months'; }
@@ -531,7 +531,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
       const payload = {
         patient: {
-          id: selectedPatientId,
+          id: selectedPatientId || undefined,
           prefix,
           fullName: combinedName,
           age: effectiveAge,
@@ -555,12 +555,12 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         collectionTime,
         sampleCollectedAt: sampleCollectedAt.trim() || undefined,
         investigations: selectedTests.map((t) => ({
-          testId: t.testId || t.code,
+          testId: String(t.testId || t.code || t.name),
           itemType: t.itemType || 'test',
           name: t.name,
-          rate: t.rate,
-          department: t.department,
-          discount: t.discount || 0,
+          rate: Math.max(0, Number(t.rate) || 0),
+          department: t.department || 'Pathology',
+          discount: Math.max(0, Number(t.discount) || 0),
         })),
         discountType: discountType === '%' ? 'percentage' : 'fixed',
         discountValue: Number(discountValue) || 0,

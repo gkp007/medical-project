@@ -25,7 +25,8 @@ export const validateRequest = (schema: {
           field: issue.path.join('.'),
           message: issue.message
         }));
-        next(new ValidationError('Invalid request payload or parameters', issues));
+        const summary = issues.map(i => `${i.field || 'body'}: ${i.message}`).join('; ');
+        next(new ValidationError(`Invalid request payload or parameters (${summary})`, issues));
       } else {
         next(error);
       }
