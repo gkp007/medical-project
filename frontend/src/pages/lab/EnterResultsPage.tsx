@@ -315,6 +315,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 }) => {
   // Case Metadata
   const [caseId, setCaseId] = useState<string>(() => propCaseId || localStorage.getItem('labsmart_active_case_id') || '');
+  useEffect(() => {
+    const target = propCaseId || localStorage.getItem('labsmart_active_case_id') || '';
+    if (target && target !== caseId) {
+      setCaseId(target);
+    }
+  }, [propCaseId]);
   const [customInputParamIds, setCustomInputParamIds] = useState<Record<string, boolean>>({});
   const [groupNotes, setGroupNotes] = useState<Record<string, { showNotes?: boolean; notes?: string; showRemarks?: boolean; remarks?: string; showAdvice?: boolean; advice?: string }>>({});
   const [regNo, setRegNo] = useState(() => localStorage.getItem('labsmart_active_bill_number') || '995');

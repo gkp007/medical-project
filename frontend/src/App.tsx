@@ -417,8 +417,16 @@ export function App() {
       case 'new_bill':
         return (
           <NewBillPage
-            onSaveAndEnterResults={() => setActiveScreen('enter_results')}
-            onSaveAndPrintBill={() => setActiveScreen('printable_bill')}
+            onSaveAndEnterResults={() => {
+              const latestId = localStorage.getItem('labsmart_active_case_id') || '';
+              if (latestId) setActiveCaseId(latestId);
+              setActiveScreen('enter_results');
+            }}
+            onSaveAndPrintBill={() => {
+              const latestId = localStorage.getItem('labsmart_active_case_id') || '';
+              if (latestId) setActiveCaseId(latestId);
+              setActiveScreen('printable_bill');
+            }}
           />
         );
 
@@ -705,7 +713,7 @@ export function App() {
       case 'enter_results':
         return (
           <EnterResultsPage
-            caseId={activeCaseId}
+            caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
             onBack={handleReportBack}
             onViewReport={() => setActiveScreen('report_viewer')}
           />
@@ -714,7 +722,7 @@ export function App() {
       case 'report_viewer':
         return (
           <ReportViewerPage
-            caseId={activeCaseId}
+            caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
             onBack={handleReportBack}
             onNavigateEditResults={() => setActiveScreen('enter_results')}
           />
