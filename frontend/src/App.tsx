@@ -247,6 +247,12 @@ export function App() {
   const [activeCaseId, setActiveCaseId] = useState<string>(() => localStorage.getItem('labsmart_active_case_id') || '');
 
   const setActiveScreen = (screen: string) => {
+    if (screen === 'enter_results' || screen === 'report_viewer' || screen === 'printable_bill') {
+      const storedCaseId = localStorage.getItem('labsmart_active_case_id') || '';
+      if (storedCaseId) {
+        setActiveCaseId(storedCaseId);
+      }
+    }
     setActiveScreenState(screen);
     const activeTestId = localStorage.getItem('labsmart_active_test_id') || '6228737';
     let targetPath = screenToPath[screen] || '/';
@@ -692,6 +698,7 @@ export function App() {
       case 'printable_bill':
         return (
           <PrintableBillPage
+            caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
             onBack={() => setActiveScreen('new_bill')}
             onNavigateModifyBill={() => setActiveScreen('new_bill')}
             onNavigateEnterResults={() => setActiveScreen('enter_results')}

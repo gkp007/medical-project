@@ -146,6 +146,13 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [activeCaseId, setActiveCaseId] = useState<string>(() => caseId || localStorage.getItem('labsmart_active_case_id') || '');
 
   useEffect(() => {
+    const target = caseId || localStorage.getItem('labsmart_active_case_id') || '';
+    if (target && target !== activeCaseId) {
+      setActiveCaseId(target);
+    }
+  }, [caseId]);
+
+  useEffect(() => {
     const loadCaseAndClinic = async () => {
       try {
         const settingsRes = await settingsApi.getSettings().catch(() => null);
@@ -250,7 +257,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
       }
     };
     loadCaseAndClinic();
-  }, [caseId]);
+  }, [caseId, activeCaseId]);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
