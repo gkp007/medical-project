@@ -177,6 +177,7 @@ model Investigation {
   testType    String           @default("Single parameter")
   displayNameInReport Boolean  @default(true)
   nestedTemplate String?
+  interpretation String?
   specimen    String
   container   String
   rate        Float

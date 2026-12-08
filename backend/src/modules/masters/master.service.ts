@@ -244,6 +244,7 @@ export class MasterService {
         testType,
         displayNameInReport: data.displayNameInReport !== false,
         nestedTemplate: data.nestedTemplate || null,
+        interpretation: data.interpretation || null,
         specimen: data.specimen || 'Blood',
         container: data.container || 'Standard Container',
         rate: Number(data.rate || 0),
@@ -339,6 +340,7 @@ export class MasterService {
     if (data.testType !== undefined) updatePayload.testType = data.testType;
     if (data.displayNameInReport !== undefined) updatePayload.displayNameInReport = Boolean(data.displayNameInReport);
     if (data.nestedTemplate !== undefined) updatePayload.nestedTemplate = data.nestedTemplate || null;
+    if (data.interpretation !== undefined) updatePayload.interpretation = data.interpretation || null;
     if (data.department !== undefined) {
       const category = await this.resolveCategory(data.department);
       updatePayload.department = category.name;

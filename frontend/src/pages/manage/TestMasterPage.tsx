@@ -3,6 +3,7 @@ import { Card } from '../../components/atoms/Card';
 import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import { mastersApi } from '../../services/api';
+import { RichInterpretationEditor } from '../lab/RichInterpretationEditor';
 import {
   Plus,
   Download,
@@ -206,6 +207,11 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         if (categoriesRes?.success && Array.isArray(categoriesRes.data)) {
           const names = categoriesRes.data.map((category: any) => category.name).filter(Boolean);
           setCategories(['All', ...names]);
+          setSelectedCategory((current) => {
+            if (current === 'All' || names.includes(current)) return current;
+            sessionStorage.removeItem('labsmart_tests_category');
+            return 'All';
+          });
           setFormCategory((current) => current || names[0] || '');
         }
         if (unitsRes?.success && Array.isArray(unitsRes.data) && unitsRes.data.length > 0) {
@@ -2441,13 +2447,11 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                   <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Interpretation</label>
                   <span style={{ fontSize: '11px', color: '#64748b' }}>Use Shift + Enter key to go to new line.</span>
                 </div>
-                <textarea
-                  rows={4}
+                <RichInterpretationEditor
+                  initialValue={formInterpretation}
+                  onChange={(html) => setFormInterpretation(html)}
+                  minHeight="190px"
                   placeholder="Enter clinical interpretation, physiological basis, and significance..."
-                  value={formInterpretation}
-                  onChange={(e) => setFormInterpretation(e.target.value)}
-                  className="input-control"
-                  style={{ fontSize: '12px', lineHeight: 1.5 }}
                 />
               </div>
 
