@@ -394,7 +394,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       case 'LAB':
         return !matches(/USG|ULTRASOUND|SONOGRAPHY|XRAY|X-RAY|RADIOGRAPH|CT SCAN|\bCT\b|\bMRI\b|\bECG\b|ELECTROCARDIOGRAM|\bEEG\b|MAMMOGRAPH|\bOPG\b|ORTHOPANTOMOGRAM/);
       case 'OUTSOURCE LAB':
-        return entry.itemType === 'test' && entry.outsourceRate !== null;
+        return item.itemType === 'test' && item.outsourceRate !== null;
       case 'USG':
         return matches(/USG|ULTRASOUND|SONOGRAPHY/);
       case 'DIGITAL XRAY':
