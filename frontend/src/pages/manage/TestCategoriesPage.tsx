@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   FolderTree,
   ExternalLink,
+  GripVertical,
 } from 'lucide-react';
 import { mastersApi } from '../../services/api';
 
@@ -41,6 +42,8 @@ export const TestCategoriesPage: React.FC<TestCategoriesPageProps> = ({
   const [modalMode, setModalMode] = useState<'create' | 'edit' | null>(null);
   const [selectedCat, setSelectedCat] = useState<CategoryItem | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const [dragOverIndex, setDragOverIndex] = useState<number | null>(null);
 
   // Form states
   const [formName, setFormName] = useState('');
@@ -54,10 +57,47 @@ export const TestCategoriesPage: React.FC<TestCategoriesPageProps> = ({
   useEffect(() => {
     mastersApi.listCategories().then((response) => {
       if (response.success && Array.isArray(response.data)) {
-        setCategories(response.data.map((category: any, index: number) => ({ id: category.id, name: category.name, order: Number(category.displayOrder || index + 1) })));
+        const loaded = response.data.map((category: any, index: number) => ({
+          id: category.id,
+          name: category.name,
+          order: Number(category.displayOrder || index + 1),
+        }));
+        loaded.sort((a: CategoryItem, b: CategoryItem) => a.order - b.order);
+        setCategories(loaded);
       }
     }).catch(() => showToast('Unable to load categories from the server.'));
   }, []);
+
+  const handleDropCategory = async (dropIdx: number) => {
+    if (draggedIndex === null || draggedIndex === dropIdx) {
+      setDraggedIndex(null);
+      setDragOverIndex(null);
+      return;
+    }
+
+    const updated = [...categories];
+    const [moved] = updated.splice(draggedIndex, 1);
+    updated.splice(dropIdx, 0, moved);
+
+    const renumbered = updated.map((cat, idx) => ({ ...cat, order: idx + 1 }));
+    const changed = renumbered.filter((cat) => {
+      const prev = categories.find((p) => p.id === cat.id);
+      return !prev || prev.order !== cat.order;
+    });
+
+    setCategories(renumbered);
+    setDraggedIndex(null);
+    setDragOverIndex(null);
+
+    try {
+      await Promise.all(
+        changed.map((cat) => mastersApi.updateCategory(cat.id, { displayOrder: cat.order }))
+      );
+      showToast('Category order updated and saved.');
+    } catch {
+      showToast('Order updated locally; failed to sync some categories to server.');
+    }
+  };
 
   const handleOpenCreate = () => {
     setFormName('');
@@ -166,9 +206,43 @@ export const TestCategoriesPage: React.FC<TestCategoriesPageProps> = ({
             </tr>
           </thead>
           <tbody>
-            {categories.map((c) => (
-              <tr key={c.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                <td style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>{c.order}</td>
+            {categories.map((c, idx) => {
+              const isDragging = draggedIndex === idx;
+              const isDragOver = dragOverIndex === idx && draggedIndex !== idx;
+              return (
+              <tr
+                key={c.id}
+                draggable
+                onDragStart={() => setDraggedIndex(idx)}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (dragOverIndex !== idx) setDragOverIndex(idx);
+                }}
+                onDragLeave={() => {
+                  if (dragOverIndex === idx) setDragOverIndex(null);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleDropCategory(idx);
+                }}
+                onDragEnd={() => {
+                  setDraggedIndex(null);
+                  setDragOverIndex(null);
+                }}
+                style={{
+                  borderBottom: isDragOver ? '2px solid #0284c7' : '1px solid #f1f5f9',
+                  backgroundColor: isDragging ? '#f8fafc' : isDragOver ? '#eff6ff' : '#ffffff',
+                  opacity: isDragging ? 0.55 : 1,
+                  cursor: 'grab',
+                  transition: 'background-color 0.12s ease',
+                }}
+              >
+                <td style={{ fontSize: '13px', color: '#64748b', fontWeight: 600 }}>
+                  <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                    <GripVertical size={15} color="#94a3b8" />
+                    <span>{c.order}</span>
+                  </div>
+                </td>
                 <td>
                   <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '14px' }}>
                     {c.name}
@@ -216,7 +290,8 @@ export const TestCategoriesPage: React.FC<TestCategoriesPageProps> = ({
                   </div>
                 </td>
               </tr>
-            ))}
+              );
+            })}
           </tbody>
         </table>
       </div>
