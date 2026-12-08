@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { BarcodeSvg } from '../../components/atoms/BarcodeSvg';
 import {
   Printer,
   ArrowLeft,
@@ -640,44 +641,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
 
               {/* Barcode & Reg No */}
               <div style={{ marginBottom: '16px' }}>
-                <svg width="220" height="34" viewBox="0 0 220 34" style={{ display: 'block' }}>
-                  {/* Authentic barcode lines representation */}
-                  <rect x="0" y="0" width="3" height="34" fill="#000" />
-                  <rect x="5" y="0" width="2" height="34" fill="#000" />
-                  <rect x="10" y="0" width="5" height="34" fill="#000" />
-                  <rect x="18" y="0" width="2" height="34" fill="#000" />
-                  <rect x="23" y="0" width="4" height="34" fill="#000" />
-                  <rect x="30" y="0" width="2" height="34" fill="#000" />
-                  <rect x="35" y="0" width="5" height="34" fill="#000" />
-                  <rect x="43" y="0" width="3" height="34" fill="#000" />
-                  <rect x="49" y="0" width="2" height="34" fill="#000" />
-                  <rect x="54" y="0" width="6" height="34" fill="#000" />
-                  <rect x="63" y="0" width="2" height="34" fill="#000" />
-                  <rect x="68" y="0" width="4" height="34" fill="#000" />
-                  <rect x="75" y="0" width="3" height="34" fill="#000" />
-                  <rect x="81" y="0" width="2" height="34" fill="#000" />
-                  <rect x="86" y="0" width="5" height="34" fill="#000" />
-                  <rect x="94" y="0" width="3" height="34" fill="#000" />
-                  <rect x="100" y="0" width="2" height="34" fill="#000" />
-                  <rect x="105" y="0" width="5" height="34" fill="#000" />
-                  <rect x="113" y="0" width="2" height="34" fill="#000" />
-                  <rect x="118" y="0" width="4" height="34" fill="#000" />
-                  <rect x="125" y="0" width="3" height="34" fill="#000" />
-                  <rect x="131" y="0" width="2" height="34" fill="#000" />
-                  <rect x="136" y="0" width="6" height="34" fill="#000" />
-                  <rect x="145" y="0" width="2" height="34" fill="#000" />
-                  <rect x="150" y="0" width="4" height="34" fill="#000" />
-                  <rect x="157" y="0" width="3" height="34" fill="#000" />
-                  <rect x="163" y="0" width="2" height="34" fill="#000" />
-                  <rect x="168" y="0" width="5" height="34" fill="#000" />
-                  <rect x="176" y="0" width="2" height="34" fill="#000" />
-                  <rect x="181" y="0" width="4" height="34" fill="#000" />
-                  <rect x="188" y="0" width="2" height="34" fill="#000" />
-                  <rect x="193" y="0" width="5" height="34" fill="#000" />
-                  <rect x="201" y="0" width="3" height="34" fill="#000" />
-                  <rect x="207" y="0" width="2" height="34" fill="#000" />
-                  <rect x="212" y="0" width="4" height="34" fill="#000" />
-                </svg>
+                <BarcodeSvg value={billNumber || activeCaseId || '0000'} width={220} height={36} />
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#1e293b', marginTop: '4px' }}>
                   Bill / Reg. No. {billNumber}
                 </div>

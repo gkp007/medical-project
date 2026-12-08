@@ -5,6 +5,7 @@ import {
   Mail, MessageSquare, Sliders, Check, ExternalLink
 } from 'lucide-react';
 import { casesApi, pathologyApi } from '../../services/api';
+import { BarcodeSvg } from '../../components/atoms/BarcodeSvg';
 
 export interface ReportViewerPageProps {
   onBack: () => void;
@@ -850,29 +851,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             {/* Col 2: Sample Barcode */}
             {showBarcode ? (
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                <svg width="120" height="34" viewBox="0 0 120 34" style={{ display: 'block' }}>
-                  <rect x="0" y="0" width="3" height="34" fill="#000" />
-                  <rect x="5" y="0" width="2" height="34" fill="#000" />
-                  <rect x="9" y="0" width="4" height="34" fill="#000" />
-                  <rect x="16" y="0" width="2" height="34" fill="#000" />
-                  <rect x="21" y="0" width="5" height="34" fill="#000" />
-                  <rect x="28" y="0" width="2" height="34" fill="#000" />
-                  <rect x="33" y="0" width="4" height="34" fill="#000" />
-                  <rect x="40" y="0" width="2" height="34" fill="#000" />
-                  <rect x="44" y="0" width="5" height="34" fill="#000" />
-                  <rect x="52" y="0" width="2" height="34" fill="#000" />
-                  <rect x="57" y="0" width="4" height="34" fill="#000" />
-                  <rect x="63" y="0" width="3" height="34" fill="#000" />
-                  <rect x="69" y="0" width="5" height="34" fill="#000" />
-                  <rect x="76" y="0" width="2" height="34" fill="#000" />
-                  <rect x="81" y="0" width="4" height="34" fill="#000" />
-                  <rect x="88" y="0" width="2" height="34" fill="#000" />
-                  <rect x="93" y="0" width="5" height="34" fill="#000" />
-                  <rect x="101" y="0" width="3" height="34" fill="#000" />
-                  <rect x="107" y="0" width="2" height="34" fill="#000" />
-                  <rect x="112" y="0" width="4" height="34" fill="#000" />
-                  <rect x="118" y="0" width="2" height="34" fill="#000" />
-                </svg>
+                <BarcodeSvg value={patientData.bpc || activeCaseId || '0000'} width={150} height={34} />
                 <span style={{ fontSize: '11px', fontWeight: 700, letterSpacing: '2px', marginTop: '2px' }}>
                   {patientData.bpc}
                 </span>
