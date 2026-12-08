@@ -180,6 +180,8 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   const [formNotes, setFormNotes] = useState('');
   const [formAlwaysBold, setFormAlwaysBold] = useState(false);
   const [formPrintLineAfter, setFormPrintLineAfter] = useState(false);
+  const [formDisplayNameInReport, setFormDisplayNameInReport] = useState(true);
+  const docEditorRef = useRef<HTMLDivElement>(null);
   const [modalDetailsTab, setModalDetailsTab] = useState<'more_details' | 'format_options'>('more_details');
   const [showModalNotes, setShowModalNotes] = useState(false);
   const [showModalComments, setShowModalComments] = useState(false);
@@ -439,13 +441,24 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
     showToast(`Normal values for "${editingTarget.parameterName}" saved successfully.`);
   };
 
+  useEffect(() => {
+    if (isTestModalOpen && testModalMode !== 'create_select_type' && selectedNewType === 'Document' && docEditorRef.current) {
+      if (docEditorRef.current.innerHTML !== formDefaultResult) {
+        docEditorRef.current.innerHTML = formDefaultResult || '';
+      }
+    }
+  }, [isTestModalOpen, testModalMode, selectedNewType]);
+
   // Open Edit Test Metadata Modal
   const handleOpenEditTest = (test: LabTestDetail) => {
+    setSelectedNewType(test.testType);
     setFormName(test.name);
     setFormShortName(test.shortName);
     setFormCategory(test.category);
     setFormUnit(test.unit || 'g/dl');
     setFormPrice(String(test.price || 50));
+    setFormDefaultResult(test.defaultResultText || '');
+    setFormDisplayNameInReport(test.displayNameInReport ?? true);
     setFormMethod(test.method || '');
     setFormInstrument(test.instrument || '');
     setFormDescription(test.description || '');
@@ -467,6 +480,8 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
     setFormCategory('Haematology');
     setFormUnit('g/dl');
     setFormPrice('100');
+    setFormDefaultResult('');
+    setFormDisplayNameInReport(true);
     setFormMethod('');
     setFormInstrument('');
     setFormDescription('');
@@ -512,6 +527,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         unit: formUnit,
         price: Number(formPrice) || 50,
         defaultResultText: formDefaultResult,
+        displayNameInReport: formDisplayNameInReport,
         ...(mappedParams ? { parameters: mappedParams } : {}),
         method: formMethod,
         instrument: formInstrument,
@@ -537,6 +553,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         unit: formUnit,
         price: Number(formPrice) || 100,
         defaultResultText: formDefaultResult,
+        displayNameInReport: formDisplayNameInReport,
         ...(mappedParams ? { parameters: mappedParams } : {}),
         description: formDescription,
         comments: formComments,
@@ -915,9 +932,16 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                 <div style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
                   Default Template Text:
                 </div>
-                <pre style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '14px', fontSize: '12px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
-                  {activeTest.defaultResultText || 'No default template specified.'}
-                </pre>
+                {activeTest.defaultResultText && /<[a-z][\s\S]*>/i.test(activeTest.defaultResultText) ? (
+                  <div
+                    style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '14px', fontSize: '12px', lineHeight: '1.6', color: '#334155' }}
+                    dangerouslySetInnerHTML={{ __html: activeTest.defaultResultText }}
+                  />
+                ) : (
+                  <pre style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '14px', fontSize: '12px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                    {activeTest.defaultResultText || 'No default template specified.'}
+                  </pre>
+                )}
               </div>
             )}
 
@@ -1704,6 +1728,14 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         size="lg"
       >
         <form onSubmit={handleSaveTest} style={{ display: 'flex', flexDirection: 'column', gap: '14px', maxHeight: '75vh', overflowY: 'auto', paddingRight: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#475569', paddingBottom: '6px', borderBottom: '1px solid #f1f5f9' }}>
+            <AlertCircle size={14} color="#64748b" />
+            <span>
+              {selectedNewType === 'Document'
+                ? 'This test will be added to the ratelist automatically.'
+                : 'Ratelist entry will be created for this test automatically.'}
+            </span>
+          </div>
           {/* Row 1: Name + Short name */}
           <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
             <div>
@@ -1737,6 +1769,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
           {(() => {
             const isMulti = selectedNewType === 'Multi parameter';
             const isNested = selectedNewType === 'Multiple nested parameters' || selectedNewType === 'Multi parameter nested';
+            const isDocument = selectedNewType === 'Document';
             const isMultiOrNested = isMulti || isNested;
             return (
               <>
@@ -1774,7 +1807,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                   )}
                 </div>
 
-                {!isMultiOrNested && (
+                {!isMultiOrNested && !isDocument && (
                   <>
                     {/* Row 3: Unit (+ Add new) + Input type */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
@@ -1958,6 +1991,165 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
               style={{ maxWidth: '320px' }}
             />
           </div>
+
+          {isDocument && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formDisplayNameInReport}
+                  onChange={(e) => setFormDisplayNameInReport(e.target.checked)}
+                />
+                <span>Display test name in report</span>
+              </label>
+
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Default result</label>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Use <kbd style={{ padding: '1px 4px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Shift</kbd> + <kbd style={{ padding: '1px 4px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Enter</kbd> key to go to new line.</span>
+                </div>
+                <div style={{ border: '1px solid #cbd5e1', borderRadius: '6px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px', padding: '6px 8px', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                    <button
+                      type="button"
+                      title="Clear formatting"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('removeFormat');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      T<sub>x</sub>
+                    </button>
+                    <button
+                      type="button"
+                      title="Insert Table"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('insertHTML', false, '<table style="border-collapse:collapse;width:100%;margin:8px 0;" border="1"><tbody><tr><td style="padding:6px 10px;border:1px solid #cbd5e1;">Header 1</td><td style="padding:6px 10px;border:1px solid #cbd5e1;">Header 2</td></tr><tr><td style="padding:6px 10px;border:1px solid #cbd5e1;">Value 1</td><td style="padding:6px 10px;border:1px solid #cbd5e1;">Value 2</td></tr></tbody></table>');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      Table
+                    </button>
+                    <button
+                      type="button"
+                      title="Bold"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('bold');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', fontWeight: 700, cursor: 'pointer', color: '#334155' }}
+                    >
+                      B
+                    </button>
+                    <button
+                      type="button"
+                      title="Italic"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('italic');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', fontStyle: 'italic', cursor: 'pointer', color: '#334155' }}
+                    >
+                      I
+                    </button>
+                    <button
+                      type="button"
+                      title="Underline"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('underline');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', textDecoration: 'underline', cursor: 'pointer', color: '#334155' }}
+                    >
+                      U
+                    </button>
+                    <button
+                      type="button"
+                      title="Bulleted List"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('insertUnorderedList');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      • List
+                    </button>
+                    <button
+                      type="button"
+                      title="Numbered List"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('insertOrderedList');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      1. List
+                    </button>
+                    <button
+                      type="button"
+                      title="Undo"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('undo');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      ↺
+                    </button>
+                    <button
+                      type="button"
+                      title="Redo"
+                      onClick={() => {
+                        if (!docEditorRef.current) return;
+                        docEditorRef.current.focus();
+                        document.execCommand('redo');
+                        setFormDefaultResult(docEditorRef.current.innerHTML);
+                      }}
+                      style={{ padding: '4px 8px', border: '1px solid #e2e8f0', borderRadius: '4px', background: '#ffffff', fontSize: '12px', cursor: 'pointer', color: '#334155' }}
+                    >
+                      ↻
+                    </button>
+                  </div>
+                  <div
+                    ref={docEditorRef}
+                    contentEditable
+                    suppressContentEditableWarning
+                    onInput={(e) => setFormDefaultResult(e.currentTarget.innerHTML)}
+                    style={{
+                      minHeight: '160px',
+                      padding: '12px',
+                      fontSize: '13px',
+                      lineHeight: 1.6,
+                      color: '#0f172a',
+                      outline: 'none',
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginTop: '6px', fontSize: '11px', color: '#64748b' }}>
+                  <AlertCircle size={13} color="#64748b" />
+                  <span>Changes to default result will only reflect in new reports, not modified reports.</span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Multi Parameter / Multiple Nested Parameters Builder */}
           {isMultiOrNested && (
@@ -2161,7 +2353,9 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
             );
           })()}
 
-          {/* More details | Format options Tabs */}
+          {/* More details | Format options Tabs (hidden for Document) */}
+          {selectedNewType !== 'Document' && (
+          <>
           <div style={{ borderBottom: '1px solid #e2e8f0', display: 'flex', gap: '20px', marginTop: '4px' }}>
             <button
               type="button"
@@ -2355,6 +2549,8 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                 <span>Print line after test</span>
               </label>
             </div>
+          )}
+          </>
           )}
 
           {/* Footer actions */}
