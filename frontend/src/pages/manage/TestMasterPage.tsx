@@ -27,6 +27,7 @@ import {
   ChevronsUpDown,
 } from 'lucide-react';
 import { ALL_LABSMART_TESTS, LabTestDetail } from './allLabsmartTestsData';
+import { TESTS_LIBRARY_DATA, PANELS_LIBRARY_DATA } from '../lab/interpretationsLibraryData';
 
 export type AgeUnit = 'Years' | 'Days' | 'Months';
 export type RangeSex = 'Any' | 'Male' | 'Female' | 'Other';
@@ -167,6 +168,9 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   const [formShortName, setFormShortName] = useState('');
   const [formCategory, setFormCategory] = useState('Haematology');
   const [formUnit, setFormUnit] = useState('g/dl');
+  const [formInputType, setFormInputType] = useState<'Single Line' | 'Numeric' | 'Paragraph' | 'Dropdown / Select'>('Single Line');
+  const [formDefaultResult, setFormDefaultResult] = useState('');
+  const [formIsOptional, setFormIsOptional] = useState(false);
   const [formPrice, setFormPrice] = useState('50');
   const [formMethod, setFormMethod] = useState('');
   const [formInstrument, setFormInstrument] = useState('');
@@ -176,6 +180,25 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   const [formNotes, setFormNotes] = useState('');
   const [formAlwaysBold, setFormAlwaysBold] = useState(false);
   const [formPrintLineAfter, setFormPrintLineAfter] = useState(false);
+  const [modalDetailsTab, setModalDetailsTab] = useState<'more_details' | 'format_options'>('more_details');
+  const [showModalNotes, setShowModalNotes] = useState(false);
+  const [showModalComments, setShowModalComments] = useState(false);
+  const [formTemplate, setFormTemplate] = useState<string>('default');
+  const [activeUnitTargetIdx, setActiveUnitTargetIdx] = useState<number | null>(null);
+  const [formParameters, setFormParameters] = useState<Array<{
+    id: string;
+    order: number;
+    name: string;
+    unit: string;
+    inputType: string;
+    groupBy?: string;
+    defaultResult: string;
+    isOptional: boolean;
+    isRemoved?: boolean;
+  }>>([
+    { id: 'p_1', order: 1, name: '', unit: '', inputType: 'Single Line', groupBy: '', defaultResult: '', isOptional: false, isRemoved: false },
+    { id: 'p_2', order: 2, name: '', unit: '', inputType: 'Single Line', groupBy: '', defaultResult: '', isOptional: false, isRemoved: false },
+  ]);
 
   // Toast
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -462,6 +485,24 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
     e.preventDefault();
     if (!formName.trim()) return;
 
+    const isMultiMode = selectedNewType === 'Multi parameter' || selectedNewType === 'Multiple nested parameters' || selectedNewType === 'Multi parameter nested';
+    const mappedParams = isMultiMode
+      ? formParameters
+          .filter((p) => !p.isRemoved && p.name.trim())
+          .map((p, idx) => ({
+            id: p.id || `p_${Date.now()}_${idx}`,
+            order: Number(p.order) || idx + 1,
+            name: p.name.trim(),
+            unit: p.unit || '',
+            inputType: (p.inputType === 'Numeric' ? 'decimal' : p.inputType === 'Paragraph' ? 'text' : 'string') as 'decimal' | 'string' | 'text',
+            groupBy: p.groupBy?.trim() || undefined,
+            defaultResult: p.defaultResult || '',
+            isOptional: Boolean(p.isOptional),
+            isRemoved: Boolean(p.isRemoved),
+            normalValues: { selectType: 'numeric_range' as const, ranges: [] },
+          }))
+      : undefined;
+
     if (testModalMode === 'edit' && activeTest) {
       const updated: LabTestDetail = {
         ...activeTest,
@@ -470,6 +511,8 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         category: formCategory,
         unit: formUnit,
         price: Number(formPrice) || 50,
+        defaultResultText: formDefaultResult,
+        ...(mappedParams ? { parameters: mappedParams } : {}),
         method: formMethod,
         instrument: formInstrument,
         description: formDescription,
@@ -493,6 +536,8 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         testType: selectedNewType,
         unit: formUnit,
         price: Number(formPrice) || 100,
+        defaultResultText: formDefaultResult,
+        ...(mappedParams ? { parameters: mappedParams } : {}),
         description: formDescription,
         comments: formComments,
         method: formMethod,
@@ -1688,27 +1733,55 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
             </div>
           </div>
 
-          {/* Row 2: Category + Unit + Price */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                Category <span style={{ color: '#dc2626' }}>*</span>
-              </label>
-              <select
-                className="select-control"
-                value={formCategory}
-                onChange={(e) => setFormCategory(e.target.value)}
-              >
-                {CATEGORIES.filter((c) => c !== 'All').map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
+          {/* Row 2: Category (+ Template for Multiple nested parameters) */}
+          {(() => {
+            const isMulti = selectedNewType === 'Multi parameter';
+            const isNested = selectedNewType === 'Multiple nested parameters' || selectedNewType === 'Multi parameter nested';
+            const isMultiOrNested = isMulti || isNested;
+            return (
+              <>
+                <div style={{ display: 'grid', gridTemplateColumns: isNested ? '1fr 1fr' : '1fr', gap: '12px' }}>
+                  <div>
+                    <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                      Category <span style={{ color: '#dc2626' }}>*</span>
+                    </label>
+                    <select
+                      className="select-control"
+                      value={formCategory}
+                      onChange={(e) => setFormCategory(e.target.value)}
+                      style={{ maxWidth: isNested ? undefined : '320px' }}
+                    >
+                      {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </select>
+                  </div>
+                  {isNested && (
+                    <div>
+                      <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                        Template
+                      </label>
+                      <select
+                        className="select-control"
+                        value={formTemplate}
+                        onChange={(e) => setFormTemplate(e.target.value)}
+                      >
+                        <option value="default">default</option>
+                        <option value="Tabular">Tabular</option>
+                        <option value="Grouped">Grouped</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
 
+                {!isMultiOrNested && (
+                  <>
+                    {/* Row 3: Unit (+ Add new) + Input type */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div ref={unitDropdownRef} style={{ position: 'relative' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                  Primary Unit
+                  Unit
                 </label>
                 <button
                   type="button"
@@ -1830,101 +1903,459 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
             </div>
 
             <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                Default Price (₹)
+              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+                Input type
               </label>
-              <input
-                type="number"
-                placeholder="e.g. 50"
-                value={formPrice}
-                onChange={(e) => setFormPrice(e.target.value)}
-                className="input-control"
-              />
+              <select
+                className="select-control"
+                value={formInputType}
+                onChange={(e) => setFormInputType(e.target.value as any)}
+              >
+                <option value="Single Line">Single Line</option>
+                <option value="Numeric">Numeric</option>
+                <option value="Paragraph">Paragraph</option>
+                <option value="Dropdown / Select">Dropdown / Select</option>
+              </select>
             </div>
           </div>
 
-          {/* Row 3: Method + Instrument */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Method</label>
-              <input
-                type="text"
-                placeholder="e.g. Cyanmethemoglobin, Westergren"
-                value={formMethod}
-                onChange={(e) => setFormMethod(e.target.value)}
-                className="input-control"
-              />
-            </div>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Instrument</label>
-              <input
-                type="text"
-                placeholder="e.g. Mindray BC-5000, Erba Chem 5x"
-                value={formInstrument}
-                onChange={(e) => setFormInstrument(e.target.value)}
-                className="input-control"
-              />
-            </div>
-          </div>
-
-          {/* Description */}
+          {/* Row 4: Default result + Optional */}
           <div>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Clinical Description</label>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+              Default result
+            </label>
             <textarea
               rows={2}
-              placeholder="Clinical context and diagnostic significance..."
-              value={formDescription}
-              onChange={(e) => setFormDescription(e.target.value)}
+              placeholder="Optional default result value..."
+              value={formDefaultResult}
+              onChange={(e) => setFormDefaultResult(e.target.value)}
               className="input-control"
-              style={{ fontSize: '12px' }}
+              style={{ fontSize: '13px' }}
+            />
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#475569', marginTop: '8px', cursor: 'pointer' }}>
+              <input
+                type="checkbox"
+                checked={formIsOptional}
+                onChange={(e) => setFormIsOptional(e.target.checked)}
+              />
+              <span>Optional</span>
+            </label>
+          </div>
+                  </>
+                )}
+
+          {/* Row 5: Price */}
+          <div>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
+              Price (₹)
+            </label>
+            <input
+              type="number"
+              placeholder="e.g. 50"
+              value={formPrice}
+              onChange={(e) => setFormPrice(e.target.value)}
+              className="input-control"
+              style={{ maxWidth: '320px' }}
             />
           </div>
 
-          {/* Comments & Notes */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Comments (Methodology / Pre-analytical)</label>
-              <textarea
-                rows={2}
-                placeholder="Interferences, standardization, etc."
-                value={formComments}
-                onChange={(e) => setFormComments(e.target.value)}
-                className="input-control"
-                style={{ fontSize: '12px' }}
-              />
+          {/* Multi Parameter / Multiple Nested Parameters Builder */}
+          {isMultiOrNested && (
+            <div style={{ marginTop: '4px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+              <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a', marginBottom: '10px' }}>
+                Parameters
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {formParameters.map((fp, idx) => (
+                  <div
+                    key={fp.id}
+                    style={{
+                      backgroundColor: fp.isRemoved ? '#fef2f2' : '#f8fafc',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      padding: '10px 12px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (formParameters.length > 1) {
+                          setFormParameters((prev) => prev.filter((_, i) => i !== idx));
+                        } else {
+                          setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, isRemoved: !item.isRemoved } : item)));
+                        }
+                      }}
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        color: '#2563eb',
+                        fontSize: '12px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        padding: 0,
+                        marginBottom: '8px',
+                      }}
+                    >
+                      − Remove
+                    </button>
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: isNested
+                          ? '70px 1.2fr 125px 120px 1fr 1.2fr 80px'
+                          : '70px 1.4fr 130px 125px 1.4fr 80px',
+                        gap: '8px',
+                        alignItems: 'start',
+                      }}
+                    >
+                      <div>
+                        <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                          <span style={{ color: '#ef4444' }}>* </span>Order
+                        </label>
+                        <input
+                          type="number"
+                          value={fp.order}
+                          onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, order: Number(e.target.value) } : item)))}
+                          className="input-control"
+                          style={{ height: '32px', fontSize: '12px' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                          <span style={{ color: '#ef4444' }}>* </span>Name
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Parameter name"
+                          value={fp.name}
+                          onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)))}
+                          className="input-control"
+                          style={{ height: '32px', fontSize: '12px' }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                          Unit
+                        </label>
+                        <select
+                          value={fp.unit}
+                          onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, unit: e.target.value } : item)))}
+                          className="select-control"
+                          style={{ height: '32px', fontSize: '12px' }}
+                        >
+                          <option value="">Select unit</option>
+                          {unitOptions.slice().sort((a, b) => a.localeCompare(b)).map((u) => (
+                            <option key={u} value={u}>{u}</option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveUnitTargetIdx(idx);
+                            setNewUnitValue('');
+                            setIsAddUnitModalOpen(true);
+                          }}
+                          style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: '11px', fontWeight: 600, cursor: 'pointer', padding: '2px 0 0' }}
+                        >
+                          + Add new
+                        </button>
+                      </div>
+                      <div>
+                        <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                          <span style={{ color: '#ef4444' }}>* </span>Input type
+                        </label>
+                        <select
+                          value={fp.inputType}
+                          onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, inputType: e.target.value } : item)))}
+                          className="select-control"
+                          style={{ height: '32px', fontSize: '12px' }}
+                        >
+                          <option value="Single Line">Single Line</option>
+                          <option value="Numeric">Numeric</option>
+                          <option value="Paragraph">Paragraph</option>
+                          <option value="Dropdown / Select">Dropdown / Select</option>
+                        </select>
+                      </div>
+                      {isNested && (
+                        <div>
+                          <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                            <span style={{ color: '#ef4444' }}>* </span>Group By
+                          </label>
+                          <input
+                            type="text"
+                            placeholder="e.g. Physical"
+                            value={fp.groupBy || ''}
+                            onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, groupBy: e.target.value } : item)))}
+                            className="input-control"
+                            style={{ height: '32px', fontSize: '12px' }}
+                          />
+                        </div>
+                      )}
+                      <div>
+                        <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
+                          Default result
+                        </label>
+                        <textarea
+                          rows={1}
+                          value={fp.defaultResult}
+                          onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, defaultResult: e.target.value } : item)))}
+                          className="input-control"
+                          style={{ minHeight: '32px', fontSize: '12px', padding: '5px 8px' }}
+                        />
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '14px', fontSize: '11px', color: '#475569' }}>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={fp.isOptional}
+                            onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, isOptional: e.target.checked } : item)))}
+                          />
+                          <span>Optional</span>
+                        </label>
+                        <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}>
+                          <input
+                            type="checkbox"
+                            checked={Boolean(fp.isRemoved)}
+                            onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, isRemoved: e.target.checked } : item)))}
+                          />
+                          <span>Removed</span>
+                        </label>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setFormParameters((prev) => [
+                    ...prev,
+                    {
+                      id: `p_${Date.now()}`,
+                      order: prev.length + 1,
+                      name: '',
+                      unit: '',
+                      inputType: 'Single Line',
+                      groupBy: '',
+                      defaultResult: '',
+                      isOptional: false,
+                      isRemoved: false,
+                    },
+                  ])
+                }
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#2563eb',
+                  fontSize: '13px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  padding: '8px 0 0',
+                }}
+              >
+                + Add more parameters
+              </button>
             </div>
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Internal Notes</label>
-              <textarea
-                rows={2}
-                placeholder="Internal lab instructions..."
-                value={formNotes}
-                onChange={(e) => setFormNotes(e.target.value)}
-                className="input-control"
-                style={{ fontSize: '12px' }}
-              />
-            </div>
+          )}
+              </>
+            );
+          })()}
+
+          {/* More details | Format options Tabs */}
+          <div style={{ borderBottom: '1px solid #e2e8f0', display: 'flex', gap: '20px', marginTop: '4px' }}>
+            <button
+              type="button"
+              onClick={() => setModalDetailsTab('more_details')}
+              style={{
+                background: 'none',
+                border: 'none',
+                borderBottom: modalDetailsTab === 'more_details' ? '2px solid #2563eb' : '2px solid transparent',
+                padding: '8px 2px',
+                fontSize: '13px',
+                fontWeight: modalDetailsTab === 'more_details' ? 700 : 500,
+                color: modalDetailsTab === 'more_details' ? '#2563eb' : '#475569',
+                cursor: 'pointer',
+              }}
+            >
+              More details
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalDetailsTab('format_options')}
+              style={{
+                background: 'none',
+                border: 'none',
+                borderBottom: modalDetailsTab === 'format_options' ? '2px solid #2563eb' : '2px solid transparent',
+                padding: '8px 2px',
+                fontSize: '13px',
+                fontWeight: modalDetailsTab === 'format_options' ? 700 : 500,
+                color: modalDetailsTab === 'format_options' ? '#2563eb' : '#475569',
+                cursor: 'pointer',
+              }}
+            >
+              Format options
+            </button>
           </div>
 
-          {/* Formatting check options */}
-          <div style={{ display: 'flex', gap: '20px', padding: '6px 0' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={formAlwaysBold}
-                onChange={(e) => setFormAlwaysBold(e.target.checked)}
-              />
-              <span>Always bold in report</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={formPrintLineAfter}
-                onChange={(e) => setFormPrintLineAfter(e.target.checked)}
-              />
-              <span>Print line after test</span>
-            </label>
-          </div>
+          {modalDetailsTab === 'more_details' ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+              {/* Method + Instrument */}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Method</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Cyanmethemoglobin, Westergren"
+                    value={formMethod}
+                    onChange={(e) => setFormMethod(e.target.value)}
+                    className="input-control"
+                  />
+                </div>
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Instrument</label>
+                  <input
+                    type="text"
+                    placeholder="e.g. Mindray BC-5000, Erba Chem 5x"
+                    value={formInstrument}
+                    onChange={(e) => setFormInstrument(e.target.value)}
+                    className="input-control"
+                  />
+                </div>
+              </div>
+
+              {/* Copy from Library Banner */}
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', padding: '8px 12px', borderRadius: '6px', background: '#fdf2f8', border: '1px solid #fbcfe8', fontSize: '12px', flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#475569' }}>
+                  <span>You can now copy interpretations from <strong style={{ color: '#2563eb' }}>Library</strong> to update.</span>
+                  <span style={{ padding: '1px 6px', borderRadius: '999px', background: '#fbcfe8', color: '#db2777', fontWeight: 700, fontSize: '10px' }}>NEW</span>
+                </div>
+                <select
+                  aria-label="Copy interpretation from library"
+                  defaultValue=""
+                  onChange={(e) => {
+                    const all = [...PANELS_LIBRARY_DATA, ...TESTS_LIBRARY_DATA];
+                    const found = all.find((x) => x.id === e.target.value);
+                    if (found) setFormInterpretation(found.rawText || found.htmlContent || '');
+                  }}
+                  className="select-control"
+                  style={{ maxWidth: '240px', height: '28px', fontSize: '12px' }}
+                >
+                  <option value="">Copy from Library…</option>
+                  {[...PANELS_LIBRARY_DATA, ...TESTS_LIBRARY_DATA].map((item) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Interpretation */}
+              <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Interpretation</label>
+                  <span style={{ fontSize: '11px', color: '#64748b' }}>Use Shift + Enter key to go to new line.</span>
+                </div>
+                <textarea
+                  rows={4}
+                  placeholder="Enter clinical interpretation, physiological basis, and significance..."
+                  value={formInterpretation}
+                  onChange={(e) => setFormInterpretation(e.target.value)}
+                  className="input-control"
+                  style={{ fontSize: '12px', lineHeight: 1.5 }}
+                />
+              </div>
+
+              {/* View notes | View comments toggle pills */}
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={() => setShowModalNotes((v) => !v)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '5px 12px',
+                    borderRadius: '999px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: showModalNotes ? '#eff6ff' : '#ffffff',
+                    color: showModalNotes ? '#1d4ed8' : '#334155',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Eye size={13} />
+                  <span>View notes</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowModalComments((v) => !v)}
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    padding: '5px 12px',
+                    borderRadius: '999px',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: showModalComments ? '#eff6ff' : '#ffffff',
+                    color: showModalComments ? '#1d4ed8' : '#334155',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <Eye size={13} />
+                  <span>View comments</span>
+                </button>
+              </div>
+
+              {showModalNotes && (
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Notes</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Internal lab notes / specimen instructions..."
+                    value={formNotes}
+                    onChange={(e) => setFormNotes(e.target.value)}
+                    className="input-control"
+                    style={{ fontSize: '12px' }}
+                  />
+                </div>
+              )}
+
+              {showModalComments && (
+                <div>
+                  <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>Comments</label>
+                  <textarea
+                    rows={3}
+                    placeholder="Methodology comments, interferences, standardization..."
+                    value={formComments}
+                    onChange={(e) => setFormComments(e.target.value)}
+                    className="input-control"
+                    style={{ fontSize: '12px' }}
+                  />
+                </div>
+              )}
+            </div>
+          ) : (
+            /* Format options tab */
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', padding: '8px 0' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formAlwaysBold}
+                  onChange={(e) => setFormAlwaysBold(e.target.checked)}
+                />
+                <span>Always bold in report</span>
+              </label>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  checked={formPrintLineAfter}
+                  onChange={(e) => setFormPrintLineAfter(e.target.checked)}
+                />
+                <span>Print line after test</span>
+              </label>
+            </div>
+          )}
 
           {/* Footer actions */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '10px', paddingTop: '10px', borderTop: '1px solid #e2e8f0' }}>
@@ -1961,7 +2392,12 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                   localStorage.setItem('lab_custom_units', JSON.stringify(updated));
                 } catch {}
               }
-              setFormUnit(trimmed);
+              if (activeUnitTargetIdx !== null) {
+                setFormParameters((prev) => prev.map((item, i) => (i === activeUnitTargetIdx ? { ...item, unit: trimmed } : item)));
+                setActiveUnitTargetIdx(null);
+              } else {
+                setFormUnit(trimmed);
+              }
               setNewUnitValue('');
               setIsAddUnitModalOpen(false);
             }}
