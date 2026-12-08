@@ -434,12 +434,6 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     });
   }, [catalogEntries, modality, investigationSearch]);
 
-  useEffect(() => {
-    if (!isCatalogLoading && !catalogError) {
-      investigationInputRef.current?.focus();
-    }
-  }, [isCatalogLoading, catalogError]);
-
   const handleAddCatalogEntry = (entry: CatalogEntry) => {
     if (selectedTests.some((t) => t.testId === entry.id || t.code === entry.code)) {
       showToast(`${entry.name} is already added`);
