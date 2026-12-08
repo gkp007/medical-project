@@ -2,6 +2,11 @@ import { prisma } from '../../core/database/prisma.client.js';
 import { BadRequestError, NotFoundError } from '../../core/errors/AppError.js';
 
 export class MasterService {
+  private static async resolveCategory(department: string) {
+    const category = await prisma.testCategory.findUnique({ where: { name: department.trim() }, select: { id: true, name: true } });
+    if (!category) throw new BadRequestError(`"${department}" is not a configured test category`);
+    return category;
+  }
   static async listUnits() {
     return prisma.laboratoryUnit.findMany({ orderBy: { name: 'asc' } });
   }
@@ -35,6 +40,10 @@ export class MasterService {
         }
       }
     });
+  }
+
+  static async listLibraryTests() {
+    return prisma.libraryTestCatalogue.findMany({ orderBy: [{ category: 'asc' }, { name: 'asc' }] });
   }
 
   static async getTestById(id: string) {
@@ -225,11 +234,13 @@ export class MasterService {
       throw new Error('A multi-parameter test needs at least one active parameter');
     }
 
+    const category = await this.resolveCategory(data.department);
     const created = await prisma.investigation.create({
       data: {
         code: data.code.trim(),
         name: data.name.trim(),
         department: data.department.trim(),
+        categoryId: category.id,
         testType,
         displayNameInReport: data.displayNameInReport !== false,
         nestedTemplate: data.nestedTemplate || null,
@@ -269,6 +280,7 @@ export class MasterService {
       throw new BadRequestError('Library test name, category, reference and a positive fee are required');
     }
 
+    const category = await this.resolveCategory(department);
     const code = `LIB_${libraryId.replace(/[^A-Za-z0-9_-]/g, '_')}`;
     const existing = await prisma.investigation.findFirst({
       where: {
@@ -290,6 +302,7 @@ export class MasterService {
         data: {
           name,
           department,
+          categoryId: category.id,
           rate,
           specimen: data.specimen?.trim() || 'Serum',
           container: data.container?.trim() || 'Standard Container',
@@ -303,6 +316,7 @@ export class MasterService {
       code,
       name,
       department,
+      categoryId: category.id,
       rate,
       specimen: data.specimen?.trim() || 'Serum',
       container: data.container?.trim() || 'Standard Container',
@@ -325,7 +339,11 @@ export class MasterService {
     if (data.testType !== undefined) updatePayload.testType = data.testType;
     if (data.displayNameInReport !== undefined) updatePayload.displayNameInReport = Boolean(data.displayNameInReport);
     if (data.nestedTemplate !== undefined) updatePayload.nestedTemplate = data.nestedTemplate || null;
-    if (data.department !== undefined) updatePayload.department = data.department;
+    if (data.department !== undefined) {
+      const category = await this.resolveCategory(data.department);
+      updatePayload.department = category.name;
+      updatePayload.categoryId = category.id;
+    }
     if (data.specimen !== undefined) updatePayload.specimen = data.specimen;
     if (data.container !== undefined) updatePayload.container = data.container;
     if (data.rate !== undefined) updatePayload.rate = Number(data.rate);

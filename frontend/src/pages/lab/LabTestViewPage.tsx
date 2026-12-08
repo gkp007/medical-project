@@ -86,7 +86,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
       if (baseTest.ratelistEntries && baseTest.ratelistEntries.length > 0) {
         return baseTest.ratelistEntries.map((r, idx) => ({ sNo: idx + 1, name: r.name, fee: r.fee }));
       }
-      return [{ sNo: 1, name: baseTest.name, fee: baseTest.price || 50 }];
+      return baseTest.name === 'Loading test...' ? [] : [{ sNo: 1, name: baseTest.name, fee: Number(baseTest.price) || 0 }];
     }
   );
   const [panelsIncluded, setPanelsIncluded] = useState<Array<{ name: string }>>(
@@ -138,7 +138,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
     if (baseTest.ratelistEntries && baseTest.ratelistEntries.length > 0) {
       setRatelistEntries(baseTest.ratelistEntries.map((r, idx) => ({ sNo: idx + 1, name: r.name, fee: r.fee })));
     } else {
-      setRatelistEntries([{ sNo: 1, name: baseTest.name, fee: baseTest.price || 50 }]);
+      setRatelistEntries(baseTest.name === 'Loading test...' ? [] : [{ sNo: 1, name: baseTest.name, fee: Number(baseTest.price) || 0 }]);
     }
     setPanelsIncluded(baseTest.panelsIncluded || []);
 
@@ -182,11 +182,11 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
               res.data.ratelistsIncluded.map((r: any, idx: number) => ({
                 sNo: idx + 1,
                 name: r.name,
-                fee: r.fee || res.data.price || 50,
+                fee: Number(r.fee ?? res.data.rate ?? 0),
               }))
             );
-          } else if (res.data.price !== undefined) {
-            setRatelistEntries([{ sNo: 1, name: res.data.name, fee: Number(res.data.price) || 0 }]);
+          } else if (res.data.rate !== undefined) {
+            setRatelistEntries([{ sNo: 1, name: res.data.name, fee: Number(res.data.rate) || 0 }]);
           }
           if (res.data.panelsIncluded && res.data.panelsIncluded.length > 0) {
             setPanelsIncluded(res.data.panelsIncluded);

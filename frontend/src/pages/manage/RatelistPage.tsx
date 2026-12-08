@@ -65,7 +65,7 @@ const DEFAULT_RATELIST: RatelistEntry[] = [
 ];
 
 export const RatelistPage: React.FC = () => {
-  const [entries, setEntries] = useState<RatelistEntry[]>(DEFAULT_RATELIST);
+  const [entries, setEntries] = useState<RatelistEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'inactive'>('active');
   const [caseTypeTab, setCaseTypeTab] = useState<'LabCase' | 'OutsourceLabCase'>('LabCase');
@@ -100,9 +100,9 @@ export const RatelistPage: React.FC = () => {
             name: t.name,
             code: t.code,
             entryType: t.testType === 'Multiple parameters' ? 'Panel' : 'Test',
-            department: t.department || 'Haematology',
-            fee: Number(t.rate) || 50,
-            revenueShare: Number(t.b2bRate) || Math.round((Number(t.rate) || 50) * 0.2),
+            department: t.department,
+            fee: Number(t.rate),
+            revenueShare: Number(t.b2bRate || 0),
             forGender: t.ratelistGender || 'Both',
             status: t.isActiveInRatelist === false || t.isDeleted ? 'inactive' : 'active',
           }));
@@ -205,6 +205,7 @@ export const RatelistPage: React.FC = () => {
   // Filtered entries
   const filteredEntries = useMemo(() => {
     return entries.filter((e) => {
+      if (caseTypeTab === 'OutsourceLabCase' && e.revenueShare <= 0) return false;
       if (e.status !== activeTab) return false;
       if (typeFilter !== 'all' && e.entryType !== typeFilter) return false;
       if (searchQuery.trim()) {
@@ -213,7 +214,7 @@ export const RatelistPage: React.FC = () => {
       }
       return true;
     });
-  }, [entries, activeTab, typeFilter, searchQuery]);
+  }, [entries, activeTab, caseTypeTab, typeFilter, searchQuery]);
 
   const activeCount = entries.filter((e) => e.status === 'active').length;
   const inactiveCount = entries.filter((e) => e.status === 'inactive').length;

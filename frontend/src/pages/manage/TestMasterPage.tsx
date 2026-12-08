@@ -26,7 +26,7 @@ import {
   X,
   ChevronsUpDown,
 } from 'lucide-react';
-import { ALL_LABSMART_TESTS, LabTestDetail } from './allLabsmartTestsData';
+import type { LabTestDetail } from './allLabsmartTestsData';
 import { TESTS_LIBRARY_DATA, PANELS_LIBRARY_DATA } from '../lab/interpretationsLibraryData';
 
 export type AgeUnit = 'Years' | 'Days' | 'Months';
@@ -63,28 +63,13 @@ export interface TestSubParameter {
 
 
 
-const CATEGORIES = [
-  'All',
-  'Haematology',
-  'Biochemistry',
-  'Serology & Immunology',
-  'Clinical Pathology',
-  'Cytology',
-  'Microbiology',
-  'Endocrinology',
-  'Histopathology',
-  'Others',
-  'Miscellaneous',
-];
-
-const INITIAL_TESTS: LabTestDetail[] = ALL_LABSMART_TESTS;
-
 interface TestMasterPageProps {
   onNavigate?: (screen: string) => void;
 }
 
 export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) => {
-  const [tests, setTests] = useState<LabTestDetail[]>(INITIAL_TESTS);
+  const [tests, setTests] = useState<LabTestDetail[]>([]);
+  const [categories, setCategories] = useState<string[]>(['All']);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
     const preselected = localStorage.getItem('labsmart_selected_category');
     if (preselected) {
@@ -166,7 +151,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   // Form states for new/edit test
   const [formName, setFormName] = useState('');
   const [formShortName, setFormShortName] = useState('');
-  const [formCategory, setFormCategory] = useState('Haematology');
+  const [formCategory, setFormCategory] = useState('');
   const [formUnit, setFormUnit] = useState('g/dl');
   const [formInputType, setFormInputType] = useState<'Single Line' | 'Numeric' | 'Paragraph' | 'Dropdown / Select'>('Single Line');
   const [formDefaultResult, setFormDefaultResult] = useState('');
@@ -213,43 +198,52 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   useEffect(() => {
     const fetchLiveTests = async () => {
       try {
-        const [res, unitsRes] = await Promise.all([
+        const [res, unitsRes, categoriesRes] = await Promise.all([
           mastersApi.listTests(),
           mastersApi.listUnits().catch(() => ({ success: false, data: [] })),
+          mastersApi.listCategories().catch(() => ({ success: false, data: [] })),
         ]);
+        if (categoriesRes?.success && Array.isArray(categoriesRes.data)) {
+          const names = categoriesRes.data.map((category: any) => category.name).filter(Boolean);
+          setCategories(['All', ...names]);
+          setFormCategory((current) => current || names[0] || '');
+        }
         if (unitsRes?.success && Array.isArray(unitsRes.data) && unitsRes.data.length > 0) {
           setUnitOptions((prev) => Array.from(new Set([...prev, ...unitsRes.data.map((u: any) => u.name)])));
         }
-        if (res.success && Array.isArray(res.data) && res.data.length > 0) {
-          // Merge backend tests with rich details
-          setTests((prev) => {
-            const updated = [...prev];
-            res.data.forEach((backendTest: any) => {
-              const existingIdx = updated.findIndex(
-                (x) => x.id === backendTest.id || x.shortName === backendTest.code || x.name.toLowerCase() === backendTest.name.toLowerCase()
-              );
-              if (existingIdx >= 0) {
-                updated[existingIdx] = {
-                  ...updated[existingIdx],
-                  id: backendTest.id,
-                  price: backendTest.rate || updated[existingIdx].price,
-                };
-              } else {
-                updated.push({
-                  id: backendTest.id || String(Date.now()),
-                  order: updated.length + 1,
-                  name: backendTest.name,
-                  shortName: backendTest.code || backendTest.name.slice(0, 4).toUpperCase(),
-                  category: backendTest.department || 'Miscellaneous',
-                  testType: 'Single parameter',
-                  price: backendTest.rate || 0,
-                  ratelistEntries: [{ name: backendTest.name, fee: backendTest.rate || 0 }],
-                  panelsIncluded: [],
-                });
-              }
-            });
-            return updated;
-          });
+        if (res.success && Array.isArray(res.data)) {
+          setTests(res.data.map((backendTest: any, index: number) => ({
+            id: backendTest.id,
+            order: index + 1,
+            name: backendTest.name,
+            shortName: backendTest.code,
+            category: backendTest.department,
+            testType: backendTest.testType,
+            price: Number(backendTest.rate),
+            displayNameInReport: backendTest.displayNameInReport,
+            nestedTemplate: backendTest.nestedTemplate,
+            ratelistEntries: [{ name: backendTest.name, fee: Number(backendTest.rate) }],
+            panelsIncluded: [],
+            parameters: (backendTest.parameters || []).map((parameter: any, parameterIndex: number) => ({
+              id: parameter.id,
+              order: parameter.sortOrder ?? parameterIndex + 1,
+              name: parameter.name,
+              unit: parameter.unit,
+              isOptional: parameter.isOptional,
+              inputType: parameter.inputType as any,
+              groupBy: parameter.groupBy,
+              normalValues: {
+                selectType: parameter.ranges?.[0]?.textualNormal ? 'text' : 'numeric_range',
+                textualNormal: parameter.ranges?.[0]?.textualNormal || undefined,
+                ranges: (parameter.ranges || []).map((range: any) => ({
+                  id: range.id,
+                  gender: range.gender || 'Any', minAge: range.minAge, maxAge: range.maxAge,
+                  minAgeUnit: 'Years', maxAgeUnit: 'Years', lowerValue: range.lowerBound,
+                  upperValue: range.upperBound, displayRange: `${range.lowerBound} - ${range.upperBound}`,
+                })),
+              },
+            })),
+          })));
         }
       } catch (err) {
         console.error('Failed to sync live tests:', err);
@@ -477,7 +471,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
     setSelectedNewType('Single parameter');
     setFormName('');
     setFormShortName('');
-    setFormCategory('Haematology');
+    setFormCategory(categories.find((category) => category !== 'All') || '');
     setFormUnit('g/dl');
     setFormPrice('100');
     setFormDefaultResult('');
@@ -1158,7 +1152,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
             scrollbarWidth: 'thin',
           }}
         >
-          {CATEGORIES.map((cat) => {
+          {categories.map((cat) => {
             const isActive = selectedCategory === cat;
             return (
               <button
@@ -1784,7 +1778,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                       onChange={(e) => setFormCategory(e.target.value)}
                       style={{ maxWidth: isNested ? undefined : '320px' }}
                     >
-                      {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                      {categories.filter((c) => c !== 'All').map((c) => (
                         <option key={c} value={c}>{c}</option>
                       ))}
                     </select>

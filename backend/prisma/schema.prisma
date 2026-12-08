@@ -129,6 +129,7 @@ model TestCategory {
   displayOrder Int     @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @default(now()) @updatedAt
+  investigations Investigation[]
 }
 
 model TestPanel {
@@ -171,6 +172,8 @@ model Investigation {
   code        String           @unique
   name        String
   department  String
+  categoryId  String?
+  category    TestCategory? @relation(fields: [categoryId], references: [id])
   testType    String           @default("Single parameter")
   displayNameInReport Boolean  @default(true)
   nestedTemplate String?
@@ -187,6 +190,16 @@ model Investigation {
   caseItems   CaseItem[]
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
+}
+
+model LibraryTestCatalogue {
+  id         String   @id @default(uuid())
+  libraryId  String   @unique
+  name       String
+  category   String
+  specimen   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 }
 
 model LaboratoryUnit {

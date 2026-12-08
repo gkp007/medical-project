@@ -42,7 +42,7 @@ interface InterpretationsPageProps {
 }
 
 export const InterpretationsPage: React.FC<InterpretationsPageProps> = ({ onNavigate }) => {
-  const [activeTab, setActiveTab] = useState<'test' | 'panel'>('panel'); // Default to 'panel' matching user screenshot
+  const [activeTab, setActiveTab] = useState<'test' | 'panel'>('test');
   const [searchQuery, setSearchQuery] = useState('');
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null);
   const [selectedItem, setSelectedItem] = useState<InterpretationItem | null>(null);

@@ -88,6 +88,7 @@ export class CaseService {
     const [tests, panels, packages] = await Promise.all([
       prisma.investigation.findMany({
         where: {
+          isDeleted: false,
           OR: [
             { id: { in: testIds } },
             { code: { in: testIds } },
@@ -127,7 +128,9 @@ export class CaseService {
           (selectedInfo.name && t.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
       );
       if (matchedTest) {
-        const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : matchedTest.rate;
+        const rate = data.modality === 'OUTSOURCE LAB' && matchedTest.b2bRate !== null
+          ? matchedTest.b2bRate
+          : matchedTest.rate;
         const discount = selectedInfo.discount || 0;
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
@@ -152,7 +155,7 @@ export class CaseService {
           (selectedInfo.name && p.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
       );
       if (matchedPanel) {
-        const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : Number(matchedPanel.panelPrice || 0);
+        const rate = Number(matchedPanel.panelPrice);
         const discount = selectedInfo.discount || 0;
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
@@ -177,7 +180,7 @@ export class CaseService {
           (selectedInfo.name && pkg.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
       );
       if (matchedPkg) {
-        const rate = selectedInfo.rate !== undefined ? Number(selectedInfo.rate) : Number(matchedPkg.packagePrice || 0);
+        const rate = Number(matchedPkg.packagePrice);
         const discount = selectedInfo.discount || 0;
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
@@ -195,24 +198,7 @@ export class CaseService {
         continue;
       }
 
-      // Fallback for catalog-only items sent with name & rate
-      if (selectedInfo.name && selectedInfo.rate !== undefined) {
-        const rate = Number(selectedInfo.rate) || 0;
-        const discount = selectedInfo.discount || 0;
-        const netAmount = Math.max(0, rate - discount);
-        grossAmount += rate;
-        caseItemsData.push({
-          testId: null,
-          testCode: selectedInfo.testId || String(selectedInfo.name).toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 24),
-          testName: selectedInfo.name,
-          department: selectedInfo.department || 'Pathology',
-          specimen: 'Serum',
-          rate,
-          discount,
-          netAmount,
-          deliveryTime: new Date(Date.now() + 6 * 60 * 60 * 1000)
-        });
-      }
+      throw new BadRequestError(`The selected item "${selectedInfo.name || selectedInfo.testId}" is not available in the current test database`);
     }
 
     if (caseItemsData.length === 0) {

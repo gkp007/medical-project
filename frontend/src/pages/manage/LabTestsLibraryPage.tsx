@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { ChevronRight, Search, CheckCircle2, AlertCircle, Database, LoaderCircle, Plus, RefreshCw } from 'lucide-react';
-import { LIBRARY_LAB_TESTS, LibraryLabTest } from './libraryTestsData';
+import type { LibraryLabTest } from './libraryTestsData';
 import { mastersApi } from '../../services/api';
 
 interface LabTestsLibraryPageProps {
@@ -13,6 +13,7 @@ export const LabTestsLibraryPage: React.FC<LabTestsLibraryPageProps> = ({
   onBack,
 }) => {
   const [existingTestNames, setExistingTestNames] = useState<Set<string>>(new Set());
+  const [libraryTests, setLibraryTests] = useState<LibraryLabTest[]>([]);
   const [feeInputs, setFeeInputs] = useState<Record<string, string>>({});
   const [addingId, setAddingId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -33,11 +34,12 @@ export const LabTestsLibraryPage: React.FC<LabTestsLibraryPageProps> = ({
     setIsLoading(true);
     setLoadError(null);
     try {
-      const res = await mastersApi.listTests();
-      if (!res.success || !Array.isArray(res.data)) {
+      const [res, libraryRes] = await Promise.all([mastersApi.listTests(), mastersApi.listLibraryTests()]);
+      if (!res.success || !Array.isArray(res.data) || !libraryRes.success || !Array.isArray(libraryRes.data)) {
         throw new Error(res.message || 'The test database could not be loaded.');
       }
       setExistingTestNames(new Set(res.data.map((test: any) => String(test.name || '').trim().toLocaleLowerCase()).filter(Boolean)));
+      setLibraryTests(libraryRes.data.map((test: any, index: number) => ({ sno: index + 1, libraryId: test.libraryId, name: test.name, category: test.category, sampleType: test.specimen || undefined })));
     } catch (err: any) {
       setLoadError(err.message || 'The test database could not be loaded.');
     } finally {
@@ -91,15 +93,15 @@ export const LabTestsLibraryPage: React.FC<LabTestsLibraryPageProps> = ({
 
   const filteredTests = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    return LIBRARY_LAB_TESTS.filter(
+    return libraryTests.filter(
       (t) =>
         (!q || t.name.toLowerCase().includes(q) || t.category.toLowerCase().includes(q) || String(t.sno).includes(q)) &&
         (categoryFilter === 'All categories' || t.category === categoryFilter)
     );
-  }, [categoryFilter, searchQuery]);
+  }, [categoryFilter, searchQuery, libraryTests]);
 
-  const categories = useMemo(() => ['All categories', ...Array.from(new Set(LIBRARY_LAB_TESTS.map((test) => test.category))).sort()], []);
-  const presentCount = useMemo(() => LIBRARY_LAB_TESTS.filter((test) => existingTestNames.has(test.name.trim().toLowerCase())).length, [existingTestNames]);
+  const categories = useMemo(() => ['All categories', ...Array.from(new Set(libraryTests.map((test) => test.category))).sort()], [libraryTests]);
+  const presentCount = useMemo(() => libraryTests.filter((test) => existingTestNames.has(test.name.trim().toLowerCase())).length, [existingTestNames, libraryTests]);
 
   return (
     <div className="p-4 md:p-6 bg-slate-50 min-h-screen text-slate-800">
@@ -193,9 +195,9 @@ export const LabTestsLibraryPage: React.FC<LabTestsLibraryPageProps> = ({
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', maxWidth: '760px', marginBottom: '18px' }}>
-        <div style={{ padding: '12px 14px', border: '1px solid #dbeafe', background: '#ffffff', borderRadius: '8px' }}><div style={{ color: '#64748b', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Library catalogue</div><div style={{ color: '#0f172a', fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>{LIBRARY_LAB_TESTS.length} tests</div></div>
+          <div style={{ padding: '12px 14px', border: '1px solid #dbeafe', background: '#ffffff', borderRadius: '8px' }}><div style={{ color: '#64748b', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Library catalogue</div><div style={{ color: '#0f172a', fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>{libraryTests.length} tests</div></div>
         <div style={{ padding: '12px 14px', border: '1px solid #d1fae5', background: '#ffffff', borderRadius: '8px' }}><div style={{ color: '#64748b', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Already present</div><div style={{ color: '#047857', fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>{isLoading ? '—' : presentCount}</div></div>
-        <div style={{ padding: '12px 14px', border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px' }}><div style={{ color: '#64748b', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Available to import</div><div style={{ color: '#2563eb', fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>{isLoading ? '—' : LIBRARY_LAB_TESTS.length - presentCount}</div></div>
+          <div style={{ padding: '12px 14px', border: '1px solid #e2e8f0', background: '#ffffff', borderRadius: '8px' }}><div style={{ color: '#64748b', fontSize: '11px', fontWeight: 700, textTransform: 'uppercase' }}>Available to import</div><div style={{ color: '#2563eb', fontSize: '20px', fontWeight: 700, marginTop: '2px' }}>{isLoading ? '—' : libraryTests.length - presentCount}</div></div>
       </div>
 
       {/* Search & Category Filter Toolbar */}

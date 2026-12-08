@@ -208,15 +208,11 @@ export const PackagesPage: React.FC<PackagesPageProps> = ({ onNavigate }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Form states
-  const [formName, setFormName] = useState('HB, TLC, DLC');
-  const [formFee, setFormFee] = useState<number>(150);
+  const [formName, setFormName] = useState('');
+  const [formFee, setFormFee] = useState<number>(0);
   const [formGender, setFormGender] = useState<'Both' | 'Male' | 'Female'>('Both');
-  const [formTests, setFormTests] = useState<string[]>([
-    'Differential Leucocyte Count',
-    'Hemoglobin',
-    'Total Leukocyte Count',
-  ]);
-  const [formPanels, setFormPanels] = useState<string[]>(['Blood Sugar Fasting & PP']);
+  const [formTests, setFormTests] = useState<string[]>([]);
+  const [formPanels, setFormPanels] = useState<string[]>([]);
   const [hideInterpretation, setHideInterpretation] = useState<boolean>(true);
   const [hideMethodInstrument, setHideMethodInstrument] = useState<boolean>(false);
 
@@ -248,10 +244,10 @@ export const PackagesPage: React.FC<PackagesPageProps> = ({ onNavigate }) => {
 
   const handleOpenCreate = () => {
     setFormName('');
-    setFormFee(150);
+    setFormFee(0);
     setFormGender('Both');
-    setFormTests(['Differential Leucocyte Count', 'Hemoglobin', 'Total Leukocyte Count']);
-    setFormPanels(['Blood Sugar Fasting & PP']);
+    setFormTests([]);
+    setFormPanels([]);
     setHideInterpretation(true);
     setHideMethodInstrument(false);
     setModalMode('create');

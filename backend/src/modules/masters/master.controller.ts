@@ -24,6 +24,12 @@ export class MasterController {
     }
   }
 
+  static async listLibraryTests(_req: Request, res: Response, next: NextFunction) {
+    try {
+      res.status(200).json({ success: true, data: await MasterService.listLibraryTests() });
+    } catch (err) { next(err); }
+  }
+
   static async getTestById(req: Request, res: Response, next: NextFunction) {
     try {
       const test = await MasterService.getTestById(req.params.id as string);

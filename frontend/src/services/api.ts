@@ -452,6 +452,7 @@ export const mastersApi = {
     const params = new URLSearchParams(query).toString();
     return request<any>(`/masters/tests${params ? `?${params}` : ''}`);
   },
+  listLibraryTests: () => request<any>('/masters/library-tests'),
   getTestById: (id: string) => request<any>(`/masters/tests/${id}`),
   createTest: (data: any) =>
     request<any>('/masters/tests', {

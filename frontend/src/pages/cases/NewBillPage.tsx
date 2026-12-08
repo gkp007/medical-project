@@ -22,8 +22,6 @@ import {
 import { Gender, AgeUnit, NamePrefix } from '../../types/patient.types';
 import { SelectedInvestigation } from '../../types/test.types';
 import { casesApi, mastersApi, doctorApi, patientApi } from '../../services/api';
-import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
-import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
 
 export interface NewBillPageProps {
   onSaveAndEnterResults: () => void;
@@ -39,6 +37,7 @@ interface CatalogEntry {
   department: string;
   specimen: string;
   rate: number;
+  outsourceRate: number | null;
   deliveryTime: string;
 }
 
@@ -71,19 +70,6 @@ const MODALITIES = [
   { label: 'CARDIOLOGY', value: 'CARDIOLOGY' },
   { label: 'EEG', value: 'EEG' },
   { label: 'MAMMOGRAPHY', value: 'MAMMOGRAPHY' },
-];
-
-const FALLBACK_TESTS: CatalogEntry[] = [
-  { key: 'test:CBC', id: 'CBC', itemType: 'test', code: 'CBC', name: 'Complete Blood Count (CBC)', department: 'Haematology', specimen: 'EDTA Whole Blood', rate: 400, deliveryTime: 'Within 4h' },
-  { key: 'test:LFT', id: 'LFT', itemType: 'test', code: 'LFT', name: 'Liver Function Test (LFT)', department: 'Biochemistry', specimen: 'Serum', rate: 800, deliveryTime: 'Within 4h' },
-  { key: 'test:KFT', id: 'KFT', itemType: 'test', code: 'KFT', name: 'Kidney Function Test (KFT)', department: 'Biochemistry', specimen: 'Serum', rate: 700, deliveryTime: 'Within 4h' },
-  { key: 'test:LIPID', id: 'LIPID', itemType: 'test', code: 'LIPID', name: 'Lipid Profile Screen', department: 'Biochemistry', specimen: 'Serum (12h Fasting)', rate: 650, deliveryTime: 'Within 4h' },
-  { key: 'test:THYROID', id: 'THYROID', itemType: 'test', code: 'THYROID', name: 'Thyroid Profile (T3, T4, TSH)', department: 'Endocrinology', specimen: 'Serum', rate: 550, deliveryTime: 'Within 6h' },
-  { key: 'test:HEMOGLOBIN', id: 'HEMOGLOBIN', itemType: 'test', code: 'HEMOGLOBIN', name: 'Hemoglobin (Hb)', department: 'Haematology', specimen: 'EDTA Blood', rate: 120, deliveryTime: 'Within 2h' },
-  { key: 'test:FBS', id: 'FBS', itemType: 'test', code: 'FBS', name: 'Fasting Blood Sugar (FBS)', department: 'Biochemistry', specimen: 'Sodium Fluoride Plasma', rate: 80, deliveryTime: 'Within 2h' },
-  { key: 'test:PPBS', id: 'PPBS', itemType: 'test', code: 'PPBS', name: 'Post Prandial Blood Sugar (PPBS)', department: 'Biochemistry', specimen: 'Sodium Fluoride Plasma', rate: 80, deliveryTime: 'Within 2h' },
-  { key: 'test:HBA1C', id: 'HBA1C', itemType: 'test', code: 'HBA1C', name: 'HbA1c (Glycosylated Hemoglobin)', department: 'Biochemistry', specimen: 'EDTA Whole Blood', rate: 500, deliveryTime: 'Within 4h' },
-  { key: 'test:URINE', id: 'URINE', itemType: 'test', code: 'URINE', name: 'Urine Routine & Microscopic', department: 'Clinical Pathology', specimen: 'Fresh Midstream Urine', rate: 150, deliveryTime: 'Within 2h' },
 ];
 
 export const NewBillPage: React.FC<NewBillPageProps> = ({
@@ -147,10 +133,13 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   const [isUrgent, setIsUrgent] = useState(false);
 
   // Catalog (Tests + Panels + Packages) & Searchable Picker
-  const [catalogEntries, setCatalogEntries] = useState<CatalogEntry[]>(FALLBACK_TESTS);
+  const [catalogEntries, setCatalogEntries] = useState<CatalogEntry[]>([]);
+  const [isCatalogLoading, setIsCatalogLoading] = useState(true);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
   const [investigationSearch, setInvestigationSearch] = useState('');
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
+  const investigationInputRef = useRef<HTMLInputElement>(null);
 
   // Selected Investigations List
   const [selectedTests, setSelectedTests] = useState<SelectedInvestigation[]>([]);
@@ -250,6 +239,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   // Load Masters: Doctors, Agents, Tests, Panels, Packages, Latest Reg No.
   useEffect(() => {
     const loadMasters = async () => {
+      setIsCatalogLoading(true);
+      setCatalogError(null);
       try {
         const [docsRes, agentsRes, testsRes, panelsRes, pkgsRes, casesRes] = await Promise.all([
           doctorApi.listDoctors().catch(() => ({ success: false, data: [] })),
@@ -259,6 +250,16 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
           mastersApi.listPackages().catch(() => ({ success: false, data: [] })),
           casesApi.listCases({ limit: 1 }).catch(() => ({ success: false, data: { cases: [] } })),
         ]);
+
+        if (!testsRes.success || !Array.isArray(testsRes.data)) {
+          throw new Error('Tests could not be loaded from the test database.');
+        }
+        if (!panelsRes.success || !Array.isArray(panelsRes.data)) {
+          throw new Error('Panels could not be loaded from the test database.');
+        }
+        if (!pkgsRes.success || !Array.isArray(pkgsRes.data)) {
+          throw new Error('Packages could not be loaded from the test database.');
+        }
 
         if (casesRes?.success && casesRes?.data?.cases?.[0]?.billNumber) {
           setLastRegNo(casesRes.data.cases[0].billNumber);
@@ -285,66 +286,22 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         }
 
         const merged: CatalogEntry[] = [];
-        const seenTestNames = new Set<string>();
-        const seenPanelNames = new Set<string>();
-
-        if (testsRes.success && Array.isArray(testsRes.data) && testsRes.data.length > 0) {
-          testsRes.data.forEach((t: any) => {
-            seenTestNames.add(String(t.name || '').trim().toLowerCase());
-            merged.push({
-              key: `test:${t.id || t.code}`,
-              id: t.id || t.code,
-              itemType: 'test',
-              code: t.code || t.id,
-              name: t.name,
-              department: t.department || t.category || 'Pathology',
-              specimen: t.specimen || 'Serum',
-              rate: Number(t.rate ?? t.price ?? 100),
-              deliveryTime: `Within ${t.tatHours || 4}h`,
-            });
-          });
-        }
-
-        // Merge all 252 master tests from ALL_LABSMART_TESTS so every test is selectable in New Bill
-        ALL_LABSMART_TESTS.forEach((t) => {
-          const normKey = t.name.trim().toLowerCase();
-          if (seenTestNames.has(normKey)) return;
-          seenTestNames.add(normKey);
+        testsRes.data.forEach((t: any) => {
           merged.push({
-            key: `test:${t.id}`,
-            id: t.id,
+            key: `test:${t.id || t.code}`,
+            id: t.id || t.code,
             itemType: 'test',
-            code: t.shortName || t.id,
+            code: t.code || t.id,
             name: t.name,
-            department: t.category || 'Pathology',
-            specimen: 'Sample',
-            rate: Number(t.ratelistEntries?.[0]?.fee ?? t.price ?? 100),
-            deliveryTime: 'Within 4h',
+            department: t.department || t.category || 'Pathology',
+            specimen: t.specimen || 'Serum',
+            rate: Number(t.rate),
+              outsourceRate: t.b2bRate === null || t.b2bRate === undefined ? null : Number(t.b2bRate),
+            deliveryTime: `Within ${t.tatHours || 4}h`,
           });
         });
 
-        if (panelsRes.success && Array.isArray(panelsRes.data)) {
-          panelsRes.data.forEach((p: any) => {
-            seenPanelNames.add(String(p.name || '').trim().toLowerCase());
-            merged.push({
-              key: `panel:${p.id}`,
-              id: p.id,
-              itemType: 'panel',
-              code: p.name,
-              name: p.name,
-              department: p.department || p.category || 'Panel',
-              specimen: 'Panel Group',
-              rate: Number(p.panelPrice || 200),
-              deliveryTime: 'Within 6h',
-            });
-          });
-        }
-
-        // Merge all master panels from ALL_LABSMART_PANELS
-        ALL_LABSMART_PANELS.forEach((p) => {
-          const normKey = p.name.trim().toLowerCase();
-          if (seenPanelNames.has(normKey)) return;
-          seenPanelNames.add(normKey);
+        panelsRes.data.forEach((p: any) => {
           merged.push({
             key: `panel:${p.id}`,
             id: p.id,
@@ -353,30 +310,34 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
             name: p.name,
             department: p.category || 'Panel',
             specimen: 'Panel Group',
-            rate: Number(p.ratelistEntries?.[0]?.fee ?? 250),
+            rate: Number(p.panelPrice),
+            outsourceRate: null,
             deliveryTime: 'Within 6h',
           });
         });
 
-        if (pkgsRes.success && Array.isArray(pkgsRes.data)) {
-          pkgsRes.data.forEach((pkg: any) => {
-            merged.push({
-              key: `package:${pkg.id}`,
-              id: pkg.id,
-              itemType: 'package',
-              code: pkg.code || pkg.id,
-              name: pkg.name,
-              department: 'Package',
-              specimen: 'Package Bundle',
-              rate: Number(pkg.packagePrice || pkg.retailPrice || 500),
-              deliveryTime: 'Within 12h',
-            });
+        pkgsRes.data.forEach((pkg: any) => {
+          merged.push({
+            key: `package:${pkg.id}`,
+            id: pkg.id,
+            itemType: 'package',
+            code: pkg.code || pkg.id,
+            name: pkg.name,
+            department: 'Package',
+            specimen: 'Package Bundle',
+            rate: Number(pkg.packagePrice),
+            outsourceRate: null,
+            deliveryTime: 'Within 12h',
           });
-        }
+        });
 
         setCatalogEntries(merged);
       } catch (err) {
         console.error('Failed to load masters for NewBillPage:', err);
+        setCatalogEntries([]);
+        setCatalogError(err instanceof Error ? err.message : 'The billing catalogue could not be loaded.');
+      } finally {
+        setIsCatalogLoading(false);
       }
     };
 
@@ -433,7 +394,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       case 'LAB':
         return !matches(/USG|ULTRASOUND|SONOGRAPHY|XRAY|X-RAY|RADIOGRAPH|CT SCAN|\bCT\b|\bMRI\b|\bECG\b|ELECTROCARDIOGRAM|\bEEG\b|MAMMOGRAPH|\bOPG\b|ORTHOPANTOMOGRAM/);
       case 'OUTSOURCE LAB':
-        return true;
+        return entry.itemType === 'test' && entry.outsourceRate !== null;
       case 'USG':
         return matches(/USG|ULTRASOUND|SONOGRAPHY/);
       case 'DIGITAL XRAY':
@@ -473,6 +434,12 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     });
   }, [catalogEntries, modality, investigationSearch]);
 
+  useEffect(() => {
+    if (!isCatalogLoading && !catalogError) {
+      investigationInputRef.current?.focus();
+    }
+  }, [isCatalogLoading, catalogError]);
+
   const handleAddCatalogEntry = (entry: CatalogEntry) => {
     if (selectedTests.some((t) => t.testId === entry.id || t.code === entry.code)) {
       showToast(`${entry.name} is already added`);
@@ -487,7 +454,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         name: entry.name,
         department: entry.department,
         specimen: entry.specimen,
-        rate: entry.rate,
+        rate: modality === 'OUTSOURCE LAB' && entry.outsourceRate !== null ? entry.outsourceRate : entry.rate,
         discount: 0,
         netAmount: entry.rate,
         deliveryTime: entry.deliveryTime,
@@ -495,7 +462,9 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     ]);
     setInvestigationSearch('');
     setIsPickerOpen(false);
-    showToast(`Added ${entry.name} (₹${entry.rate})`);
+    requestAnimationFrame(() => investigationInputRef.current?.focus());
+    const selectedRate = modality === 'OUTSOURCE LAB' && entry.outsourceRate !== null ? entry.outsourceRate : entry.rate;
+    showToast(`Added ${entry.name} (₹${selectedRate})`);
   };
 
   const handleSaveCase = async (nextAction: 'enter_results' | 'printable_bill') => {
@@ -558,7 +527,6 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
           testId: String(t.testId || t.code || t.name),
           itemType: t.itemType || 'test',
           name: t.name,
-          rate: Math.max(0, Number(t.rate) || 0),
           department: t.department || 'Pathology',
           discount: Math.max(0, Number(t.discount) || 0),
         })),
@@ -1032,11 +1000,13 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               <div style={{ position: 'relative' }}>
                 <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
                 <input
+                  ref={investigationInputRef}
                   type="text"
                   className="input-control"
                   style={{ paddingLeft: '32px' }}
                   placeholder="Type to search tests, panels, or packages (e.g. CBC, Lipid, Full Body)..."
                   value={investigationSearch}
+                  disabled={isCatalogLoading || Boolean(catalogError)}
                   onFocus={() => setIsPickerOpen(true)}
                   onChange={(e) => {
                     setInvestigationSearch(e.target.value);
@@ -1047,7 +1017,15 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
               {isPickerOpen && (
                 <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 50, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)', marginTop: '4px', maxHeight: '260px', overflowY: 'auto' }}>
-                  {filteredCatalog.length === 0 ? (
+                  {isCatalogLoading ? (
+                    <div style={{ padding: '14px', fontSize: '13px', color: '#64748b', textAlign: 'center' }}>
+                      Loading the test database…
+                    </div>
+                  ) : catalogError ? (
+                    <div style={{ padding: '14px', fontSize: '13px', color: '#b91c1c', textAlign: 'center' }}>
+                      {catalogError}
+                    </div>
+                  ) : filteredCatalog.length === 0 ? (
                     <div style={{ padding: '14px', fontSize: '13px', color: '#64748b', textAlign: 'center' }}>
                       No matching tests, panels, or packages found for {modality}.
                     </div>
@@ -1170,8 +1148,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               </table>
             </div>
 
-            {/* Quick links below Investigations + Outsource Lab Toggle */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-3)' }}>
+            {/* Quick links below Investigations */}
+            <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-3)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '12px' }}>
                 <button
                   type="button"
@@ -1188,24 +1166,6 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                   Ratelist
                 </button>
               </div>
-              {modality === 'LAB' && (
-                <button
-                  type="button"
-                  onClick={() => setIsOutsourceEnabled((prev) => !prev)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: '6px',
-                    fontSize: '11px',
-                    fontWeight: 600,
-                    border: isOutsourceEnabled ? '1px solid #7c3aed' : '1px dashed #94a3b8',
-                    backgroundColor: isOutsourceEnabled ? '#f5f3ff' : '#f8fafc',
-                    color: isOutsourceEnabled ? '#6d28d9' : '#475569',
-                    cursor: 'pointer',
-                  }}
-                >
-                  {isOutsourceEnabled ? '✓ OUTSOURCE LAB Active' : '+ Also add OUTSOURCE LAB'}
-                </button>
-              )}
             </div>
 
             {isOutsourceEnabled && modality === 'LAB' && (

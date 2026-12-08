@@ -2,8 +2,6 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { MultiSelectCombobox, MultiSelectOption } from '../../components/atoms/MultiSelectCombobox';
 import { PANELS_LIBRARY_DATA, TESTS_LIBRARY_DATA, LibraryItem } from '../lab/InterpretationsLibraryPage';
 import { RichInterpretationEditor } from '../lab/RichInterpretationEditor';
-import { ALL_LABSMART_TESTS } from './allLabsmartTestsData';
-import { ALL_LABSMART_PANELS, LabPanelDetail } from './allLabsmartPanelsData';
 import { mastersApi } from '../../services/api';
 import {
   Plus,
@@ -43,35 +41,12 @@ export interface TestPanelItem {
   interpretation?: string;
 }
 
-// Master list of all 252 clinical tests available in Labsmart database
-const MASTER_TEST_OPTIONS: MultiSelectOption[] = ALL_LABSMART_TESTS.map((t) => ({
-  label: t.name,
-  value: t.name,
-  category: t.category,
-}));
-
 export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Initialize with all 24 live Labsmart panels
-  const [panels, setPanels] = useState<TestPanelItem[]>(() => {
-    return ALL_LABSMART_PANELS.map((p, idx) => ({
-      id: p.id || String(idx + 1),
-      order: p.order || idx + 1,
-      name: p.name,
-      category: p.category,
-      price: p.ratelistEntries?.[0]?.fee || 200,
-      tests: p.tests,
-      testsCount: p.tests.length,
-      ratelistEntries: p.ratelistEntries,
-      ratelistSummary: p.ratelistEntries.map((r) => r.name).join(', '),
-      hideInterpretation: p.hideInterpretation ?? true,
-      hideMethodInstrument: p.hideMethodInstrument ?? false,
-      noteHtml: p.noteHtml,
-      interpretation: p.noteHtml,
-    }));
-  });
+  const [panels, setPanels] = useState<TestPanelItem[]>([]);
+  const [testOptions, setTestOptions] = useState<MultiSelectOption[]>([]);
 
   // Modal State
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null);
@@ -81,8 +56,8 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
 
   // Form Fields for Create / Edit
   const [formName, setFormName] = useState('');
-  const [formCategory, setFormCategory] = useState('Haematology');
-  const [formPrice, setFormPrice] = useState<number | string>(350);
+  const [formCategory, setFormCategory] = useState('');
+  const [formPrice, setFormPrice] = useState<number | string>(0);
   const [formHideInterpretation, setFormHideInterpretation] = useState(true);
   const [formHideMethod, setFormHideMethod] = useState(false);
   const [formSelectedTests, setFormSelectedTests] = useState<string[]>([]);
@@ -100,7 +75,11 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
     const fetchBackendPanels = async () => {
       try {
         const res = await mastersApi.listPanels();
-        if (res?.data && Array.isArray(res.data) && res.data.length > 0) {
+        const testsResponse = await mastersApi.listTests();
+        if (testsResponse.success && Array.isArray(testsResponse.data)) {
+          setTestOptions(testsResponse.data.map((test: any) => ({ label: test.name, value: test.name, category: test.department })));
+        }
+        if (res?.data && Array.isArray(res.data)) {
           const backendPanels: TestPanelItem[] = res.data.map((bp: any, idx: number) => {
             let testsList: string[] = [];
             try {
@@ -133,17 +112,9 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
             };
           });
 
-          // Merge: prioritize backend records
-          setPanels((prev) => {
-            const map = new Map<string, TestPanelItem>();
-            prev.forEach((p) => map.set(p.name.toLowerCase(), p));
-            backendPanels.forEach((p) => map.set(p.name.toLowerCase(), p));
-            return Array.from(map.values()).sort((a, b) => a.order - b.order);
-          });
+          setPanels(backendPanels.sort((a, b) => a.order - b.order));
         }
-      } catch (err) {
-        // Fallback to local ALL_LABSMART_PANELS
-      }
+      } catch (err) { console.error('Failed to load panels from the server:', err); }
     };
     fetchBackendPanels();
   }, []);
@@ -167,8 +138,8 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
 
   const handleOpenCreate = () => {
     setFormName('');
-    setFormCategory('Haematology');
-    setFormPrice(350);
+    setFormCategory('');
+    setFormPrice(0);
     setFormHideInterpretation(true);
     setFormHideMethod(false);
     setFormSelectedTests([]);
@@ -1121,7 +1092,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                 <MultiSelectCombobox
                   label="Tests"
                   placeholder="Select component tests..."
-                  options={MASTER_TEST_OPTIONS}
+                  options={testOptions}
                   selectedValues={formSelectedTests}
                   onChange={setFormSelectedTests}
                   helpText="ⓘ Search from all 252 clinical tests."
