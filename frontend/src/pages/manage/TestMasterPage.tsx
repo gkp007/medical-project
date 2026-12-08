@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card } from '../../components/atoms/Card';
 import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
@@ -24,6 +24,7 @@ import {
   Sparkles,
   Save,
   X,
+  ChevronsUpDown,
 } from 'lucide-react';
 import { ALL_LABSMART_TESTS, LabTestDetail } from './allLabsmartTestsData';
 
@@ -107,6 +108,41 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
   const [activeTest, setActiveTest] = useState<LabTestDetail | null>(null);
 
+  // Unit searchable dropdown & Add New Unit modal
+  const [isUnitDropdownOpen, setIsUnitDropdownOpen] = useState(false);
+  const [unitSearchQuery, setUnitSearchQuery] = useState('');
+  const [isAddUnitModalOpen, setIsAddUnitModalOpen] = useState(false);
+  const [newUnitValue, setNewUnitValue] = useState('');
+  const unitDropdownRef = useRef<HTMLDivElement>(null);
+  const [unitOptions, setUnitOptions] = useState<string[]>(() => {
+    const defaults = [
+      '%', 'AU/mL', 'cumm', 'fL', 'FL', 'g', 'g/dl', 'g/dL', 'IU/L', 'IU/mL',
+      'mg/dL', 'mg/L', 'mIU/mL', 'mmol/L', 'ng/mL', 'pg', 'pg/mL', 'U/L',
+      '/cumm', '/HPF', '/mcL', 'cells/cumm', 'mm/hr', 'Minutes', 'Seconds',
+      'Index', 'Ratio', 'µg/dL', 'µmol/L',
+    ];
+    try {
+      const saved = localStorage.getItem('lab_custom_units');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return Array.from(new Set([...defaults, ...parsed]));
+        }
+      }
+    } catch {}
+    return defaults;
+  });
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (unitDropdownRef.current && !unitDropdownRef.current.contains(e.target as Node)) {
+        setIsUnitDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   // Normal value modal state
   const [isNormalValueModalOpen, setIsNormalValueModalOpen] = useState(false);
   const [editingTarget, setEditingTarget] = useState<{
@@ -152,7 +188,13 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   useEffect(() => {
     const fetchLiveTests = async () => {
       try {
-        const res = await mastersApi.listTests();
+        const [res, unitsRes] = await Promise.all([
+          mastersApi.listTests(),
+          mastersApi.listUnits().catch(() => ({ success: false, data: [] })),
+        ]);
+        if (unitsRes?.success && Array.isArray(unitsRes.data) && unitsRes.data.length > 0) {
+          setUnitOptions((prev) => Array.from(new Set([...prev, ...unitsRes.data.map((u: any) => u.name)])));
+        }
         if (res.success && Array.isArray(res.data) && res.data.length > 0) {
           // Merge backend tests with rich details
           setTests((prev) => {
@@ -1609,6 +1651,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
     }
 
     return (
+      <>
       <Modal
         isOpen={isTestModalOpen}
         onClose={() => setIsTestModalOpen(false)}
@@ -1662,17 +1705,128 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
               </select>
             </div>
 
-            <div>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                Primary Unit
-              </label>
-              <input
-                type="text"
-                placeholder="e.g. g/dl, %, mg/dl"
-                value={formUnit}
-                onChange={(e) => setFormUnit(e.target.value)}
-                className="input-control"
-              />
+            <div ref={unitDropdownRef} style={{ position: 'relative' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
+                <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
+                  Primary Unit
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewUnitValue('');
+                    setIsAddUnitModalOpen(true);
+                    setIsUnitDropdownOpen(false);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: '#2563eb',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    padding: 0,
+                  }}
+                >
+                  + Add new
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setUnitSearchQuery('');
+                  setIsUnitDropdownOpen((prev) => !prev);
+                }}
+                className="select-control"
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  textAlign: 'left',
+                  backgroundColor: '#ffffff',
+                  color: formUnit ? '#0f172a' : '#64748b',
+                  cursor: 'pointer',
+                }}
+              >
+                <span>{formUnit || 'Select unit'}</span>
+                <ChevronsUpDown size={14} color="#64748b" />
+              </button>
+              {isUnitDropdownOpen && (
+                <div
+                  style={{
+                    position: 'absolute',
+                    top: '100%',
+                    left: 0,
+                    right: 0,
+                    marginTop: '4px',
+                    backgroundColor: '#ffffff',
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '6px',
+                    boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15)',
+                    zIndex: 50,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ padding: '6px', borderBottom: '1px solid #e2e8f0' }}>
+                    <input
+                      type="text"
+                      autoFocus
+                      placeholder="Search unit..."
+                      value={unitSearchQuery}
+                      onChange={(e) => setUnitSearchQuery(e.target.value)}
+                      className="input-control"
+                      style={{ height: '30px', fontSize: '12px' }}
+                    />
+                  </div>
+                  <div style={{ maxHeight: '190px', overflowY: 'auto' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFormUnit('');
+                        setIsUnitDropdownOpen(false);
+                      }}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '8px 12px',
+                        border: 'none',
+                        backgroundColor: !formUnit ? '#f1f5f9' : '#ffffff',
+                        color: '#64748b',
+                        fontSize: '13px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Select unit
+                    </button>
+                    {unitOptions
+                      .filter((u) => u.toLowerCase().includes(unitSearchQuery.trim().toLowerCase()))
+                      .sort((a, b) => a.localeCompare(b))
+                      .map((u) => (
+                        <button
+                          key={u}
+                          type="button"
+                          onClick={() => {
+                            setFormUnit(u);
+                            setIsUnitDropdownOpen(false);
+                          }}
+                          style={{
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '8px 12px',
+                            border: 'none',
+                            backgroundColor: formUnit === u ? '#eff6ff' : '#ffffff',
+                            color: formUnit === u ? '#1d4ed8' : '#0f172a',
+                            fontWeight: formUnit === u ? 600 : 400,
+                            fontSize: '13px',
+                            cursor: 'pointer',
+                          }}
+                        >
+                          {u}
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -1783,6 +1937,61 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
           </div>
         </form>
       </Modal>
+      {isAddUnitModalOpen && (
+        <Modal
+          isOpen={isAddUnitModalOpen}
+          onClose={() => setIsAddUnitModalOpen(false)}
+          title="Add new unit"
+          size="sm"
+        >
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const trimmed = newUnitValue.trim();
+              if (!trimmed) return;
+              try {
+                await mastersApi.createUnit(trimmed);
+              } catch {
+                // keep local option if already exists
+              }
+              if (!unitOptions.includes(trimmed)) {
+                const updated = [...unitOptions, trimmed];
+                setUnitOptions(updated);
+                try {
+                  localStorage.setItem('lab_custom_units', JSON.stringify(updated));
+                } catch {}
+              }
+              setFormUnit(trimmed);
+              setNewUnitValue('');
+              setIsAddUnitModalOpen(false);
+            }}
+          >
+            <div style={{ marginBottom: '16px' }}>
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: 500, color: '#334155', marginBottom: '6px' }}>
+                <span style={{ color: '#ef4444' }}>* </span>Unit
+              </label>
+              <input
+                type="text"
+                autoFocus
+                required
+                value={newUnitValue}
+                onChange={(e) => setNewUnitValue(e.target.value)}
+                placeholder="e.g. mg/dL, IU/L, cumm"
+                className="input-control"
+              />
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-start', gap: '10px' }}>
+              <button type="submit" className="btn btn-primary" style={{ backgroundColor: '#0284c7', borderColor: '#0284c7' }}>
+                Save
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setIsAddUnitModalOpen(false)}>
+                Cancel
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+    </>
     );
   }
 };
