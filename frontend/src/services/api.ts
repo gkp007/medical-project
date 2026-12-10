@@ -34,8 +34,7 @@ export function toQueryString(query?: Record<string, any>): string {
 
 async function request<T>(
   endpoint: string,
-  options: RequestInit = {},
-  isRetry: boolean = false
+  options: RequestInit = {}
 ): Promise<{ success: boolean; status?: string; data?: T; error?: any; message?: string }> {
   const token = getAuthToken();
   const headers: Record<string, string> = {
@@ -55,25 +54,6 @@ async function request<T>(
       ...options,
       headers,
     });
-
-    if (response.status === 401 && !isRetry && !endpoint.startsWith('/auth/')) {
-      // Auto-handshake in demo/incognito sessions when token is missing or expired
-      console.warn('Authentication expired or missing, attempting auto-handshake...');
-      try {
-        const loginRes = await fetch(`${API_BASE}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: 'admin', password: 'LabSmart@2026' }),
-        });
-        const loginData = await loginRes.json();
-        if (loginData?.success && loginData?.data?.token) {
-          setAuthToken(loginData.data.token);
-          return request<T>(endpoint, options, true);
-        }
-      } catch (authErr) {
-        console.warn('Auto-handshake failed:', authErr);
-      }
-    }
 
     const data = await response.json();
     if (data && data.success && !data.status) {
@@ -97,7 +77,7 @@ async function request<T>(
 // 1. Auth & Session API
 // -------------------------------------------------------------
 export const authApi = {
-  login: async (username: string = 'admin', password: string = 'LabSmart@2026') => {
+  login: async (username: string, password: string) => {
     const res = await request<any>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ username, password }),
@@ -213,21 +193,23 @@ export const casesApi = {
   getPrintableBill: (id: string, layout: 'A4' | 'A5' | 'thermal' = 'A4') =>
     request<any>(`/cases/${id}/bill-pdf?layout=${layout}`),
 
-  collectDue: (caseId: string, amount: number, mode: string = 'Cash', note?: string) =>
-    request<any>('/payments/collect-due', {
+  collectDue: (caseId: string, amount: number, mode: string = 'Cash', note?: string, referenceNo?: string) =>
+    request<any>(`/cases/${caseId}/payments`, {
       method: 'POST',
-      body: JSON.stringify({ caseId, amount, mode, note }),
+      body: JSON.stringify({ amount, paymentMode: mode, note, referenceNo }),
     }),
 
-  cancelCase: (caseId: string, reason: string) =>
+  cancelCase: (caseId: string, reason: string, refundConfirmed = false, expectedRefundAmount?: number) =>
     request<any>(`/cases/${caseId}/cancel`, {
       method: 'POST',
-      body: JSON.stringify({ reason }),
+      body: JSON.stringify({ reason, refundConfirmed, expectedRefundAmount }),
     }),
+  recordRefund: (caseId: string, amount: number, mode: string, referenceNo?: string) =>
+    request<any>(`/cases/${caseId}/refund`, { method: 'POST', body: JSON.stringify({ amount, mode, referenceNo }) }),
   updatePrintedStatus: (caseId: string, isPrinted: boolean) =>
     request<any>(`/cases/${caseId}/printed`, { method: 'PATCH', body: JSON.stringify({ isPrinted }) }),
   updateSampleStatus: (caseId: string, status: string) =>
-    request<any>(`/cases/${caseId}/sample-status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+    request<any>(`/cases/${caseId}/sample-status`, { method: 'PATCH', body: JSON.stringify({ sampleStatus: status }) }),
   updateCase: (caseId: string, data: any) =>
     request<any>(`/cases/${caseId}`, { method: 'PUT', body: JSON.stringify(data) }),
 };
@@ -236,12 +218,24 @@ export const casesApi = {
 // 4. Lab (Pathology) Diagnostics API
 // -------------------------------------------------------------
 export const pathologyApi = {
+  createReportShare: (caseId: string) => request<{ url: string; expiresInSeconds: number }>(`/pathology/cases/${encodeURIComponent(caseId)}/share-link`, { method: 'POST' }),
+  downloadReportPdf: async (caseId: string): Promise<Blob> => {
+    const token = getAuthToken();
+    const response = await fetch(`${API_BASE}/pathology/cases/${encodeURIComponent(caseId)}/report-pdf`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      credentials: 'same-origin',
+    });
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) throw new Error('Report PDF could not be generated');
+    return response.blob();
+  },
   getWorklist: (query: any = {}) => {
     const params = new URLSearchParams(query).toString();
     return request<any>(`/pathology/today${params ? `?${params}` : ''}`);
   },
 
   getParams: (caseId: string) => request<any>(`/pathology/cases/${caseId}/params`),
+  updateSnapshotNormalValues: (caseId: string, parameterId: string, data: any) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/snapshot-normal-values/${encodeURIComponent(parameterId)}`, { method: 'PUT', body: JSON.stringify(data) }),
+  refreshMissingMembers: (caseId: string) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/refresh-missing-members`, { method: 'POST' }),
 
   saveDraft: (caseId: string, parameters: any[], interpretation?: string, printSettings?: any) =>
     request<any>(`/pathology/cases/${caseId}/draft`, {
@@ -658,7 +652,7 @@ export const paymentsApi = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
-  collectDue: (caseIdOrData: string | { caseId: string; amount: number; mode?: string; receivedBy?: string; note?: string }, amount?: number, mode: string = 'Cash', note?: string) => {
+  collectDue: (caseIdOrData: string | { caseId: string; amount: number; mode?: string; receivedBy?: string; note?: string; referenceNo?: string }, amount?: number, mode: string = 'Cash', note?: string) => {
     const payload = typeof caseIdOrData === 'object'
       ? caseIdOrData
       : { caseId: caseIdOrData, amount, mode, note };
@@ -713,6 +707,13 @@ export const analyzerApi = {
 // PUBLIC PATIENT PORTAL API (Self-Service Diagnostics & Tracking)
 // -------------------------------------------------------------
 export const publicApi = {
+  downloadSharedReport: async (token: string): Promise<Blob> => {
+    const response = await fetch(`${API_BASE}/pathology/shared-report`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token }), cache: 'no-store', credentials: 'omit',
+    });
+    if (!response.ok || !response.headers.get('content-type')?.includes('application/pdf')) throw new Error('This report link is invalid or expired.');
+    return response.blob();
+  },
   trackCase: (query: string) =>
     request<any>(`/cases/public/track?query=${encodeURIComponent(query)}`),
   getReport: (caseId: string, layout: string = 'A4') =>

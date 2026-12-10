@@ -6,6 +6,31 @@
 export type ClinicalFlag = 'UNSPECIFIED' | 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL_LOW' | 'CRITICAL_HIGH';
 export type PregnancyContext = 'pregnant' | 'non_pregnant';
 
+/** Parse a complete numeric result, allowing correctly grouped thousands. */
+export function parseNumericResult(value: unknown): number | null {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value !== 'string') return null;
+  const text = value.trim();
+  const normalized = /^[-+]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$/.test(text) ? text.replace(/,/g, '') : text;
+  if (!/^[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?$/i.test(normalized)) return null;
+  const parsed = Number(normalized);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+export function formatPatientAge(patient: { age?: number | null; ageUnit?: string | null; ageYears?: number | null; ageMonths?: number | null; ageDays?: number | null }): string {
+  const parts = [[patient.ageYears, 'years'], [patient.ageMonths, 'months'], [patient.ageDays, 'days']] as const;
+  const present = parts.filter(([value]) => typeof value === 'number' && value > 0).map(([value, unit]) => `${value} ${unit}`);
+  if (present.length) return present.join(' ');
+  return patient.age == null ? '' : `${patient.age} ${patient.ageUnit || 'Years'}`;
+}
+
+/** Convert recorded age components to the same approximate day scale as range boundaries. */
+export function patientAgeForEvaluation(patient: { age: number; ageUnit?: string | null; ageYears?: number | null; ageMonths?: number | null; ageDays?: number | null }): { age: number; unit: string } {
+  const years = patient.ageYears ?? 0, months = patient.ageMonths ?? 0, days = patient.ageDays ?? 0;
+  if (years || months || days) return { age: Math.round(years * 365 + months * 30.417 + days), unit: 'Days' };
+  return { age: patient.age, unit: patient.ageUnit || 'Years' };
+}
+
 export interface EvaluationRange {
   minAge: number;
   minAgeUnit?: string; // 'Years' | 'Days' | 'Months'
@@ -55,7 +80,11 @@ export class BiologicalRangeEvaluator {
     const applicable = matches.filter(r => !r.clinicalContext || r.clinicalContext === 'any' || r.clinicalContext === context);
     const exact = context ? applicable.filter(r => r.clinicalContext === context) : [];
     const candidates = exact.length ? exact : applicable;
-    return candidates.find(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase())) || candidates[0];
+    const sexSpecific = candidates.filter(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase()));
+    const best = sexSpecific.length ? sexSpecific : candidates;
+    // Overlapping rules of equal specificity are ambiguous. Do not silently
+    // choose a clinically different interval based on database row order.
+    return best.length === 1 ? best[0] : undefined;
   }
 
   /**
@@ -81,15 +110,10 @@ export class BiologicalRangeEvaluator {
       const abnormal = abnormalPairs[expected]?.includes(actual) || false;
       return { flag: abnormal ? 'HIGH' : 'UNSPECIFIED', isAbnormal: abnormal, isPanicCritical: false, referenceIntervalText: reference };
     }
-    if (typeof value === 'string' && (!value.trim() || !Number.isFinite(Number(value)))) {
+    const numericValue = parseNumericResult(value);
+    if (numericValue === null) {
       const reference = selected?.displayRange || (selected ? `${selected.lowerBound} - ${selected.upperBound}` : 'Not specified');
       return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: reference };
-    }
-
-    const numericValue = typeof value === 'number' ? value : Number(value);
-
-    if (!Number.isFinite(numericValue)) {
-      return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: selected?.displayRange || 'Not specified' };
     }
 
     const matchedRange = selected;

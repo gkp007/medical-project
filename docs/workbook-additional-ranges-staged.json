@@ -1,0 +1,347 @@
+{
+  "status": "staged-only",
+  "reason": "Requires a verified deployed evaluator and specimen/method review before application.",
+  "generatedAt": "2026-12-10T18:44:28.544Z",
+  "plan": [
+    {
+      "code": "LS_6228816",
+      "parameterId": "40989049-6209-46eb-ab6b-585be68848fa",
+      "parameter": "25 Hydroxy (OH) Vitamin D",
+      "unit": "ng/mL",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 30,
+          "upperBound": 100,
+          "displayRange": "30 - 100",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Iron & Vitamins",
+          "sourceRow": 9,
+          "sourceReference": "30–100",
+          "sourceUnit": "ng/mL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Some authorities define ≥20 as adequate for most; use clinical guideline",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228796",
+      "parameterId": "f2aff985-6302-4ff1-a07e-be0d1b5c2222",
+      "parameter": "BUN",
+      "unit": "mg/dL",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 7,
+          "upperBound": 20,
+          "displayRange": "7 - 20",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Kidney & Electrolytes",
+          "sourceRow": 3,
+          "sourceReference": "7–20",
+          "sourceUnit": "mg/dL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Do not confuse BUN with urea",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228762",
+      "parameterId": "f2c58bc8-d97e-4cc3-b71e-39bd2234d8d1",
+      "parameter": "Patient Value",
+      "unit": "seconds",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 25,
+          "upperBound": 35,
+          "displayRange": "Approx. 25–35",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Inflammation & Coag",
+          "sourceRow": 7,
+          "sourceReference": "Approx. 25–35",
+          "sourceUnit": "seconds",
+          "sourceSpecimen": "Citrated plasma",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Reagent-specific",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228761",
+      "parameterId": "f202a37f-5056-43fe-9d1e-722a16b7e007",
+      "parameter": "Patient Value",
+      "unit": "seconds",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 11,
+          "upperBound": 13.5,
+          "displayRange": "Approx. 11–13.5",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Inflammation & Coag",
+          "sourceRow": 5,
+          "sourceReference": "Approx. 11–13.5",
+          "sourceUnit": "seconds",
+          "sourceSpecimen": "Citrated plasma",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Reagent-specific; report local control/ISI context",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228741",
+      "parameterId": "b00f2772-9f69-4354-9c1d-e59c8e304767",
+      "parameter": "Erythrocyte sedimentation rate (Westergren)",
+      "unit": "mm for 1st hour",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Male",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 0,
+          "upperBound": 15,
+          "displayRange": "0 - 15",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "CBC & Haematology",
+          "sourceRow": 23,
+          "sourceReference": "0–15",
+          "sourceUnit": "mm/hr",
+          "sourceSpecimen": "Whole blood, EDTA/citrate per method",
+          "sourcePopulation": "Adult male",
+          "sourceNote": "Age influences ESR",
+          "conversionFactor": 1
+        },
+        {
+          "gender": "Female",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 0,
+          "upperBound": 20,
+          "displayRange": "0 - 20",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "CBC & Haematology",
+          "sourceRow": 24,
+          "sourceReference": "0–20",
+          "sourceUnit": "mm/hr",
+          "sourceSpecimen": "Whole blood, EDTA/citrate per method",
+          "sourcePopulation": "Adult female",
+          "sourceNote": "Age influences ESR",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228954",
+      "parameterId": "4ee57aa3-48b4-4a52-a395-a3dd6c9fbf97",
+      "parameter": "Prolactin",
+      "unit": "ng/mL",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Male",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 4,
+          "upperBound": 15,
+          "displayRange": "Approx. 4–15",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Thyroid & Hormones",
+          "sourceRow": 7,
+          "sourceReference": "Approx. 4–15",
+          "sourceUnit": "ng/mL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adult male",
+          "sourceNote": "Assay-specific; stress and time affect",
+          "conversionFactor": 1
+        },
+        {
+          "gender": "Female",
+          "clinicalContext": "non_pregnant",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 4,
+          "upperBound": 25,
+          "displayRange": "Approx. 4–25",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Thyroid & Hormones",
+          "sourceRow": 8,
+          "sourceReference": "Approx. 4–25",
+          "sourceUnit": "ng/mL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adult female",
+          "sourceNote": "Assay-specific; pregnancy/lactation much higher",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228946",
+      "parameterId": "06e46888-3e57-4bd4-9202-923e387b39e9",
+      "parameter": "Serum Triiodothyronine, T3",
+      "unit": "ng/mL",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 0.8,
+          "upperBound": 2,
+          "displayRange": "0.8 - 2",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Thyroid & Hormones",
+          "sourceRow": 3,
+          "sourceReference": "80–200",
+          "sourceUnit": "ng/dL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Method-specific",
+          "conversionFactor": 0.01
+        }
+      ]
+    },
+    {
+      "code": "LS_6228947",
+      "parameterId": "de68bc7c-c7f4-4164-9d8d-d77daa0feefd",
+      "parameter": "Serum thyroxine, T4",
+      "unit": "ng/mL",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 50,
+          "upperBound": 120,
+          "displayRange": "50 - 120",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Thyroid & Hormones",
+          "sourceRow": 4,
+          "sourceReference": "5–12",
+          "sourceUnit": "µg/dL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Method-specific",
+          "conversionFactor": 10
+        }
+      ]
+    },
+    {
+      "code": "LS_6228790",
+      "parameterId": "e85dc267-2bf0-4121-93fa-d78a67ef4eef",
+      "parameter": "VLDL Cholesterol",
+      "unit": "mg/dl",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 5,
+          "upperBound": 40,
+          "displayRange": "Approx. 5–40",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Lipid Profile",
+          "sourceRow": 7,
+          "sourceReference": "Approx. 5–40",
+          "sourceUnit": "mg/dL",
+          "sourceSpecimen": "Serum / calculated",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Calculation and triglyceride dependent",
+          "conversionFactor": 1
+        }
+      ]
+    },
+    {
+      "code": "LS_6228778",
+      "parameterId": "542b6e57-9d03-4d98-b520-5c6ec8867595",
+      "parameter": "Serum Bilirubin (Indirect)",
+      "unit": "mg/dl",
+      "existingRanges": 0,
+      "status": "staged",
+      "ranges": [
+        {
+          "gender": "Any",
+          "clinicalContext": "any",
+          "minAge": 18,
+          "minAgeUnit": "Years",
+          "maxAge": 1000,
+          "maxAgeUnit": "Years",
+          "lowerBound": 0.2,
+          "upperBound": 0.9,
+          "displayRange": "Calculated; commonly 0.2–0.9",
+          "sourceWorkbook": "Aastha_Blood_Test_Reference_Ranges.xlsx",
+          "sourceSheet": "Liver Function",
+          "sourceRow": 4,
+          "sourceReference": "Calculated; commonly 0.2–0.9",
+          "sourceUnit": "mg/dL",
+          "sourceSpecimen": "Serum",
+          "sourcePopulation": "Adults",
+          "sourceNote": "Total minus direct",
+          "conversionFactor": 1
+        }
+      ]
+    }
+  ]
+}

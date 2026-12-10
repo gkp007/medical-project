@@ -96,12 +96,14 @@ export const DueReportsPage: React.FC = () => {
 
     const collected = Number(amountPaying);
     try {
-      await paymentsApi.collectDue({
+      const result = await paymentsApi.collectDue({
         caseId: selectedInvoiceForPayment.id,
         amount: collected,
         mode: paymentMode,
+        referenceNo: paymentRef.trim() || undefined,
         receivedBy: 'Billing Desk'
       });
+      if (!result.success) throw new Error(result.message || 'Failed to record payment');
       showToast(`Collected Rs.${collected} via ${paymentMode} for Reg #${selectedInvoiceForPayment.regNo}`);
       setSelectedInvoiceForPayment(null);
       await loadDues();

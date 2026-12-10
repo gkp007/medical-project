@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
+import DOMPurify from 'dompurify';
 import {
-  Printer, ArrowLeft, Download, ShieldCheck, QrCode,
+  Printer, ArrowLeft, Download, ShieldCheck,
   ChevronDown, ChevronLeft, ChevronRight, Edit2, Share2,
   Mail, MessageSquare, Sliders, Check, ExternalLink
 } from 'lucide-react';
-import { casesApi, pathologyApi } from '../../services/api';
+import { casesApi, pathologyApi, settingsApi } from '../../services/api';
 import { BarcodeSvg } from '../../components/atoms/BarcodeSvg';
+import { formatPatientAge } from '../../utils/formatPatientAge';
 
 export interface ReportViewerPageProps {
   onBack: () => void;
@@ -34,6 +36,13 @@ interface ReportPanel {
 
 export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNavigateEditResults, caseId }) => {
   const [activeCaseId, setActiveCaseId] = useState<string>(() => caseId || localStorage.getItem('labsmart_active_case_id') || '');
+  const [reportLoadState, setReportLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [whatsAppLink, setWhatsAppLink] = useState('');
+  useEffect(() => {
+    if (!whatsAppLink) return;
+    const timer = window.setTimeout(() => setWhatsAppLink(''), 15 * 60 * 1000);
+    return () => window.clearTimeout(timer);
+  }, [whatsAppLink]);
   const [reportVersion, setReportVersion] = useState<'Version 1' | 'Version 2'>('Version 2');
   const [pdfEngine, setPdfEngine] = useState<'Latest' | 'Classic'>('Latest');
 
@@ -60,7 +69,6 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   const [topMarginMm, setTopMarginMm] = useState<number>(0); // 0mm with letterhead, 55mm without
   const [bottomMarginMm, setBottomMarginMm] = useState<number>(15);
   const [showBarcode, setShowBarcode] = useState<boolean>(true);
-  const [showQrCode, setShowQrCode] = useState<boolean>(true);
   const [showTat, setShowTat] = useState<boolean>(true);
   const [highlightAbnormal, setHighlightAbnormal] = useState<boolean>(true);
   const [showSignatures, setShowSignatures] = useState<boolean>(true);
@@ -79,6 +87,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     reportedDate: '',
   });
   const [isAuthorized, setIsAuthorized] = useState(false);
+  const [clinic, setClinic] = useState<any>(null);
   const [department, setDepartment] = useState('LABORATORY');
   const [panels, setPanels] = useState<ReportPanel[]>([]);
   const [interpretation, setInterpretation] = useState('');
@@ -96,35 +105,45 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
   // Load dynamic data for active case
   useEffect(() => {
-    if (!activeCaseId) return;
+    if (!activeCaseId) { setReportLoadState('error'); return; }
+    setReportLoadState('loading');
+    setWhatsAppLink('');
+    let cancelled = false;
 
     const loadData = async () => {
       try {
-        const [caseRes, paramsRes] = await Promise.all([
+        const [caseRes, paramsRes, settingsRes] = await Promise.all([
           casesApi.getCaseById(activeCaseId),
           pathologyApi.getParams(activeCaseId),
+          settingsApi.getSettings().catch(() => null),
         ]);
+        if (cancelled) return;
+        setClinic(settingsRes?.success ? settingsRes.data : null);
+        if (!caseRes.success || !caseRes.data || !paramsRes.success || !paramsRes.data) throw new Error('Report data unavailable');
 
         if (caseRes.success && caseRes.data) {
           const c = caseRes.data;
           const regDateStr = new Date(c.createdAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
           setPatientData({
-            name: c.patient?.fullName?.toUpperCase() || 'MR. NIROJ MIRDHA',
-            ageSex: `${c.patient?.age || c.patient?.ageYears || 12} ${c.patient?.ageUnit || 'YRS'} / ${(c.patient?.gender || 'M').charAt(0).toUpperCase()}`,
-            doctor: typeof c.doctor === 'object' ? c.doctor?.name : c.doctor || 'Dr. Rajesh N. Panda',
-            bpc: c.billNumber || c.dailyCode || '3559',
-            mobile: c.patient?.mobile || '9559955899',
-            sampleType: c.specimenType || 'Whole Blood EDTA',
+            name: c.patient?.fullName?.toUpperCase() || '',
+            ageSex: `${formatPatientAge(c.patient || {})} / ${(c.patient?.gender || '').charAt(0).toUpperCase()}`,
+            doctor: typeof c.doctor === 'object' ? c.doctor?.name || '' : c.doctor || '',
+            bpc: c.billNumber || c.dailyCode || '',
+            mobile: c.patient?.mobile || '',
+            sampleType: c.specimenType || '',
             regDate: regDateStr,
-            collectedDate: c.collectedAt ? new Date(c.collectedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : regDateStr,
-            receivedDate: c.receivedAt ? new Date(c.receivedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : regDateStr,
-            reportedDate: c.reportedAt ? new Date(c.reportedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : regDateStr,
+            collectedDate: c.collectedAt ? new Date(c.collectedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '',
+            receivedDate: c.receivedAt ? new Date(c.receivedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '',
+            reportedDate: c.reportedAt ? new Date(c.reportedAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : '',
           });
-          setIsAuthorized(c.reportStatus === 'Signed Off' || c.reportStatus === 'Finalized' || c.status === 'Signed Off');
+          setIsAuthorized(c.reportStatus === 'Signed Off' || c.status === 'Signed Off');
         }
 
         if (paramsRes.success && paramsRes.data) {
           const pData = paramsRes.data;
+          if (pData.case?.isAuthorized && pData.patient) {
+            setPatientData(prev => ({ ...prev, name: String(pData.patient.fullName || '').toUpperCase(), ageSex: `${formatPatientAge(pData.patient)} / ${String(pData.patient.gender || '').charAt(0).toUpperCase()}`, doctor: pData.doctor || '' }));
+          }
           let resolvedPrintSettings = pData.printSettings || pData.case?.printSettings || null;
           if (!resolvedPrintSettings) {
             try {
@@ -166,7 +185,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                   flag: flagStr || (isAbnormalVal ? 'H' : ''),
                   observed: valStr,
                   unit: p.unit || '',
-                  reference: p.displayRange || p.referenceInterval || (p.ranges?.[0]?.textualNormal) || (p.normalMin && p.normalMax ? `${p.normalMin} - ${p.normalMax}` : '—'),
+                  reference: p.displayRange || p.referenceInterval || 'Not specified',
                   remark: p.remark || '',
                   isAbnormal: isAbnormalVal,
                 });
@@ -188,12 +207,16 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             setInterpretation('');
           }
         }
+        setReportLoadState('ready');
       } catch (err) {
+        if (cancelled) return;
         console.error('Failed to load report data from backend:', err);
+        setReportLoadState('error');
       }
     };
 
     loadData();
+    return () => { cancelled = true; };
   }, [activeCaseId]);
 
   // Adjust top margin when toggling letterhead
@@ -220,33 +243,42 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     }, 150);
   };
 
-  const handleDownloadPdf = () => {
-    if (activeCaseId) {
-      window.open(`/api/v1/pathology/cases/${activeCaseId}/report-pdf`, '_blank');
-    } else {
-      window.print();
-    }
+  const handleDownloadPdf = async () => {
+    if (!activeCaseId) { setFeedback('Open a saved report first.'); return; }
+    try {
+      const pdf = await pathologyApi.downloadReportPdf(activeCaseId);
+      const url = URL.createObjectURL(pdf);
+      const link = document.createElement('a');
+      link.href = url; link.download = 'lab-report.pdf'; document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch { setFeedback('Could not download the report PDF.'); }
   };
 
-  const handleWhatsAppShare = () => {
-    const text = encodeURIComponent(
-      `Hello ${patientData.name}, your verified medical lab report #${patientData.bpc} from Aastha Multispeciality Polyclinic & Diagnostics is ready. You can download your official NABL-compliant PDF report here: ${window.location.origin}/lab_reports/${patientData.bpc}/v2`
-    );
-    window.open(`https://wa.me/91${patientData.mobile}?text=${text}`, '_blank');
+  const handleWhatsAppShare = async () => {
+    const digits = patientData.mobile.replace(/\D/g, '');
+    const recipient = /^\d{10}$/.test(digits) ? `91${digits}` : /^91\d{10}$/.test(digits) ? digits : '';
+    if (!isAuthorized || !activeCaseId) { setFeedback('Only signed reports can be shared.'); return; }
+    if (!recipient) { setFeedback('A valid patient mobile number is required.'); return; }
+    const result = await pathologyApi.createReportShare(activeCaseId);
+    if (!result.success || !result.data?.url) { setFeedback(result.message || 'Secure report sharing is not configured.'); return; }
+    const message = encodeURIComponent(`Your laboratory report is ready. This link expires in 15 minutes: ${result.data.url}`);
+    setWhatsAppLink(`https://wa.me/${recipient}?text=${message}`);
+    setFeedback('A 15-minute report link is ready. Open WhatsApp to review and send it.');
   };
 
   const handleEmailReport = async () => {
     if (activeCaseId) {
       try {
-        await pathologyApi.emailReport(activeCaseId);
-        setFeedback(`Report emailed to patient!`);
+        const result = await pathologyApi.emailReport(activeCaseId);
+        if (!result.success) throw new Error(result.message || 'Email failed');
+        setFeedback('The mail server accepted the report email.');
         setTimeout(() => setFeedback(null), 3500);
       } catch (err) {
-        setFeedback('Email dispatched successfully.');
+        setFeedback('Could not send the report email.');
         setTimeout(() => setFeedback(null), 3500);
       }
     } else {
-      setFeedback('Report link copied to clipboard.');
+      setFeedback('Open a saved report before emailing.');
       setTimeout(() => setFeedback(null), 3500);
     }
   };
@@ -297,6 +329,10 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
       setFeedback('Could not change report. Please try again.');
     }
   };
+
+  if (reportLoadState !== 'ready') {
+    return <div role="status" style={{ padding: 24 }}>{reportLoadState === 'loading' ? 'Loading report…' : 'Unable to load the report. Return to results and try again.'} <button type="button" onClick={onBack}>Back</button></div>;
+  }
 
   return (
     <div style={{ maxWidth: '1280px', margin: '0 auto', paddingBottom: '60px' }}>
@@ -361,13 +397,10 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 Reg no. {patientData.bpc}
               </span>
               <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#fce7f3', color: '#db2777', fontSize: '12px', fontWeight: 700 }}>
-                {patientData.ageSex.includes('/ F') ? 'FEMALE' : 'MALE'}
+                {patientData.ageSex.includes('/ F') ? 'FEMALE' : patientData.ageSex.includes('/ M') ? 'MALE' : 'OTHER'}
               </span>
               <span style={{ padding: '3px 8px', borderRadius: '4px', background: isAuthorized ? '#16a34a' : '#d97706', color: '#ffffff', fontSize: '12px', fontWeight: 700 }}>
                 {isAuthorized ? 'Signed off' : 'In progress'}
-              </span>
-              <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '12px', fontWeight: 700 }}>
-                Printed 1×
               </span>
             </div>
           </div>
@@ -605,6 +638,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             {feedback}
           </div>
         )}
+        {whatsAppLink && <p><a href={whatsAppLink} target="_blank" rel="noopener noreferrer">Open WhatsApp to review report link</a></p>}
 
         {/* Calibration & Letterhead Drawer */}
         {isCalibrationOpen && (
@@ -667,8 +701,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 <span>Barcode</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#475569' }}>
-                <input type="checkbox" checked={showQrCode} onChange={(e) => setShowQrCode(e.target.checked)} />
-                <span>QR Code</span>
+                <input type="checkbox" checked={false} disabled />
+                <span>QR verification unavailable</span>
               </label>
               <label style={{ display: 'flex', alignItems: 'center', gap: '4px', cursor: 'pointer', color: '#475569' }}>
                 <input type="checkbox" checked={showTat} onChange={(e) => setShowTat(e.target.checked)} />
@@ -714,21 +748,13 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
               <div>
                 <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', textTransform: 'uppercase' }}>
-                  Aastha Multispeciality Polyclinic &amp; Diagnostics
+                  {clinic?.clinicName || 'Laboratory report'}
                 </h2>
                 <p style={{ margin: '2px 0 0', fontSize: '11px', fontWeight: 600, color: '#0284c7' }}>
-                  Serve Respect Love • Comprehensive OPD Consultations &amp; Fully Automated Diagnostics
+                  {clinic?.tagline || ''}
                 </p>
                 <p style={{ margin: '3px 0 0', fontSize: '10px', color: '#475569' }}>
-                  Near Main Hospital Road, Bargarh - 768028, Odisha • Ph: +91 9559955899 • Email: aasthamspolyclinic@gmail.com
-                </p>
-              </div>
-              <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                <span style={{ display: 'inline-block', padding: '3px 7px', backgroundColor: '#f0fdf4', border: '1px solid #86efac', borderRadius: '4px', fontSize: '9px', fontWeight: 800, color: '#166534', letterSpacing: '0.04em' }}>
-                  ISO 15189:2012 CERTIFIED
-                </span>
-                <p style={{ margin: '3px 0 0', fontSize: '9px', color: '#64748b' }}>
-                  NABL Guidelines Compliant
+                  {[clinic?.address, clinic?.addressLine2, clinic?.city, clinic?.stateName, clinic?.postalCode, clinic?.phone, clinic?.email].filter(Boolean).join(' • ')}
                 </p>
               </div>
             </div>
@@ -760,7 +786,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
               <div>
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
                   <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Sample Type</span>
-                  <span style={{ fontWeight: 600 }}>: {patientData.sampleType || 'Whole Blood / Serum'}</span>
+                  <span style={{ fontWeight: 600 }}>: {patientData.sampleType || 'Not specified'}</span>
                 </div>
                 {showTat && (
                   <>
@@ -838,17 +864,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
               </div>
             ) : <div />}
 
-            {/* Col 4: Live Verification QR Code */}
-            {showQrCode ? (
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
-                <div style={{ padding: '3px', border: '1px solid #cbd5e1', borderRadius: '4px' }}>
-                  <QrCode size={42} color="#0f172a" />
-                </div>
-                <span style={{ fontSize: '8px', color: '#64748b', marginTop: '2px', textAlign: 'center' }}>
-                  Scan to verify
-                </span>
-              </div>
-            ) : <div />}
+            <div />
           </div>
         </div>
         )}
@@ -1030,7 +1046,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                   </strong>
                   <div
                     className="report-interpretation-body"
-                    dangerouslySetInnerHTML={{ __html: interpretation }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(interpretation) }}
                   />
                 </div>
               )}
@@ -1043,34 +1059,15 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           {reportVersion === 'Version 1' ? '** END OF REPORT **' : '~~~ End of report ~~~'}
         </div>
 
-        {/* Signatures & Certification Block */}
-        {showSignatures && (
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: '14px', borderTop: '1px solid #cbd5e1' }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontFamily: 'cursive', color: '#0369a1', fontSize: '17px' }}>K. Sharma</span>
-              </div>
-              <div style={{ borderTop: '1px solid #475569', width: '150px', paddingTop: '3px' }}>
-                <strong style={{ fontSize: '11px', display: 'block', color: '#0f172a' }}>K. Sharma, DMLT</strong>
-                <span style={{ fontSize: '9px', color: '#64748b' }}>Medical Technologist</span>
-              </div>
-            </div>
-
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ height: '34px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <span style={{ fontFamily: 'cursive', color: '#1565c0', fontSize: '19px', fontWeight: 'bold' }}>Dr. S. K. Mukherjee</span>
-              </div>
-              <div style={{ borderTop: '1px solid #475569', width: '190px', paddingTop: '3px' }}>
-                <strong style={{ fontSize: '11px', display: 'block', color: '#0f172a' }}>Dr. S. K. Mukherjee, MD</strong>
-                <span style={{ fontSize: '9px', color: '#64748b' }}>Consulting Pathologist (Reg: KMC 48192)</span>
-              </div>
-            </div>
+        {showSignatures && isAuthorized && (
+          <div style={{ marginTop: '14px', borderTop: '1px solid #cbd5e1', paddingTop: '8px', fontSize: '11px' }}>
+            Authorized report
           </div>
         )}
 
         {/* NABL Quality Footer Disclaimer */}
         <div style={{ marginTop: '16px', paddingTop: '6px', borderTop: '1px solid #e2e8f0', fontSize: '8px', color: '#94a3b8', textAlign: 'center', lineHeight: 1.4 }}>
-          This report is electronically generated and verified in compliance with clinical laboratory standards. Results pertain only to the specimen tested. Please correlate clinically.
+          Results pertain only to the specimen tested. Please correlate clinically.
         </div>
       </div>
     </div>

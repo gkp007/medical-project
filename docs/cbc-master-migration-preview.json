@@ -9,9 +9,10 @@
       "sourceParameterId": "4ffb7029-54ff-48f6-aebf-ae1e8200f3ca",
       "sourceUnit": "g/dl",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228737",
       "name": "Hemoglobin",
-      "unit": "g/dl",
+      "unit": "g/dL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -22,14 +23,54 @@
       "sortOrder": 1,
       "ranges": [
         {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 12,
-          "upperBound": 16,
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 13.5,
+          "upperBound": 17.5,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"12 - 16\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"13.5 - 17.5\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":2,\"sourceUnit\":\"g/dL\",\"conversionFactor\":1,\"sourceNote\":\"General reference interval; verify locally\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 12,
+          "upperBound": 15.5,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"non_pregnant\",\"displayRange\":\"12 - 15.5\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":3,\"sourceUnit\":\"g/dL\",\"conversionFactor\":1,\"sourceNote\":\"Pregnancy intervals differ\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 21,
+          "lowerBound": 17,
+          "upperBound": 23,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Days\",\"displayRange\":\"17 - 23\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446439/edit_reference_range\",\"sourceField\":\"9446439\",\"sourceUnit\":\"g/dl\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 21,
+          "maxAge": 10,
+          "lowerBound": 11.2,
+          "upperBound": 16.5,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Days\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"11.2 - 16.5\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446439/edit_reference_range\",\"sourceField\":\"9446439\",\"sourceUnit\":\"g/dl\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 10,
+          "maxAge": 18,
+          "lowerBound": 12,
+          "upperBound": 15,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"12 - 15\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446439/edit_reference_range\",\"sourceField\":\"9446439\",\"sourceUnit\":\"g/dl\"}"
         }
       ]
     },
@@ -38,6 +79,7 @@
       "sourceParameterId": "314c2c6a-7c9b-4802-8c75-769e4e09fd8d",
       "sourceUnit": "cumm",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228738",
       "name": "Total Leukocyte Count",
       "unit": "cumm",
@@ -58,7 +100,47 @@
           "upperBound": 11000,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4000 - 11000\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":6,\"sourceNote\":null}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"4000 - 11000\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":6,\"sourceUnit\":\"×10^3/µL\",\"conversionFactor\":1000,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 14,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Days\",\"displayRange\":\"4,000 - 11,000\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446440/edit_reference_range\",\"sourceField\":\"9446440\",\"sourceUnit\":\"cumm\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 15,
+          "maxAge": 60,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Days\",\"maxAgeUnit\":\"Days\",\"displayRange\":\"4,000 - 11,000\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446440/edit_reference_range\",\"sourceField\":\"9446440\",\"sourceUnit\":\"cumm\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 61,
+          "maxAge": 6,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Days\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"4,000 - 11,000\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446440/edit_reference_range\",\"sourceField\":\"9446440\",\"sourceUnit\":\"cumm\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 6,
+          "maxAge": 18,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"4,000 - 11,000\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446440/edit_reference_range\",\"sourceField\":\"9446440\",\"sourceUnit\":\"cumm\"}"
         }
       ]
     },
@@ -67,6 +149,7 @@
       "sourceParameterId": "697bb12a-cdfb-4177-b03c-8eb54a8a881e",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228739_9446441",
       "name": "Neutrophils",
       "unit": "%",
@@ -87,7 +170,17 @@
           "upperBound": 70,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"40 - 70\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":14,\"sourceNote\":\"Differential percentage\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"40 - 70\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":14,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Differential percentage\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 40,
+          "upperBound": 70,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"40 - 70\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446441/edit_reference_range\",\"sourceField\":\"9446441\",\"sourceUnit\":\"%\"}"
         }
       ]
     },
@@ -96,6 +189,7 @@
       "sourceParameterId": "50681a34-fc39-456f-984d-b30b714195d1",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228739_9446442",
       "name": "Lymphocyte",
       "unit": "%",
@@ -116,7 +210,17 @@
           "upperBound": 40,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"20 - 40\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":15,\"sourceNote\":\"Differential percentage\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"20 - 40\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":15,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Differential percentage\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 20,
+          "upperBound": 40,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"20 - 40\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446442/edit_reference_range\",\"sourceField\":\"9446442\",\"sourceUnit\":\"%\"}"
         }
       ]
     },
@@ -125,6 +229,7 @@
       "sourceParameterId": "620f9a6c-3631-45f5-8b95-dedfc764854f",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228739_9446443",
       "name": "Eosinophils",
       "unit": "%",
@@ -145,7 +250,17 @@
           "upperBound": 6,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"1 - 6\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":17,\"sourceNote\":\"Differential percentage\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"1 - 6\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":17,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Differential percentage\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 1,
+          "upperBound": 6,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"1 - 6\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446443/edit_reference_range\",\"sourceField\":\"9446443\",\"sourceUnit\":\"%\"}"
         }
       ]
     },
@@ -154,6 +269,7 @@
       "sourceParameterId": "a7a60326-764f-4c5b-85ae-d69518fc8435",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228739_9446444",
       "name": "Monocytes",
       "unit": "%",
@@ -174,7 +290,17 @@
           "upperBound": 8,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"2 - 8\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":16,\"sourceNote\":\"Differential percentage\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"2 - 8\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":16,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Differential percentage\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 1,
+          "upperBound": 4,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"1 - 4\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446444/edit_reference_range\",\"sourceField\":\"9446444\",\"sourceUnit\":\"%\"}"
         }
       ]
     },
@@ -183,6 +309,7 @@
       "sourceParameterId": "d799b751-0b85-4298-9ce9-6fb73d9a184a",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228739_9446445",
       "name": "Basophils",
       "unit": "%",
@@ -203,7 +330,7 @@
           "upperBound": 1,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"0 - 1\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":18,\"sourceNote\":\"Differential percentage\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"0 - 1\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":18,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Differential percentage\"}"
         }
       ]
     },
@@ -212,6 +339,7 @@
       "sourceParameterId": "85ad1b27-e3a2-487f-92ac-264456de9925",
       "sourceUnit": "lakhs/cumm",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228746",
       "name": "Platelet Count",
       "unit": "lakhs/cumm",
@@ -232,7 +360,7 @@
           "upperBound": 4.5,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"1.5 - 4.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":7,\"sourceNote\":null}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"1.5 - 4.5\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":7,\"sourceUnit\":\"×10^3/µL\",\"conversionFactor\":0.01,\"sourceNote\":null}"
         }
       ]
     },
@@ -241,6 +369,7 @@
       "sourceParameterId": "e3bf9ed1-da6d-4708-a541-efab12eda701",
       "sourceUnit": "million/cumm",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228755",
       "name": "Total RBC Count",
       "unit": "million/cumm",
@@ -254,74 +383,44 @@
       "sortOrder": 9,
       "ranges": [
         {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
           "lowerBound": 4.5,
-          "upperBound": 5.5,
+          "upperBound": 5.9,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"4.5 - 5.9\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":4,\"sourceUnit\":\"×10^6/µL\",\"conversionFactor\":1,\"sourceNote\":\"Method/population dependent\"}"
         },
         {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 4.5,
-          "upperBound": 5.5,
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 4.1,
+          "upperBound": 5.1,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"4.1 - 5.1\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":5,\"sourceUnit\":\"×10^6/µL\",\"conversionFactor\":1,\"sourceNote\":\"Method/population dependent\"}"
         },
         {
-          "gender": "Any",
+          "gender": "Male",
           "minAge": 0,
-          "maxAge": 120,
+          "maxAge": 18,
           "lowerBound": 4.5,
           "upperBound": 5.5,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"4.5 - 5.5\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446468/edit_reference_range\",\"sourceField\":\"9446468\",\"sourceUnit\":\"million/cumm\"}"
         },
         {
-          "gender": "Any",
+          "gender": "Female",
           "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 4.5,
-          "upperBound": 5.5,
+          "maxAge": 18,
+          "lowerBound": 3.9,
+          "upperBound": 4.8,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
-        },
-        {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 4.5,
-          "upperBound": 5.5,
-          "panicLower": null,
-          "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
-        },
-        {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 4.5,
-          "upperBound": 5.5,
-          "panicLower": null,
-          "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
-        },
-        {
-          "gender": "Any",
-          "minAge": 0,
-          "maxAge": 120,
-          "lowerBound": 4.5,
-          "upperBound": 5.5,
-          "panicLower": null,
-          "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"4.5 - 5.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"3.9 - 4.8\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446468/edit_reference_range\",\"sourceField\":\"9446468\",\"sourceUnit\":\"million/cumm\"}"
         }
       ]
     },
@@ -330,6 +429,7 @@
       "sourceParameterId": "ee592c2a-6059-42f8-86f2-f8f54009ef44",
       "sourceUnit": "%",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228756",
       "name": "Hematocrit Value, Hct",
       "unit": "%",
@@ -343,14 +443,44 @@
       "sortOrder": 10,
       "ranges": [
         {
-          "gender": "Any",
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 41,
+          "upperBound": 53,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"41 - 53\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":8,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 36,
+          "upperBound": 46,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"36 - 46\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":9,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Male",
           "minAge": 0,
-          "maxAge": 120,
+          "maxAge": 18,
           "lowerBound": 40,
           "upperBound": 50,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"40 - 50\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"40 - 50\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446469/edit_reference_range\",\"sourceField\":\"9446469\",\"sourceUnit\":\"%\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 36,
+          "upperBound": 46,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"36 - 46\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446469/edit_reference_range\",\"sourceField\":\"9446469\",\"sourceUnit\":\"%\"}"
         }
       ]
     },
@@ -359,9 +489,10 @@
       "sourceParameterId": "aead3ad3-b56b-47c2-b40e-40e75cba94c9",
       "sourceUnit": "fL",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228757",
       "name": "Mean Corpuscular Volume, MCV",
-      "unit": "fl",
+      "unit": "fL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -379,7 +510,17 @@
           "upperBound": 100,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"80 - 100\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":10,\"sourceNote\":null}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"80 - 100\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":10,\"sourceUnit\":\"fL\",\"conversionFactor\":1,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 83,
+          "upperBound": 101,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"83 - 101\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446470/edit_reference_range\",\"sourceField\":\"9446470\",\"sourceUnit\":\"fL\"}"
         }
       ]
     },
@@ -388,6 +529,7 @@
       "sourceParameterId": "4d81950d-d050-4305-9dbb-cafa9ea30ce1",
       "sourceUnit": "Pg",
       "unitMatches": true,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228758",
       "name": "Mean Cell Haemoglobin, MCH",
       "unit": "pg",
@@ -402,13 +544,23 @@
       "ranges": [
         {
           "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 27,
+          "upperBound": 33,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"27 - 33\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":11,\"sourceUnit\":\"pg\",\"conversionFactor\":1,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Any",
           "minAge": 0,
-          "maxAge": 120,
+          "maxAge": 18,
           "lowerBound": 20,
           "upperBound": 32,
           "panicLower": null,
           "panicUpper": null,
-          "textualNormal": "{\"displayRange\":\"20 - 32\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\"}"
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"20 - 32\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446471/edit_reference_range\",\"sourceField\":\"9446471\",\"sourceUnit\":\"Pg\"}"
         }
       ]
     },
@@ -417,9 +569,10 @@
       "sourceParameterId": "e2ade7f4-0cae-4a95-a67e-7be7b22de665",
       "sourceUnit": "%",
       "unitMatches": false,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228743",
       "name": "Mean Cell Haemoglobin CON, MCHC",
-      "unit": "g/dl",
+      "unit": "g/dL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -428,13 +581,25 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 13,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 32,
+          "upperBound": 36,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"32 - 36\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":12,\"sourceUnit\":\"g/dL\",\"conversionFactor\":1,\"sourceNote\":null}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6228744",
       "sourceParameterId": "dac5c06f-1d34-4999-8842-08db8a760da2",
       "sourceUnit": "fL",
       "unitMatches": true,
+      "resolution": "existing-compatible-unit",
       "code": "CBC_6228744",
       "name": "Mean Platelet Volume, MPV",
       "unit": "fl",
@@ -464,9 +629,10 @@
       "sourceParameterId": "838cc721-1db0-43f8-9cc0-a7bfde0aea38",
       "sourceUnit": "fL",
       "unitMatches": false,
+      "resolution": "labsmart-fallback",
       "code": "CBC_6228767",
       "name": "R.D.W. - SD",
-      "unit": "g/dL",
+      "unit": "fL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -475,16 +641,28 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 15,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 120,
+          "lowerBound": 35,
+          "upperBound": 56,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"35 - 56\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446484/edit_reference_range\",\"sourceField\":\"9446484\",\"sourceUnit\":\"fL\"}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6228765",
       "sourceParameterId": "7a99e4c3-202f-4de4-8831-94e2c2ea7c1d",
       "sourceUnit": "%",
       "unitMatches": false,
+      "resolution": "workbook-adult-with-compatible-pediatric-fallback",
       "code": "CBC_6228765",
       "name": "R.D.W. - CV",
-      "unit": "g/dL",
+      "unit": "%",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -493,16 +671,38 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 16,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 11.5,
+          "upperBound": 14.5,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"11.5 - 14.5\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":13,\"sourceUnit\":\"%\",\"conversionFactor\":1,\"sourceNote\":\"Analyzer-specific\"}"
+        },
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 18,
+          "lowerBound": 11.6,
+          "upperBound": 14,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"11.6 - 14\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446482/edit_reference_range\",\"sourceField\":\"9446482\",\"sourceUnit\":\"%\"}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6234691",
       "sourceParameterId": "302b674d-466d-4c8e-beb2-748def61830f",
       "sourceUnit": "%",
       "unitMatches": false,
+      "resolution": "labsmart-fallback",
       "code": "CBC_6234691",
       "name": "PCT",
-      "unit": "g/dL",
+      "unit": "%",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -511,16 +711,28 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 17,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 100,
+          "lowerBound": 0.19,
+          "upperBound": 0.36,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"0.19 - 0.36\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9455955/edit_reference_range\",\"sourceField\":\"9455955\",\"sourceUnit\":\"%\"}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6228764",
       "sourceParameterId": "9ea940da-0508-43cb-acce-080fa37762a3",
       "sourceUnit": "%",
       "unitMatches": false,
+      "resolution": "labsmart-fallback",
       "code": "CBC_6228764",
       "name": "P-LCR",
-      "unit": "g/dL",
+      "unit": "%",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -529,16 +741,28 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 18,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 120,
+          "lowerBound": 19.7,
+          "upperBound": 42.4,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"19.7 - 42.4\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446481/edit_reference_range\",\"sourceField\":\"9446481\",\"sourceUnit\":\"%\"}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6234692",
       "sourceParameterId": "227fe19e-8f81-4805-89f6-d560ab24d14d",
       "sourceUnit": "x10^3/μL",
       "unitMatches": false,
+      "resolution": "labsmart-fallback",
       "code": "CBC_6234692",
       "name": "plcc",
-      "unit": "g/dL",
+      "unit": "x10^3/μL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -547,16 +771,28 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 19,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 100,
+          "lowerBound": 30,
+          "upperBound": 90,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"30 - 90\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9455956/edit_reference_range\",\"sourceField\":\"9455956\",\"sourceUnit\":\"x10^3/μL\"}"
+        }
+      ]
     },
     {
       "id": "bbca44a6-0c00-4621-bcc4-fe9610cffb1a_6228766",
       "sourceParameterId": "c67af39e-47cf-4e78-9a2e-782c20e8cb0e",
       "sourceUnit": "fL",
       "unitMatches": false,
+      "resolution": "labsmart-fallback",
       "code": "CBC_6228766",
       "name": "P.D.W.",
-      "unit": "g/dL",
+      "unit": "fL",
       "method": null,
       "formula": null,
       "isCalculated": false,
@@ -565,7 +801,18 @@
       "defaultResult": null,
       "groupBy": null,
       "sortOrder": 20,
-      "ranges": []
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 120,
+          "lowerBound": 9.6,
+          "upperBound": 15.2,
+          "panicLower": null,
+          "panicUpper": null,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"9.6 - 15.2\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446483/edit_reference_range\",\"sourceField\":\"9446483\",\"sourceUnit\":\"fL\"}"
+        }
+      ]
     }
   ]
 }

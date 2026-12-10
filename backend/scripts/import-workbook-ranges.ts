@@ -1,4 +1,7 @@
+import 'dotenv/config';
 import { PrismaClient } from '@prisma/client';
+import { verifyReferenceDeployment } from '../src/shared/clinical/referenceCapabilities.js';
+import { applyBaseWorkbookPlan } from '../src/shared/clinical/baseWorkbookImport.js';
 import { readFileSync } from 'node:fs';
 const prisma = new PrismaClient();
 type Entry = { code:string; parameter:string; unit:string; sheet:string; source:string; factor?:number; gender?:string };
@@ -25,6 +28,7 @@ const input = JSON.parse(readFileSync('../docs/reference-workbook-extract.json',
 const apply=process.argv.includes('--apply');
 try {
  const plan: any[]=[];
+ let appliedResult: { applied: number; skipped: number } | undefined;
  for(const m of entries){
   const rows=input.rows.filter((r:any)=>r.sheet===m.sheet&&r.name===m.source);
   if(rows.length!==1)throw Error(`Source mismatch: ${m.sheet} ${m.source}`);
@@ -39,10 +43,9 @@ try {
   item.intervals.push({gender:m.gender||'Any',minAge:18,maxAge:1000,lowerBound:lower,upperBound:upper,textualNormal:JSON.stringify({displayRange:`${lower} - ${upper}`,minAgeUnit:'Years',maxAgeUnit:'Years',selectType:'numeric_range',sourceWorkbook:'Aastha_Blood_Test_Reference_Ranges.xlsx',sourceSheet:m.sheet,sourceRow:r.row,sourceNote:r.notes||null})});
  }
  if(apply){
-  for(const item of plan){
-   if(item.existing)continue;
-   await prisma.$transaction(async tx=>{const count=await tx.parameterRange.count({where:{parameterId:item.parameterId}});if(count)throw Error(`Already configured: ${item.testCode} ${item.parameter}`);await tx.parameterRange.createMany({data:item.intervals.map((x:any)=>({...x,parameterId:item.parameterId}))})});
-  }
+  const schema = new URL(process.env.DATABASE_URL || '').searchParams.get('schema') || 'public';
+  if (!(process.env.NODE_ENV === 'test' && /^codex_e2e_[a-f0-9]{24}$/.test(schema))) await verifyReferenceDeployment(process.env.DATABASE_URL || '', process.env.RANGE_MIGRATION_CAPABILITY_URL || '', process.env.RANGE_MIGRATION_TOKEN || '');
+  appliedResult = await applyBaseWorkbookPlan(prisma, plan);
  }
- console.log(JSON.stringify({mode:apply?'applied':'preview',parameters:plan.length,eligible:plan.filter(x=>!x.existing).length,skippedExisting:plan.filter(x=>x.existing).length,intervals:plan.filter(x=>!x.existing).reduce((n,x)=>n+x.intervals.length,0),plan},null,2));
+ console.log(JSON.stringify({mode:apply?'applied':'preview',parameters:plan.length,eligibleAtPreview:plan.filter(x=>!x.existing).length,skippedExistingAtPreview:plan.filter(x=>x.existing).length,intervalsAtPreview:plan.filter(x=>!x.existing).reduce((n,x)=>n+x.intervals.length,0),...(appliedResult ? { applied: appliedResult.applied, skipped: appliedResult.skipped } : {}),plan},null,2));
 }finally{await prisma.$disconnect()}

@@ -7,6 +7,7 @@ export const saveResultsSchema = z.object({
     name: z.string().optional(),
     value: z.union([z.number(), z.string()]),
     unit: z.string().optional(),
+    unitConfirmed: z.boolean().optional(),
     method: z.string().optional(),
     referenceInterval: z.string().optional(),
     flag: z.string().optional(),

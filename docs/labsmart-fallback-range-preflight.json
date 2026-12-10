@@ -1,0 +1,117 @@
+{
+  "mode": "preview",
+  "plan": [
+    {
+      "parameterId": "d6c4d7cc-3a8f-4c5b-951a-6bd954150c0a",
+      "code": "LS_6228931",
+      "fieldId": "9446731",
+      "name": "Result",
+      "unit": "U/L",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 0,
+        "upperBound": 40,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"0 - 40\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446731/edit_reference_range\",\"sourceField\":\"9446731\",\"sourceUnit\":\"U/L\"}"
+      }
+    },
+    {
+      "parameterId": "438281f3-6e9d-4f1a-9fac-9457075531e5",
+      "code": "LS_6228981",
+      "fieldId": "9446831",
+      "name": "Result",
+      "unit": "µmol/L",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 0,
+        "upperBound": 10,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"0 - 10\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446831/edit_reference_range\",\"sourceField\":\"9446831\",\"sourceUnit\":\"µmol/L\"}"
+      }
+    },
+    {
+      "parameterId": "cbac2a51-80a6-4083-a2bb-750904fad722",
+      "code": "LS_6228813",
+      "fieldId": "9446542",
+      "name": "Microalbuminuria",
+      "unit": "mg/L",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 0,
+        "upperBound": 25,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"0 - 25\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446542/edit_reference_range\",\"sourceField\":\"9446542\",\"sourceUnit\":\"mg/L\"}"
+      }
+    },
+    {
+      "parameterId": "8efc845d-79c9-4f01-b13a-acd5eb34958e",
+      "code": "LS_6228813",
+      "fieldId": "9446543",
+      "name": "Urinary creatinine",
+      "unit": "mg/dL",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 28,
+        "upperBound": 217,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"28 - 217\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446543/edit_reference_range\",\"sourceField\":\"9446543\",\"sourceUnit\":\"mg/dL\"}"
+      }
+    },
+    {
+      "parameterId": "020eea95-3fee-4462-8b7a-baf432317fef",
+      "code": "LS_6228866",
+      "fieldId": "9446613",
+      "name": "MPV",
+      "unit": "fL",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 6,
+        "upperBound": 9.5,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"6 - 9.5\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446613/edit_reference_range\",\"sourceField\":\"9446613\",\"sourceUnit\":\"fL\"}"
+      }
+    },
+    {
+      "parameterId": "8dece6db-873c-4f99-bc49-8ef7371bef2e",
+      "code": "LS_6228933",
+      "fieldId": "9446741",
+      "name": "Specific Gravity",
+      "unit": "",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 1.005,
+        "upperBound": 1.03,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"1.005 - 1.03\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446741/edit_reference_range\",\"sourceField\":\"9446741\",\"sourceUnit\":\"\"}"
+      }
+    },
+    {
+      "parameterId": "7b85ba21-6f8c-4ccc-83b6-a3e8df350a8a",
+      "code": "LS_6228933",
+      "fieldId": "9446742",
+      "name": "pH",
+      "unit": "",
+      "status": "ready",
+      "range": {
+        "gender": "Any",
+        "minAge": 0,
+        "maxAge": 120,
+        "lowerBound": 5,
+        "upperBound": 7,
+        "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"displayRange\":\"5 - 7\",\"source\":\"Labsmart test account\",\"sourceUrl\":\"https://app.labsmartlis.com/37749971/lab_test_fields/9446742/edit_reference_range\",\"sourceField\":\"9446742\",\"sourceUnit\":\"\"}"
+      }
+    }
+  ]
+}

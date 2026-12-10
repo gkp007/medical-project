@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import DOMPurify from 'dompurify';
 import { MultiSelectCombobox, MultiSelectOption } from '../../components/atoms/MultiSelectCombobox';
 import { PANELS_LIBRARY_DATA, TESTS_LIBRARY_DATA, LibraryItem } from '../lab/InterpretationsLibraryPage';
 import { RichInterpretationEditor } from '../lab/RichInterpretationEditor';
@@ -840,7 +841,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                       overflowX: 'auto',
                     }}
                     dangerouslySetInnerHTML={{
-                      __html: selectedPanel.noteHtml || selectedPanel.interpretation || '',
+                      __html: DOMPurify.sanitize(selectedPanel.noteHtml || selectedPanel.interpretation || ''),
                     }}
                   />
                 </div>

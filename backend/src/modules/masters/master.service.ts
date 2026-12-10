@@ -1,5 +1,6 @@
 import { prisma } from '../../core/database/prisma.client.js';
 import { BadRequestError, NotFoundError } from '../../core/errors/AppError.js';
+import { validateNormalValues } from '../../shared/clinical/validateNormalValues.js';
 
 export class MasterService {
   private static async resolveCategory(department: string) {
@@ -162,20 +163,7 @@ export class MasterService {
 
     const targetParam = data.parameterId ? test.parameters.find(p => p.id === data.parameterId) : test.parameters[0];
     if (!targetParam) throw new NotFoundError('Parameter not found in this test');
-    if (!['text', 'numeric_range'].includes(data.selectType)) throw new BadRequestError('Invalid normal value type');
-    if (data.selectType === 'text' && (typeof data.textualNormal !== 'string' || !data.textualNormal.trim())) throw new BadRequestError('Enter a normal text value');
-    const ranges = data.selectType === 'numeric_range' ? data.ranges : [];
-    if (data.selectType === 'numeric_range' && (!Array.isArray(ranges) || !ranges.length)) throw new BadRequestError('Add at least one range');
-    const days = (v: number, unit: string) => v * (unit === 'Days' ? 1 : unit === 'Months' ? 30.417 : 365);
-    for (const r of ranges) {
-      if (!['none', 'gt', 'gte'].includes(r.lowerOperator || 'gte') || !['none', 'lt', 'lte'].includes(r.upperOperator || 'lte') || (r.lowerOperator === 'none' && r.upperOperator === 'none') || !['any', 'non_pregnant', 'pregnant'].includes(r.clinicalContext || 'any') || !['Any', 'All', 'Male', 'Female', 'Other'].includes(r.gender) || !['Days', 'Months', 'Years'].includes(r.minAgeUnit) || !['Days', 'Months', 'Years'].includes(r.maxAgeUnit) || [r.minAge, r.maxAge, r.lowerBound, r.upperBound].some((v: unknown) => v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) || !Number.isInteger(Number(r.minAge)) || !Number.isInteger(Number(r.maxAge)) || Number(r.minAge) < 0 || days(Number(r.minAge), r.minAgeUnit) >= days(Number(r.maxAge), r.maxAgeUnit) || (r.lowerOperator !== 'none' && r.upperOperator !== 'none' && Number(r.lowerBound) > Number(r.upperBound))) throw new BadRequestError('Invalid age or numeric bounds in normal range');
-    }
-    for (let i = 0; i < ranges.length; i++) for (let j = i + 1; j < ranges.length; j++) {
-      const a = ranges[i], b = ranges[j];
-      const sameSex = a.gender === b.gender || (['Any', 'All'].includes(a.gender) && ['Any', 'All'].includes(b.gender));
-      const sameContext = (a.clinicalContext || 'any') === (b.clinicalContext || 'any');
-      if (sameSex && sameContext && days(Number(a.minAge), a.minAgeUnit) < days(Number(b.maxAge), b.maxAgeUnit) && days(Number(b.minAge), b.minAgeUnit) < days(Number(a.maxAge), a.maxAgeUnit)) throw new BadRequestError('Ranges for the same sex cannot overlap');
-    }
+    const ranges = validateNormalValues(data);
     if (data.selectType === 'numeric_range' && targetParam.ranges.some(existing => { try { const m = JSON.parse(existing.textualNormal || '{}'); return m.lowerOperator || m.upperOperator || m.clinicalContext; } catch { return false; } }) && ranges.every((r: any) => !r.id)) throw new BadRequestError('Open the normal value editor to preserve existing range conditions and provenance');
     await prisma.$transaction(async tx => {
       await tx.parameterRange.deleteMany({ where: { parameterId: targetParam.id } });

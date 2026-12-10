@@ -214,12 +214,14 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     setFirstName(parts[0] || '');
     setLastName(parts.slice(1).join(' '));
     if (p.prefix) setPrefix(p.prefix);
-    if (p.ageYears || p.age) {
-      setAgeYears(Number(p.ageYears || p.age) || '');
-      setAge(Number(p.ageYears || p.age) || 0);
-    }
-    if (p.ageMonths) setAgeMonths(Number(p.ageMonths));
-    if (p.ageDays) setAgeDays(Number(p.ageDays));
+    const unit = String(p.ageUnit || 'Years').toLowerCase();
+    const recordedAge = Number(p.age) || 0;
+    const hasComponents = Number(p.ageYears) > 0 || Number(p.ageMonths) > 0 || Number(p.ageDays) > 0;
+    setAgeYears(hasComponents ? Number(p.ageYears) || 0 : unit.startsWith('year') ? recordedAge : 0);
+    setAgeMonths(hasComponents ? Number(p.ageMonths) || 0 : unit.startsWith('month') ? recordedAge : 0);
+    setAgeDays(hasComponents ? Number(p.ageDays) || 0 : unit.startsWith('day') ? recordedAge : 0);
+    setAge(recordedAge);
+    setAgeUnit(unit.startsWith('month') ? 'Months' : unit.startsWith('day') ? 'Days' : 'Years');
     if (p.gender) {
       const g = String(p.gender).toLowerCase();
       if (g.startsWith('m')) setGender('Male');
@@ -270,11 +272,9 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
             label: `${d.name}${d.degree ? `, ${d.degree}` : ''} (${d.specialty})`,
             value: d.id,
           }));
-          setDoctorsList([
-            ...mappedDocs,
-            { label: 'Self Referral / Walk-in Patient', value: 'doc-self' },
-          ]);
-          setDoctorId(mappedDocs[0].value);
+          const uniqueDocs = [...new Map<string, { label: string; value: string }>(mappedDocs.map((d: { label: string; value: string }) => [d.value, d])).values()];
+          setDoctorsList(uniqueDocs);
+          setDoctorId(current => uniqueDocs.some(d => d.value === current) ? current : '');
         }
 
         if (agentsRes.success && Array.isArray(agentsRes.data)) {
@@ -286,7 +286,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         }
 
         const merged: CatalogEntry[] = [];
-        testsRes.data.forEach((t: any) => {
+        testsRes.data.filter((t: any) => t.isActiveInRatelist !== false).forEach((t: any) => {
           merged.push({
             key: `test:${t.id || t.code}`,
             id: t.id || t.code,
@@ -316,7 +316,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
           });
         });
 
-        pkgsRes.data.forEach((pkg: any) => {
+        pkgsRes.data.filter((pkg: any) => pkg.isActive !== false && pkg.isInRatelist !== false).forEach((pkg: any) => {
           merged.push({
             key: `package:${pkg.id}`,
             id: pkg.id,
@@ -345,11 +345,10 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   }, []);
 
   // Computed Totals
-  const grossAmount = selectedTests.reduce((acc, t) => acc + Math.max(0, t.rate - (t.discount || 0)), 0);
-  const discountAmount =
-    discountType === '₹' ? discountValue : (grossAmount * discountValue) / 100;
-  const netPayable = Math.max(0, grossAmount - discountAmount + (Number(collectionCharge) || 0));
-  const balanceDue = Math.max(0, netPayable - paidAmount);
+  const grossAmount = Math.round(selectedTests.reduce((acc, t) => acc + Math.max(0, t.rate - (t.discount || 0)), 0) * 100) / 100;
+  const discountAmount = discountType === '₹' ? discountValue : Math.round(grossAmount * discountValue) / 100;
+  const netPayable = Math.round(Math.max(0, grossAmount - discountAmount + (Number(collectionCharge) || 0)) * 100) / 100;
+  const balanceDue = Math.round(Math.max(0, netPayable - paidAmount) * 100) / 100;
 
   // Auto-sync paidAmount to netPayable whenever tests/discount/collectionCharge change unless manually edited
   useEffect(() => {
@@ -435,7 +434,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   }, [catalogEntries, modality, investigationSearch]);
 
   const handleAddCatalogEntry = (entry: CatalogEntry) => {
-    if (selectedTests.some((t) => t.testId === entry.id || t.code === entry.code)) {
+    if (selectedTests.some((t) => t.itemType === entry.itemType && t.testId === entry.id)) {
       showToast(`${entry.name} is already added`);
       return;
     }
@@ -476,6 +475,14 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       showToast('Mobile number must be 10 digits (or leave blank)');
       return;
     }
+    if (!doctorId) {
+      showToast('Select the referring doctor.');
+      return;
+    }
+    if (String(ageYears).trim() === '' && Number(ageMonths) === 0 && Number(ageDays) === 0) {
+      showToast('Enter the patient age, including 0 years for a newborn.');
+      return;
+    }
     if (balanceDue > 0 && !allowDue) {
       showToast('Please click "Accept Due" or collect full payment');
       return;
@@ -486,7 +493,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       const parsedYears = Math.max(0, Math.min(130, Math.round(Number(ageYears) || 0)));
       const parsedMonths = Math.max(0, Math.min(11, Math.round(Number(ageMonths) || 0)));
       const parsedDays = Math.max(0, Math.min(31, Math.round(Number(ageDays) || 0)));
-      let effectiveAge = Math.max(0, Math.min(130, Math.round(Number(age) || 30)));
+      let effectiveAge = Math.max(0, Math.min(130, Math.round(Number(age) || 0)));
       let effectiveUnit = ageUnit;
       if (parsedYears > 0) { effectiveAge = parsedYears; effectiveUnit = 'Years'; }
       else if (parsedMonths > 0) { effectiveAge = parsedMonths; effectiveUnit = 'Months'; }
@@ -601,7 +608,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
   const handleConfirmRemoveTest = () => {
     if (!testToDelete) return;
-    setSelectedTests((prev) => prev.filter((t) => t.code !== testToDelete.code));
+    setSelectedTests((prev) => prev.filter((t) => !(t.itemType === testToDelete.itemType && t.testId === testToDelete.testId)));
     showToast(`Removed ${testToDelete.name}`);
     setTestToDelete(null);
   };
@@ -1025,7 +1032,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                     </div>
                   ) : (
                     filteredCatalog.slice(0, 350).map((entry) => {
-                      const alreadyAdded = selectedTests.some((t) => t.testId === entry.id || t.code === entry.code);
+                        const alreadyAdded = selectedTests.some((t) => t.itemType === entry.itemType && t.testId === entry.id);
                       return (
                         <button
                           key={entry.key}
@@ -1075,7 +1082,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: 'var(--space-3)' }}>
                 {selectedTests.map((t) => (
                   <span
-                    key={t.code}
+                    key={`${t.itemType}:${t.testId}`}
                     style={{
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -1116,7 +1123,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 </thead>
                 <tbody>
                   {selectedTests.map((test) => (
-                    <tr key={test.code}>
+                    <tr key={`${test.itemType}:${test.testId}`}>
                       <td>
                         <div className="table-cell-bold">{test.name}</div>
                         <span className="text-caption">{test.department}</span>
@@ -1196,7 +1203,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                           key={`out-${entry.key}`}
                           type="button"
                           onClick={() => {
-                            if (selectedTests.some((t) => t.code === entry.code)) {
+                            if (selectedTests.some((t) => t.itemType === entry.itemType && t.testId === entry.id)) {
                               showToast(`${entry.name} is already added.`);
                               return;
                             }
@@ -1204,6 +1211,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                               ...prev,
                               {
                                 testId: entry.id,
+                                itemType: entry.itemType,
                                 code: entry.code,
                                 name: `${entry.name} (Outsource)`,
                                 department: 'Outsource Lab',
@@ -1495,19 +1503,19 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               variant="primary"
               onClick={async () => {
                 if (!newAgentName.trim()) { showToast('Agent name is required'); return; }
-                let createdId = `agent-${Date.now()}`;
                 try {
                   const res = await mastersApi.createAgent({ name: newAgentName.trim(), mobile: newAgentPhone.trim() });
-                  if (res?.data?.id) createdId = res.data.id;
+                  if (!res.success || !res.data?.id) throw new Error(res.message || 'Unable to save agent');
+                  const createdId = res.data.id;
+                  setAgentsList((prev) => [...prev, { label: newAgentName.trim(), value: createdId }]);
+                  setCollectionAgent(createdId);
+                  setNewAgentName('');
+                  setNewAgentPhone('');
+                  setIsAgentModalOpen(false);
+                  showToast(`Added collection agent: ${newAgentName.trim()}`);
                 } catch {
-                  // keep local option
+                  showToast('Unable to save collection agent. Please try again.');
                 }
-                setAgentsList((prev) => [...prev, { label: newAgentName.trim(), value: createdId }]);
-                setCollectionAgent(createdId);
-                setNewAgentName('');
-                setNewAgentPhone('');
-                setIsAgentModalOpen(false);
-                showToast(`Added collection agent: ${newAgentName.trim()}`);
               }}
             >
               Save Agent

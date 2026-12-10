@@ -154,39 +154,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({
     setIsAcceptDueOpen(true);
   };
 
-  const handlePaymentCollected = async (collectedAmount: number) => {
-    if (!selectedDueCase) return;
-    try {
-      await paymentsApi.collectDue({
-        caseId: selectedDueCase.id,
-        amount: collectedAmount,
-        mode: 'Cash',
-        receivedBy: 'Receptionist'
-      });
-      await loadDashboardData();
-    } catch (err) {
-      console.error('Failed to collect due via backend API', err);
-      // Optimistic fallback
-      if (collectedAmount >= selectedDueCase.dueAmount) {
-        setPaymentsDue((prev) => prev.filter((p) => p.id !== selectedDueCase.id));
-      } else {
-        setPaymentsDue((prev) =>
-          prev.map((p) =>
-            p.id === selectedDueCase.id ? { ...p, dueAmount: p.dueAmount - collectedAmount } : p
-          )
-        );
-      }
-      setRecentTransactions((prev) => [
-        {
-          id: `tx-${Date.now()}`,
-          patientName: selectedDueCase.patientName,
-          regNo: selectedDueCase.regNo,
-          amount: collectedAmount,
-        },
-        ...prev,
-      ]);
-    }
-  };
+  const handlePaymentCollected = () => { void loadDashboardData(); };
 
   return (
     <div style={{ maxWidth: '1440px', margin: '0 auto', fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" }}>

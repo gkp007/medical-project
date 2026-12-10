@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { mastersApi } from '../../services/api';
+import { mastersApi, pathologyApi } from '../../services/api';
 
 type Range = { source?: string; sourceWorkbook?: string; sourceSheet?: string; sourceRow?: number; sourceUrl?: string; sourceNote?: string; lowerOperator?: string; upperOperator?: string; clinicalContext?: string; gender: string; minAge: string | number; minAgeUnit: string; maxAge: string | number; maxAgeUnit: string; lowerBound: string | number; upperBound: string | number; displayRange: string; panicLower?: number | null; panicUpper?: number | null };
 const emptyRange = (): Range => ({ gender: 'Any', minAge: 0, minAgeUnit: 'Years', maxAge: 120, maxAgeUnit: 'Years', lowerBound: '', upperBound: '', displayRange: '' });
 
-export function NormalValuesEditor({ testId, parameterId, name, onClose, onSaved }: { testId: string; parameterId: string; name: string; onClose: () => void; onSaved: () => Promise<void> }) {
+export function NormalValuesEditor({ testId, parameterId, name, caseId, snapshot, onClose, onSaved }: { testId: string; parameterId: string; name: string; caseId?: string; snapshot?: boolean; onClose: () => void; onSaved: () => Promise<void> }) {
   const [ranges, setRanges] = useState<Range[]>([]);
   const [kind, setKind] = useState<'text' | 'numeric_range'>('numeric_range');
   const [normal, setNormal] = useState('');
@@ -13,18 +13,21 @@ export function NormalValuesEditor({ testId, parameterId, name, onClose, onSaved
   const [error, setError] = useState('');
   useEffect(() => {
     let live = true;
-    mastersApi.getTestById(testId).then(res => {
-      const param = res.data?.parameters?.find((p: any) => p.id === parameterId);
+    const source = snapshot && caseId ? pathologyApi.getParams(caseId) : mastersApi.getTestById(testId);
+    source.then(res => {
+      if (!res.success) throw new Error(res.message || 'Could not load this parameter.');
+      const test = snapshot ? res.data?.tests?.find((t: any) => t.testId === testId) : res.data;
+      const param = test?.parameters?.find((p: any) => p.id === parameterId);
       if (!param) throw new Error('This parameter was not found in the test master.');
       if (!live) return;
       const rows = param.ranges || [];
       const text = rows[0]?.selectType === 'text';
       setKind(text ? 'text' : 'numeric_range');
-      setNormal(text ? (rows[0]?.displayRange || '') : '');
+      setNormal(text ? (rows[0]?.textualNormal || rows[0]?.displayRange || '') : '');
       setRanges(rows.length && !text ? rows.map((r: any) => ({ ...r, minAgeUnit: r.minAgeUnit || 'Years', maxAgeUnit: r.maxAgeUnit || 'Years', displayRange: r.displayRange || '' })) : [emptyRange()]);
     }).catch(e => { if (live) setError(e.message || 'Could not load this parameter.'); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [testId, parameterId]);
+  }, [testId, parameterId, caseId, snapshot]);
   const update = (index: number, key: keyof Range, value: string) => setRanges(rows => rows.map((r, i) => {
     if (i !== index) return r;
     const next = { ...r, [key]: value };
@@ -35,7 +38,9 @@ export function NormalValuesEditor({ testId, parameterId, name, onClose, onSaved
   const save = async () => {
     setSaving(true); setError('');
     try {
-      await mastersApi.updateNormalValues(testId, { parameterId, selectType: kind, textualNormal: normal, ranges: ranges.map(r => ({ ...r, lowerBound: r.lowerOperator === 'none' ? 0 : r.lowerBound, upperBound: r.upperOperator === 'none' ? 0 : r.upperBound })) });
+      const data = { parameterId, selectType: kind, textualNormal: normal, ranges: ranges.map(r => ({ ...r, lowerBound: r.lowerOperator === 'none' ? 0 : r.lowerBound, upperBound: r.upperOperator === 'none' ? 0 : r.upperBound })) };
+      const result = snapshot && caseId ? await pathologyApi.updateSnapshotNormalValues(caseId, parameterId, data) : await mastersApi.updateNormalValues(testId, data);
+      if (!result.success) throw new Error(result.message || 'Could not save normal values.');
       await onSaved();
       onClose();
     } catch (e) { setError(e instanceof Error ? e.message : 'Could not save normal values.'); }
@@ -44,7 +49,7 @@ export function NormalValuesEditor({ testId, parameterId, name, onClose, onSaved
   return <div role="presentation" style={{ position: 'fixed', inset: 0, background: 'rgba(15,23,42,.55)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
     <div role="dialog" aria-modal="true" aria-labelledby="normal-title" style={{ background: 'white', borderRadius: 8, width: 'min(1100px, 100%)', maxHeight: '90vh', overflow: 'auto', padding: 24 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}><h2 id="normal-title" style={{ fontSize: 18 }}>Normal value – {name}</h2><button type="button" onClick={onClose} aria-label="Close" disabled={saving}>✕</button></div>
-      <p style={{ color: '#64748b' }}>Changes update the test master and apply to reports using this parameter.</p>
+      <p style={{ color: '#64748b' }}>{snapshot ? 'Changes apply to this bill’s report.' : 'Changes update the test master and apply to reports using this parameter.'}</p>
       {error && <p role="alert" style={{ color: '#b91c1c' }}>{error}</p>}
       {loading ? <p>Loading parameter…</p> : <>
         <label>Type <select className="select-control" value={kind} onChange={e => setKind(e.target.value as typeof kind)}><option value="numeric_range">Numeric range</option><option value="text">Text</option></select></label>

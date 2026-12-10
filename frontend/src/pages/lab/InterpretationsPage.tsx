@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import DOMPurify from 'dompurify';
 import {
   Search,
   Plus,
@@ -1089,7 +1090,7 @@ export const InterpretationsPage: React.FC<InterpretationsPageProps> = ({ onNavi
               {/* Structured Typography View */}
               <div style={{ fontSize: '13px', lineHeight: 1.65, color: '#1e293b' }}>
                 {selectedItem.htmlContent ? (
-                  <div dangerouslySetInnerHTML={{ __html: selectedItem.htmlContent }} />
+                  <div dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(selectedItem.htmlContent) }} />
                 ) : (
                   <>
                     {selectedItem.physiologicalBasis && (

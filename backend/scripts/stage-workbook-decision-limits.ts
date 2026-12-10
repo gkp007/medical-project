@@ -9,6 +9,7 @@ const mappings = [
   {code:'LS_6228857',name:'Non-HDL cholesterol',unit:'mg/dL',sheet:'Lipid Profile',source:'Non-HDL cholesterol'},
   {code:'LS_6228788',name:'HDL Cholesterol',unit:'mg/dl',sheet:'Lipid Profile',source:'HDL cholesterol (male)',gender:'Male'},
   {code:'LS_6228788',name:'HDL Cholesterol',unit:'mg/dl',sheet:'Lipid Profile',source:'HDL cholesterol (female)',gender:'Female'},
+  {code:'LS_6228957',name:'Folic Acid',unit:'ng/mL',sheet:'Iron & Vitamins',source:'Folate'},
 ];
 try {
  const plan:any[]=[];

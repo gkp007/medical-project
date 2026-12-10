@@ -1,9 +1,12 @@
+import { parseClinicalNumber } from '../../utils/parseClinicalNumber';
+
 export interface CalculableParam {
   id: string;
   testId?: string;
   testName?: string;
   name: string;
   value: string;
+  unit?: string;
   lower?: number;
   upper?: number;
   isCalculated?: boolean;
@@ -425,28 +428,22 @@ export const recalculateParams = <T extends CalculableParam>(
 
 export const getDlcSum = (params: CalculableParam[], testId?: string): number | null => {
   const dlcKeys = ['neutrophils', 'lymphocytes', 'eosinophils', 'monocytes', 'basophils'];
-  const scoped = testId ? params.filter((p) => p.testId === testId) : params;
-  const matched = dlcKeys
-    .map((k) => scoped.find((p) => matchesAnyAlias(p.name, [k])))
-    .filter((p): p is CalculableParam => Boolean(p));
-
-  if (matched.length < 3) return null;
+  const scoped = params.filter((p) => (!testId || p.testId === testId) && p.unit?.trim() === '%');
   let sum = 0;
-  let hasAny = false;
-  for (const p of matched) {
-    const num = parseFloat(String(p.value || '').replace(/,/g, ''));
-    if (!isNaN(num)) {
-      sum += num;
-      hasAny = true;
-    }
+  for (const key of dlcKeys) {
+    const matched = scoped.filter((p) => matchesAnyAlias(p.name, [key]));
+    if (matched.length !== 1 || !matched[0].value.trim()) return null;
+    const num = parseClinicalNumber(matched[0].value);
+    if (num === null) return null;
+    sum += num;
   }
-  return hasAny ? Math.round(sum * 100) / 100 : null;
+  return Math.round(sum * 100) / 100;
 };
 
 export const getMagnitudeWarning = (param: CalculableParam): string | null => {
   if (!param.value || !param.lower || param.lower <= 0) return null;
-  const num = parseFloat(String(param.value).replace(/,/g, ''));
-  if (isNaN(num) || num <= 0) return null;
+  const num = parseClinicalNumber(String(param.value));
+  if (num === null || num <= 0) return null;
   if (param.lower >= 1000 && num < param.lower / 100) {
     const ratio = Math.round(param.lower / num);
     return `${num} is ${ratio} times lesser than ${param.lower}. Kindly double check the result before reporting.`;

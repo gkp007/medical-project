@@ -61,8 +61,8 @@ export class CaseController {
   static async collectDue(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const receivedBy = req.user?.username || 'Billing Desk';
-      const { amount, paymentMode, note } = req.body;
-      const updated = await CaseService.collectDue(req.params.id as string, amount, paymentMode, receivedBy, note);
+      const { amount, paymentMode, note, referenceNo } = req.body;
+      const updated = await CaseService.collectDue(req.params.id as string, amount, paymentMode, receivedBy, note, referenceNo);
       res.status(200).json({ success: true, data: updated });
     } catch (err) {
       next(err);
@@ -72,12 +72,20 @@ export class CaseController {
   static async cancelCase(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const cancelledBy = req.user?.username || 'Admin';
-      const { reason } = req.body;
-      const updated = await CaseService.cancelCase(req.params.id as string, reason, cancelledBy);
+      const { reason, refundConfirmed, expectedRefundAmount } = req.body;
+      const updated = await CaseService.cancelCase(req.params.id as string, reason, cancelledBy, refundConfirmed, expectedRefundAmount);
       res.status(200).json({ success: true, data: updated });
     } catch (err) {
       next(err);
     }
+  }
+
+  static async recordRefund(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const { amount, mode, referenceNo } = req.body;
+      const result = await CaseService.recordRefund(req.params.id as string, amount, mode, req.user!.username, referenceNo);
+      res.status(200).json({ success: true, data: result });
+    } catch (err) { next(err); }
   }
 
   static async getPrintableBill(req: AuthenticatedRequest, res: Response, next: NextFunction) {

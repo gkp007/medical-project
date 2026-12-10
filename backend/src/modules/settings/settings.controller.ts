@@ -11,7 +11,8 @@ export class SettingsController {
         update: {},
         create: { id: 'clinic_default' }
       });
-      res.status(200).json({ success: true, data: settings });
+      const { smtpPassword: _smtpPassword, ...safeSettings } = settings;
+      res.status(200).json({ success: true, data: safeSettings });
     } catch (err) {
       next(err);
     }
@@ -42,7 +43,8 @@ export class SettingsController {
         update: data,
         create: { id: 'clinic_default', ...data }
       });
-      res.status(200).json({ success: true, data: updated });
+      const { smtpPassword: _smtpPassword, ...safeSettings } = updated;
+      res.status(200).json({ success: true, data: safeSettings });
     } catch (err) {
       next(err);
     }
@@ -90,7 +92,7 @@ export class SettingsController {
     try {
       const email = req.body.email || 'doctor@apexdiagnostics.com';
       const result = await EmailService.sendTestEmail(email);
-      res.status(200).json({ success: true, data: result });
+      res.status(result.success ? 200 : 503).json({ success: result.success, data: result });
     } catch (err) {
       next(err);
     }

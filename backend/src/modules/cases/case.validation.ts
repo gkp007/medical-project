@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+const money = z.number().finite().min(0).refine(value => Math.abs(value * 100 - Math.round(value * 100)) < 1e-7, 'Use at most two decimal places');
+
 export const createCaseSchema = z.object({
   patient: z.object({
     id: z.string().optional().nullable(),
@@ -30,15 +32,15 @@ export const createCaseSchema = z.object({
     testId: z.string(),
     itemType: z.enum(['test', 'panel', 'package']).optional().default('test'),
     name: z.string().optional(),
-    rate: z.number().min(0).optional(),
+    rate: money.optional(),
     department: z.string().optional(),
-    discount: z.number().min(0).default(0)
+    discount: money.default(0)
   })).min(1, 'At least one investigation must be selected'),
   discountType: z.enum(['percentage', 'fixed']).default('fixed'),
-  discountValue: z.number().min(0).default(0),
+  discountValue: money.default(0),
   discountReason: z.string().optional().nullable(),
-  collectionCharge: z.number().min(0).optional().default(0),
-  paidAmount: z.number().min(0).default(0),
+  collectionCharge: money.optional().default(0),
+  paidAmount: money.default(0),
   paymentMode: z.string().default('Cash'),
   allowDue: z.boolean().optional().default(false),
   sendSms: z.boolean().optional().default(false),
@@ -47,11 +49,18 @@ export const createCaseSchema = z.object({
 });
 
 export const collectDueSchema = z.object({
-  amount: z.number().positive('Payment amount must be greater than zero'),
+  amount: money.refine(value => value > 0, 'Payment amount must be greater than zero'),
   paymentMode: z.enum(['Cash', 'UPI', 'Card', 'Cheque']),
-  note: z.string().optional()
+  note: z.string().optional(),
+  referenceNo: z.string().max(120).optional()
 });
 
+export const paymentCollectSchema = z.object({ caseId: z.string().min(1), amount: money.refine(value => value > 0, 'Payment amount must be greater than zero'), mode: z.enum(['Cash', 'UPI', 'Card', 'Cheque']).default('Cash'), note: z.string().optional(), referenceNo: z.string().max(120).optional() });
+
 export const cancelCaseSchema = z.object({
-  reason: z.string().min(3, 'Cancellation reason is mandatory')
+  reason: z.string().min(3, 'Cancellation reason is mandatory'),
+  refundConfirmed: z.boolean().optional().default(false),
+  expectedRefundAmount: money.optional()
 });
+
+export const recordRefundSchema = z.object({ amount: money.refine(value => value > 0, 'Refund amount must be greater than zero'), mode: z.enum(['Cash', 'UPI', 'Card', 'Cheque']), referenceNo: z.string().max(120).optional() }).refine(value => value.mode === 'Cash' || Boolean(value.referenceNo?.trim()), { path: ['referenceNo'], message: 'A transaction reference is required for non-cash refunds' });

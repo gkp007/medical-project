@@ -1,0 +1,68 @@
+import { chromium } from 'playwright';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const fixture = JSON.parse(readFileSync(join(tmpdir(), 'medicalproject-reorder-ui.json'), 'utf8'));
+if (!/^codex_e2e_[a-f0-9]{24}$/.test(fixture.schema)) throw new Error('Expected isolated synthetic fixture');
+const testName = process.env.UI_TEST_NAME || 'Reorder synthetic';
+const parameterName = process.env.UI_PARAMETER_NAME || 'Alpha';
+const base = 'http://127.0.0.1:51550/api/v1';
+const login = await fetch(`${base}/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username: 'isolated-admin', password: 'Only-for-isolated-test-312!' }) });
+const auth = await login.json(); assert.ok(auth.success && auth.data.token);
+const browser = await chromium.launch({ headless: true, executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe' });
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
+  await page.addInitScript(token => localStorage.setItem('labsmart_auth_token', token), auth.data.token);
+  await page.goto('http://127.0.0.1:5178/cases/new');
+  await page.getByPlaceholder('First name', { exact: true }).fill('SyntheticBrowser');
+  await page.getByPlaceholder('Years', { exact: true }).fill('30');
+  const search = page.getByPlaceholder('Type to search tests, panels, or packages (e.g. CBC, Lipid, Full Body)...');
+  await search.fill(testName, { timeout: 30000 });
+  await page.getByRole('button', { name: new RegExp(testName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }).first().click();
+  const createdResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/cases') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: /Save & Enter Results/ }).click();
+  const created = await createdResponse; const data = await created.json();
+  assert.equal(created.status(), 201, JSON.stringify(data));
+  const caseId = data.data.id;
+  if (process.env.UI_EXPECT_CODE) assert.ok(data.data.items?.some(item => item.testCode === process.env.UI_EXPECT_CODE), 'The requested investigation must be billed');
+  await page.getByRole('button', { name: 'Reorder', exact: true }).waitFor({ timeout: 30000 });
+  await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').fill('12');
+  assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12');
+  if (process.env.UI_EDIT_REFERENCE === '1') {
+    await page.getByRole('row').filter({ hasText: parameterName }).getByTitle('Edit reference range').click();
+    const editor = page.getByRole('dialog', { name: `Normal value – ${parameterName}` });
+    await editor.getByLabel('lowerBound 1', { exact: true }).waitFor();
+    assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'Opening the editor must preserve the unsaved result');
+    const route = '**/api/v1/masters/tests/*/normal-values';
+    await page.route(route, handler => handler.fulfill({ status: 403, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Synthetic permission failure' }) }));
+    await editor.getByRole('button', { name: 'Update', exact: true }).click();
+    await editor.getByRole('alert').getByText('Synthetic permission failure').waitFor();
+    assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'A rejected reference edit must preserve the unsaved result');
+    await page.unroute(route);
+    const updated = page.waitForResponse(response => response.url().includes('/normal-values') && response.request().method() === 'PUT');
+    await editor.getByRole('button', { name: 'Update', exact: true }).click();
+    const referenceResponse = await updated; assert.equal(referenceResponse.status(), 200, JSON.stringify(await referenceResponse.json()));
+    await editor.waitFor({ state: 'hidden' });
+  }
+  assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'Editing reference must preserve the unsaved result');
+  const saved = page.waitForResponse(response => response.url().includes(`/pathology/cases/${caseId}/draft`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Save only' }).click();
+  const saveResponse = await saved;
+  assert.equal(saveResponse.request().postDataJSON().parameters.find(parameter => parameter.name === parameterName)?.value, '12', 'The save request must contain the entered result');
+  assert.equal(saveResponse.status(), 200);
+  await page.reload();
+  await page.getByRole('button', { name: 'Reorder', exact: true }).waitFor({ timeout: 30000 });
+  assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12');
+  const finalResponse = page.waitForResponse(response => response.url().endsWith(`/pathology/cases/${caseId}/final`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Mark Final' }).click();
+  assert.equal((await finalResponse).status(), 200);
+  await page.getByRole('button', { name: /Sign off & Authorize/ }).click();
+  const signed = page.waitForResponse(response => response.url().endsWith(`/pathology/cases/${caseId}/signoff`) && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Sign Off', exact: true }).click();
+  assert.equal((await signed).status(), 200);
+  const pdf = await fetch(`${base}/pathology/cases/${caseId}/report-pdf`, { headers: { authorization: `Bearer ${auth.data.token}` } });
+  assert.equal(pdf.status, 200); assert.ok((pdf.headers.get('content-type') || '').includes('application/pdf'));
+  console.log('Headless browser: new bill, results, draft reload, final, sign-off and PDF passed');
+} finally { await browser.close(); }

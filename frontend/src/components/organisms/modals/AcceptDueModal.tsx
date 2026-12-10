@@ -3,6 +3,7 @@ import { Modal } from '../../atoms/Modal';
 import { Button } from '../../atoms/Button';
 import { Input } from '../../atoms/Input';
 import { Banknote, CreditCard, Smartphone, CheckCircle2, Printer, AlertCircle } from 'lucide-react';
+import { casesApi } from '../../../services/api';
 
 export interface AcceptDueModalProps {
   isOpen: boolean;
@@ -27,29 +28,34 @@ export const AcceptDueModal: React.FC<AcceptDueModalProps> = ({
   const [amount, setAmount] = useState<number>(caseData?.dueAmount || 0);
   const [paymentMode, setPaymentMode] = useState<'Cash' | 'UPI' | 'Card' | 'Cheque'>('Cash');
   const [referenceNo, setReferenceNo] = useState('');
-  const [printReceipt, setPrintReceipt] = useState(true);
-  const [sendSms, setSendSms] = useState(true);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
   useEffect(() => {
-    if (caseData) {
+    if (isOpen && caseData) {
       setAmount(caseData.dueAmount);
+      setPaymentMode('Cash');
       setIsSuccess(false);
       setReferenceNo('');
+      setError('');
     }
-  }, [caseData]);
+  }, [isOpen, caseData?.id]);
 
   if (!isOpen || !caseData) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSuccess(true);
-    setTimeout(() => {
-      if (onCollectSuccess) {
-        onCollectSuccess(amount, paymentMode);
-      }
-      onClose();
-    }, 1200);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    setError('');
+    try {
+      const response = await casesApi.collectDue(caseData.id, amount, paymentMode, undefined, referenceNo.trim() || undefined);
+      if (!response.success) throw new Error(response.message || 'Could not record payment');
+      setIsSuccess(true);
+      onCollectSuccess?.(amount, paymentMode);
+    } catch (err: any) { setError(err?.message || 'Could not record payment'); }
+    finally { setIsSubmitting(false); }
   };
 
   const remainingAfterPayment = Math.max(0, caseData.dueAmount - amount);
@@ -70,6 +76,7 @@ export const AcceptDueModal: React.FC<AcceptDueModalProps> = ({
           <p style={{ fontSize: '14px', color: '#64748b', margin: 0 }}>
             Receipt of <strong>Rs. {amount}</strong> recorded for <strong>{caseData.patientName}</strong> (Reg. {caseData.regNo}).
           </p>
+          <Button variant="secondary" type="button" onClick={onClose}>Close</Button>
         </div>
       ) : (
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -108,7 +115,8 @@ export const AcceptDueModal: React.FC<AcceptDueModalProps> = ({
             </label>
             <Input
               type="number"
-              min={1}
+              min={0.01}
+              step={0.01}
               max={caseData.dueAmount}
               value={amount}
               onChange={(e) => setAmount(Number(e.target.value))}
@@ -175,32 +183,14 @@ export const AcceptDueModal: React.FC<AcceptDueModalProps> = ({
             </div>
           )}
 
-          {/* Options */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '4px' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={printReceipt}
-                onChange={(e) => setPrintReceipt(e.target.checked)}
-              />
-              <span>Print thermal payment receipt immediately</span>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={sendSms}
-                onChange={(e) => setSendSms(e.target.checked)}
-              />
-              <span>Send SMS payment receipt to patient mobile</span>
-            </label>
-          </div>
+          {error && <p role="alert" style={{ color: '#b91c1c', fontSize: '13px' }}>{error}</p>}
 
           {/* Footer Action Buttons */}
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '12px' }}>
             <Button variant="secondary" type="button" onClick={onClose}>
               Cancel
             </Button>
-            <Button variant="primary" type="submit" disabled={amount <= 0}>
+            <Button variant="primary" type="submit" disabled={isSubmitting || amount <= 0 || amount > caseData.dueAmount}>
               Accept Rs. {amount} &amp; Update
             </Button>
           </div>

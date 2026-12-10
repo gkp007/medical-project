@@ -69,6 +69,7 @@ import { Button } from './components/atoms/Button';
 import { CheckCircle2 } from 'lucide-react';
 import { LoginPage } from './pages/auth/LoginPage';
 import { LandingPage } from './pages/public/LandingPage';
+import { SharedReportPage } from './pages/public/SharedReportPage';
 import { TerminalLockModal } from './components/organisms/modals/TerminalLockModal';
 import { authApi, getAuthToken, clearAuthToken } from './services/api';
 
@@ -77,6 +78,7 @@ const pathToScreen: Record<string, string> = {
   '/home': 'landing',
   '/landing': 'landing',
   '/login': 'login',
+  '/shared-report': 'shared_report',
   '/dashboard': 'dashboard',
   '/business/daily': 'daily_business',
   '/business/expenses': 'expenses',
@@ -774,6 +776,8 @@ export function App() {
       />
     );
   }
+
+  if (activeScreen === 'shared_report') return <SharedReportPage />;
 
   // 2. Login Page
   if (activeScreen === 'login') {

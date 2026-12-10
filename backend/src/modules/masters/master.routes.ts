@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { MasterController } from './master.controller.js';
-import { authenticate } from '../../core/middleware/authenticate.js';
+import { authenticate, requirePermission } from '../../core/middleware/authenticate.js';
 
 const router = Router();
 
@@ -16,7 +16,7 @@ router.post('/units', MasterController.createUnit);
 router.get('/tests', MasterController.listTests);
 router.get('/library-tests', MasterController.listLibraryTests);
 router.get('/tests/:id', MasterController.getTestById);
-router.put('/tests/:id/normal-values', MasterController.updateNormalValues);
+router.put('/tests/:id/normal-values', requirePermission('canAuditMaster'), MasterController.updateNormalValues);
 router.post('/tests/:id/link-ratelist', MasterController.linkRatelist);
 router.post('/tests/import-library', MasterController.importLibraryTest);
 router.post('/tests', MasterController.createTest);

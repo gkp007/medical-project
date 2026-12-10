@@ -12,23 +12,25 @@ export const requestLogger = (req: RequestWithTrace, res: Response, next: NextFu
   req.traceId = traceId;
   req.startTime = Date.now();
   res.setHeader('X-Trace-Id', traceId);
+  // Query strings may contain patient identifiers or access tokens.
+  const loggedPath = req.originalUrl.split('?', 1)[0];
 
   logger.info({
     traceId,
     method: req.method,
-    url: req.originalUrl,
+    url: loggedPath,
     ip: req.ip
-  }, `Incoming ${req.method} ${req.originalUrl}`);
+  }, `Incoming ${req.method} ${loggedPath}`);
 
   res.on('finish', () => {
     const duration = Date.now() - (req.startTime || 0);
     logger.info({
       traceId,
       method: req.method,
-      url: req.originalUrl,
+      url: loggedPath,
       statusCode: res.statusCode,
       duration: `${duration}ms`
-    }, `Completed ${req.method} ${req.originalUrl} with status ${res.statusCode} (${duration}ms)`);
+    }, `Completed ${req.method} ${loggedPath} with status ${res.statusCode} (${duration}ms)`);
   });
 
   next();

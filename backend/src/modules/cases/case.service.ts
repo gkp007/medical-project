@@ -3,6 +3,8 @@ import { NotFoundError, BadRequestError } from '../../core/errors/AppError.js';
 import { PatientService } from '../patients/patient.service.js';
 import { amountInWords } from '../../shared/financial/currencyInWords.js';
 import { AuthUserPayload } from '../../core/middleware/authenticate.js';
+import { parsePanelMemberReferences, resolvePanelMembers } from './panelMembership.js';
+import { randomUUID } from 'node:crypto';
 
 export class CaseService {
   static async updatePrintedStatus(caseId: string, isPrinted: boolean) {
@@ -65,34 +67,17 @@ export class CaseService {
   }
 
   static async createCase(data: any, receivedBy: string = 'Front Desk', currentUser?: AuthUserPayload) {
-    // 1. Resolve or create Patient
-    let patient;
-    if (data.patient.id) {
-      patient = await prisma.patient.findUnique({ where: { id: data.patient.id } });
-      if (!patient) throw new NotFoundError('Selected patient ID not found');
-      // Increment patient total visits
-      await prisma.patient.update({
-        where: { id: patient.id },
-        data: {
-          totalVisits: { increment: 1 },
-          lastVisitDate: new Date()
-        }
-      });
-    } else {
-      patient = await PatientService.createPatient(data.patient);
-    }
-
     // 2. Fetch Investigations, Panels, and Packages to calculate gross and line items
     const testIds = data.investigations.map((i: any) => i.testId).filter(Boolean);
-    const testNames = data.investigations.map((i: any) => i.name).filter(Boolean);
     const [tests, panels, packages] = await Promise.all([
       prisma.investigation.findMany({
         where: {
           isDeleted: false,
+          isActiveInRatelist: true,
           OR: [
             { id: { in: testIds } },
             { code: { in: testIds } },
-            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
+            { name: { in: testIds } }
           ]
         },
         include: { parameters: { include: { ranges: true } } }
@@ -101,17 +86,19 @@ export class CaseService {
         where: {
           OR: [
             { id: { in: testIds } },
+            { code: { in: testIds } },
             { name: { in: testIds } },
-            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
           ]
         }
       }),
       prisma.healthPackage.findMany({
         where: {
+          isActive: true,
+          isInRatelist: true,
           OR: [
             { id: { in: testIds } },
             { code: { in: testIds } },
-            ...(testNames.length > 0 ? [{ name: { in: testNames } }] : [])
+            { name: { in: testIds } }
           ]
         }
       })
@@ -119,19 +106,22 @@ export class CaseService {
 
     let grossAmount = 0;
     const caseItemsData: any[] = [];
+    const orderedPanels: Record<string, { panelId?: string; packageId?: string; members: any[] }> = {};
+    const selectedIdentities = new Set<string>();
 
     for (const selectedInfo of data.investigations) {
-      const matchedTest = tests.find(
-        (t) =>
-          t.id === selectedInfo.testId ||
-          t.code === selectedInfo.testId ||
-          (selectedInfo.name && t.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
-      );
+      const itemType = selectedInfo.itemType || 'test';
+      const identifier = selectedInfo.testId;
+      const matchedTest = itemType === 'test' ? (tests.find(t => t.id === identifier) || tests.find(t => t.code === identifier) || tests.find(t => t.name === identifier)) : undefined;
       if (matchedTest) {
+        const key = `test:${matchedTest.id}`;
+        if (selectedIdentities.has(key)) throw new BadRequestError(`${matchedTest.name} is already selected.`);
+        selectedIdentities.add(key);
         const rate = data.modality === 'OUTSOURCE LAB' && matchedTest.b2bRate !== null
           ? matchedTest.b2bRate
           : matchedTest.rate;
         const discount = selectedInfo.discount || 0;
+        if (discount > rate) throw new BadRequestError(`Item discount exceeds the price for ${matchedTest.name}.`);
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
         caseItemsData.push({
@@ -148,18 +138,30 @@ export class CaseService {
         continue;
       }
 
-      const matchedPanel = panels.find(
-        (p) =>
-          p.id === selectedInfo.testId ||
-          p.name === selectedInfo.testId ||
-          (selectedInfo.name && p.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
-      );
+      const matchedPanel = itemType === 'panel' ? (panels.find(p => p.id === identifier) || panels.find(p => p.code === identifier) || panels.find(p => p.name === identifier)) : undefined;
       if (matchedPanel) {
+        let members: any[] = [];
+        try {
+          const references = parsePanelMemberReferences(matchedPanel.testIds);
+          if (references.length) {
+            const candidates = await prisma.investigation.findMany({ where: { OR: [{ id: { in: references } }, { code: { in: references } }] }, include: { parameters: { include: { ranges: true }, orderBy: { sortOrder: 'asc' } } } });
+            members = resolvePanelMembers(references, candidates).map(({ id, code, name, parameters }) => ({ id, code, name, parameters }));
+          }
+        } catch (error) {
+          throw new BadRequestError(`Cannot bill panel ${matchedPanel.name}: ${error instanceof Error ? error.message : 'invalid membership'}`);
+        }
+        const key = `panel:${matchedPanel.id}`;
+        if (selectedIdentities.has(key)) throw new BadRequestError(`${matchedPanel.name} is already selected.`);
+        selectedIdentities.add(key);
         const rate = Number(matchedPanel.panelPrice);
         const discount = selectedInfo.discount || 0;
+        if (discount > rate) throw new BadRequestError(`Item discount exceeds the price for ${matchedPanel.name}.`);
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
+        const caseItemId = randomUUID();
+        orderedPanels[caseItemId] = { panelId: matchedPanel.id, members };
         caseItemsData.push({
+          id: caseItemId,
           testId: null,
           testCode: matchedPanel.name.toUpperCase().replace(/[^A-Z0-9]+/g, '_').slice(0, 24),
           testName: matchedPanel.name,
@@ -173,18 +175,45 @@ export class CaseService {
         continue;
       }
 
-      const matchedPkg = packages.find(
-        (pkg) =>
-          pkg.id === selectedInfo.testId ||
-          pkg.code === selectedInfo.testId ||
-          (selectedInfo.name && pkg.name.toLowerCase() === String(selectedInfo.name).toLowerCase())
-      );
+      const matchedPkg = itemType === 'package' ? (packages.find(pkg => pkg.id === identifier) || packages.find(pkg => pkg.code === identifier) || packages.find(pkg => pkg.name === identifier)) : undefined;
       if (matchedPkg) {
+        let members: any[] = [];
+        try {
+          const refs = parsePanelMemberReferences(matchedPkg.testsIncluded);
+          const panelRefs = parsePanelMemberReferences(matchedPkg.panelsIncluded || '[]');
+          if (panelRefs.length) {
+            const packagePanels = await prisma.testPanel.findMany({ where: { OR: [{ id: { in: panelRefs } }, { code: { in: panelRefs } }, { name: { in: panelRefs } }] } });
+            const usedPanels = new Set<string>();
+            for (const ref of panelRefs) {
+              const matches = packagePanels.filter(panel => panel.id === ref || panel.code === ref || panel.name === ref);
+              if (matches.length !== 1 || usedPanels.has(matches[0].id)) throw new Error(`Package panel identifier is missing, ambiguous or duplicated: ${ref}`);
+              usedPanels.add(matches[0].id);
+              refs.push(...parsePanelMemberReferences(matches[0].testIds));
+            }
+          }
+          if (refs.length) {
+            const candidates = await prisma.investigation.findMany({ where: { OR: [{ id: { in: refs } }, { code: { in: refs } }] }, include: { parameters: { include: { ranges: true }, orderBy: { sortOrder: 'asc' } } } });
+            const seen = new Set<string>();
+            for (const ref of refs) {
+              const member = resolvePanelMembers([ref], candidates)[0];
+              if (!seen.has(member.id)) { seen.add(member.id); members.push({ id: member.id, code: member.code, name: member.name, parameters: member.parameters }); }
+            }
+          }
+        } catch (error) {
+          throw new BadRequestError(`Cannot bill package ${matchedPkg.name}: ${error instanceof Error ? error.message : 'invalid membership'}`);
+        }
+        const key = `package:${matchedPkg.id}`;
+        if (selectedIdentities.has(key)) throw new BadRequestError(`${matchedPkg.name} is already selected.`);
+        selectedIdentities.add(key);
         const rate = Number(matchedPkg.packagePrice);
         const discount = selectedInfo.discount || 0;
+        if (discount > rate) throw new BadRequestError(`Item discount exceeds the price for ${matchedPkg.name}.`);
         const netAmount = Math.max(0, rate - discount);
         grossAmount += rate;
+        const caseItemId = randomUUID();
+        orderedPanels[caseItemId] = { packageId: matchedPkg.id, members };
         caseItemsData.push({
+          id: caseItemId,
           testId: null,
           testCode: matchedPkg.code,
           testName: matchedPkg.name,
@@ -212,18 +241,22 @@ export class CaseService {
     }
     const docExists = await prisma.doctor.findUnique({ where: { id: doctorId } });
     if (!docExists) {
-      const defaultDoc = await prisma.doctor.findFirst({ where: { isActive: true } });
-      doctorId = defaultDoc?.id || 'doc-sharma';
+      throw new BadRequestError('Selected referring doctor was not found.');
     }
 
     // 4. Calculate Overall Discounts
-    let discountAmount = 0;
+    grossAmount = Math.round(grossAmount * 100) / 100;
+    const itemDiscount = Math.round(caseItemsData.reduce((sum, item) => sum + item.discount, 0) * 100) / 100;
+    const afterItemDiscount = Math.round((grossAmount - itemDiscount) * 100) / 100;
+    let overallDiscount = 0;
     if (data.discountType === 'percentage') {
-      discountAmount = (grossAmount * (data.discountValue || 0)) / 100;
+      if (data.discountValue > 100) throw new BadRequestError('Percentage discount cannot exceed 100%.');
+      overallDiscount = Math.round(afterItemDiscount * (data.discountValue || 0)) / 100;
     } else {
-      discountAmount = data.discountValue || 0;
+      overallDiscount = data.discountValue || 0;
     }
-    discountAmount = Math.min(grossAmount, Math.max(0, discountAmount));
+    if (overallDiscount > afterItemDiscount) throw new BadRequestError('Overall discount exceeds the remaining investigation amount.');
+    const discountAmount = Math.round((itemDiscount + overallDiscount) * 100) / 100;
 
     // Role-based discount cap validation: Receptionist discount capped at 15%
     if (discountAmount > 0 && currentUser) {
@@ -238,9 +271,10 @@ export class CaseService {
     const resolvedDiscountReason = discountAmount > 0 ? (data.discountReason?.trim() || 'Centre Discount') : null;
 
     const collectionCharge = Math.max(0, Number(data.collectionCharge) || 0);
-    const netPayable = Math.max(0, grossAmount - discountAmount + collectionCharge);
-    const paidAmount = Math.min(netPayable, Math.max(0, data.paidAmount || 0));
-    const balanceDue = Math.max(0, netPayable - paidAmount);
+    const netPayable = Math.round(Math.max(0, grossAmount - discountAmount + collectionCharge) * 100) / 100;
+    if ((data.paidAmount || 0) > netPayable) throw new BadRequestError('Amount received cannot exceed the amount payable.');
+    const paidAmount = Math.max(0, data.paidAmount || 0);
+    const balanceDue = Math.round(Math.max(0, netPayable - paidAmount) * 100) / 100;
 
     const noteParts: string[] = [];
     if (data.notes && String(data.notes).trim()) noteParts.push(String(data.notes).trim());
@@ -273,6 +307,14 @@ export class CaseService {
 
     // 5. Create Case, Items, and initial payment in transaction
     const newCase = await prisma.$transaction(async (tx) => {
+      let patient;
+      if (data.patient.id) {
+        const existing = await tx.patient.findUnique({ where: { id: data.patient.id } });
+        if (!existing) throw new NotFoundError('Selected patient ID not found');
+        patient = await tx.patient.update({ where: { id: existing.id }, data: { totalVisits: { increment: 1 }, lastVisitDate: new Date() } });
+      } else {
+        patient = await PatientService.createPatient(data.patient, tx);
+      }
       const createdCase = await tx.case.create({
         data: {
           billNumber,
@@ -328,7 +370,8 @@ export class CaseService {
       // Initialize empty ClinicalResult for Pathology
       if (data.modality === 'LAB') {
         const initialParameters: any[] = [];
-        tests.forEach(test => {
+        const billedTestIds = new Set(caseItemsData.map(item => item.testId).filter(Boolean));
+        tests.filter(test => billedTestIds.has(test.id)).forEach(test => {
           test.parameters.forEach(param => {
             initialParameters.push({
               testId: test.id,
@@ -342,7 +385,7 @@ export class CaseService {
               groupBy: param.groupBy || '',
               isSubtest: Boolean(param.groupBy),
               value: '',
-              flag: 'NORMAL',
+              flag: 'UNSPECIFIED',
               referenceInterval: '' // Selected from the patient's demographics when the worksheet is loaded.
             });
           });
@@ -351,7 +394,8 @@ export class CaseService {
         await tx.clinicalResult.create({
           data: {
             caseId: createdCase.id,
-            parameterValues: JSON.stringify(initialParameters)
+            parameterValues: JSON.stringify(initialParameters),
+            ...(Object.keys(orderedPanels).length ? { printSettings: JSON.stringify({ orderedPanels }) } : {})
           }
         });
       } else {
@@ -367,6 +411,9 @@ export class CaseService {
       }
 
       return createdCase;
+    }).catch((error: any) => {
+      if (error?.code === 'P2003') throw new BadRequestError('The selected doctor or collection agent no longer exists. Reload and try again.');
+      throw error;
     });
 
     return newCase;
@@ -392,7 +439,8 @@ export class CaseService {
       where.modality = query.modality;
     }
     if (query.paymentStatus && query.paymentStatus !== 'ALL' && query.paymentStatus !== 'undefined') {
-      where.paymentStatus = query.paymentStatus;
+      if (query.paymentStatus === 'OUTSTANDING') { where.balanceDue = { gt: 0 }; where.reportStatus = { not: 'Cancelled' }; }
+      else where.paymentStatus = query.paymentStatus;
     }
     if (query.reportStatus && query.reportStatus !== 'ALL' && query.reportStatus !== 'undefined') {
       where.reportStatus = query.reportStatus;
@@ -462,44 +510,44 @@ export class CaseService {
     return caseRecord;
   }
 
-  static async collectDue(caseId: string, amount: number, mode: string, receivedBy: string, note?: string) {
+  static async collectDue(caseId: string, amount: number, mode: string, receivedBy: string, note?: string, referenceNo?: string) {
     if (!amount || amount <= 0 || isNaN(amount)) {
       throw new BadRequestError('Payment amount must be greater than zero.');
     }
 
     const caseRecord = await prisma.case.findUnique({ where: { id: caseId } });
     if (!caseRecord) throw new NotFoundError('Case record not found');
+    if (caseRecord.reportStatus === 'Cancelled') throw new BadRequestError('Cannot collect payment for a cancelled case.');
 
     if (caseRecord.balanceDue <= 0) {
       throw new BadRequestError('Case is already fully settled. No due balance remaining.');
     }
 
-    const payAmount = Math.min(amount, caseRecord.balanceDue);
-    const newPaidAmount = caseRecord.paidAmount + payAmount;
-    const newBalanceDue = Math.max(0, caseRecord.balanceDue - payAmount);
+    if (amount > caseRecord.balanceDue) throw new BadRequestError('Payment exceeds the outstanding balance.');
+    const payAmount = amount;
+    const newPaidAmount = Math.round((caseRecord.paidAmount + payAmount) * 100) / 100;
+    const newBalanceDue = Math.round(Math.max(0, caseRecord.balanceDue - payAmount) * 100) / 100;
     const newPaymentStatus = newBalanceDue === 0 ? 'Paid' : 'Partial';
 
     const receiptNumber = await this.generateReceiptNumber();
 
     const updated = await prisma.$transaction(async (tx) => {
+      const changed = await tx.case.updateMany({ where: { id: caseId, paidAmount: caseRecord.paidAmount, balanceDue: caseRecord.balanceDue, reportStatus: { not: 'Cancelled' } }, data: { paidAmount: newPaidAmount, balanceDue: newBalanceDue, paymentStatus: newPaymentStatus } });
+      if (changed.count !== 1) throw new BadRequestError('The balance changed. Reload the bill before collecting payment.');
       await tx.paymentTransaction.create({
         data: {
           caseId,
           receiptNumber,
           amount: payAmount,
           mode,
+          referenceNo: referenceNo?.trim() || null,
           receivedBy,
           note: note || 'Due balance collection'
         }
       });
 
-      return tx.case.update({
+      return tx.case.findUniqueOrThrow({
         where: { id: caseId },
-        data: {
-          paidAmount: newPaidAmount,
-          balanceDue: newBalanceDue,
-          paymentStatus: newPaymentStatus
-        },
         include: {
           patient: true,
           payments: { orderBy: { createdAt: 'desc' } }
@@ -530,6 +578,21 @@ export class CaseService {
     return prisma.$transaction(async (tx) => {
       // 1. Update patient demographic details if provided
       if (data.patient) {
+        const patient = data.patient;
+        const hasAgeComponents = ['ageYears', 'ageMonths', 'ageDays'].some(key => patient[key] !== undefined);
+        const replacingAge = patient.age !== undefined || patient.ageUnit !== undefined;
+        const ageUnit = String(patient.ageUnit ?? caseRecord.patient.ageUnit ?? 'Years').toLowerCase();
+        const age = Number(patient.age ?? caseRecord.patient.age);
+        const maxAgeByUnit: Record<string, number> = { years: 130, months: 1560, days: 47450 };
+        if (replacingAge && (!(ageUnit in maxAgeByUnit) || !Number.isInteger(age) || age < 0 || age > maxAgeByUnit[ageUnit])) throw new BadRequestError('Invalid patient age or age unit');
+        for (const [key, max] of [['ageYears', 130], ['ageMonths', 11], ['ageDays', 31]] as const) {
+          if (patient[key] !== undefined && (!Number.isInteger(patient[key]) || patient[key] < 0 || patient[key] > max)) throw new BadRequestError(`Invalid ${key}`);
+        }
+        const component = (key: 'ageYears' | 'ageMonths' | 'ageDays', unit: string) => {
+          if (patient[key] !== undefined) return Number(patient[key]);
+          if (hasAgeComponents) return undefined;
+          return replacingAge ? (ageUnit.startsWith(unit) ? age : 0) : undefined;
+        };
         await tx.patient.update({
           where: { id: caseRecord.patientId },
           data: {
@@ -537,7 +600,9 @@ export class CaseService {
             fullName: data.patient.fullName !== undefined ? data.patient.fullName : undefined,
             gender: data.patient.gender !== undefined ? data.patient.gender : undefined,
             age: data.patient.age !== undefined ? Number(data.patient.age) : undefined,
-            ageYears: data.patient.age !== undefined ? Number(data.patient.age) : undefined,
+            ageYears: component('ageYears', 'year'),
+            ageMonths: component('ageMonths', 'month'),
+            ageDays: component('ageDays', 'day'),
             ageUnit: data.patient.ageUnit !== undefined ? data.patient.ageUnit : undefined,
             mobile: data.patient.mobile !== undefined ? data.patient.mobile : undefined,
             email: data.patient.email !== undefined ? data.patient.email : undefined,
@@ -605,6 +670,7 @@ export class CaseService {
     if (!validStatuses.includes(sampleStatus)) {
       throw new BadRequestError(`Invalid sample status. Must be one of: ${validStatuses.join(', ')}`);
     }
+    if (['Signed Off', 'Cancelled', 'Finalized'].includes(caseRecord.reportStatus)) throw new BadRequestError('Sample status cannot be changed after finalization or cancellation.');
 
     let reportStatus = caseRecord.reportStatus;
     if (sampleStatus === 'Collected' && caseRecord.reportStatus === 'Registered') {
@@ -613,8 +679,8 @@ export class CaseService {
       reportStatus = 'Sample Rejected';
     }
 
-    return prisma.case.update({
-      where: { id: caseId },
+    const updated = await prisma.case.updateMany({
+      where: { id: caseId, reportStatus: caseRecord.reportStatus },
       data: {
         sampleStatus,
         reportStatus,
@@ -622,22 +688,29 @@ export class CaseService {
         notes: rejectionReason
           ? `${caseRecord.notes || ''} | [Sample Rejected: ${rejectionReason}]`.trim()
           : caseRecord.notes
-      },
-      include: { patient: true, doctor: true }
+      }
     });
+    if (updated.count !== 1) throw new BadRequestError('Case status changed. Reload before updating the sample.');
+    return prisma.case.findUniqueOrThrow({ where: { id: caseId }, include: { patient: true, doctor: true } });
   }
 
-  static async cancelCase(caseId: string, reason: string, cancelledBy: string) {
+  static async cancelCase(caseId: string, reason: string, cancelledBy: string, refundConfirmed = false, expectedRefundAmount?: number) {
     const caseRecord = await prisma.case.findUnique({ where: { id: caseId } });
     if (!caseRecord) throw new NotFoundError('Case not found');
 
-    if (caseRecord.reportStatus === 'Signed Off') {
-      throw new BadRequestError('Cannot cancel a case whose medical report has already been authorized and signed off.');
+    if (['Signed Off', 'Cancelled'].includes(caseRecord.reportStatus)) {
+      throw new BadRequestError('A signed or already cancelled case cannot be cancelled.');
     }
+    if (refundConfirmed && (caseRecord.paidAmount <= 0 || expectedRefundAmount !== caseRecord.paidAmount)) throw new BadRequestError('The refund amount has changed. Reload the bill before confirming.');
 
     return prisma.$transaction(async (tx) => {
-      // If payment was made, record a refund transaction
-      if (caseRecord.paidAmount > 0) {
+      const changed = await tx.case.updateMany({
+        where: { id: caseId, reportStatus: caseRecord.reportStatus, paidAmount: caseRecord.paidAmount, balanceDue: caseRecord.balanceDue },
+        data: { reportStatus: 'Cancelled', paymentStatus: refundConfirmed ? 'Refunded' : caseRecord.paidAmount > 0 ? 'Refund Pending' : 'Cancelled', balanceDue: 0, notes: `Cancelled by ${cancelledBy}. Reason: ${reason}` }
+      });
+      if (changed.count !== 1) throw new BadRequestError('The case or its balance changed. Reload before cancelling.');
+      // This records a cashier-confirmed refund; it does not transfer money.
+      if (caseRecord.paidAmount > 0 && refundConfirmed) {
         const refundReceipt = await this.generateReceiptNumber();
         await tx.paymentTransaction.create({
           data: {
@@ -653,22 +726,27 @@ export class CaseService {
         });
       }
 
-      return tx.case.update({
-        where: { id: caseId },
-        data: {
-          reportStatus: 'Cancelled',
-          paymentStatus: 'Cancelled',
-          balanceDue: 0,
-          notes: `Cancelled by ${cancelledBy}. Reason: ${reason}`
-        }
-      });
+      return tx.case.findUniqueOrThrow({ where: { id: caseId } });
+    });
+  }
+
+  static async recordRefund(caseId: string, amount: number, mode: string, recordedBy: string, referenceNo?: string) {
+    const caseRecord = await prisma.case.findUnique({ where: { id: caseId } });
+    if (!caseRecord) throw new NotFoundError('Case record not found');
+    if (caseRecord.reportStatus !== 'Cancelled' || caseRecord.paymentStatus !== 'Refund Pending' || amount !== caseRecord.paidAmount || amount <= 0) throw new BadRequestError('Refund is not pending for this amount. Reload the bill.');
+    const receiptNumber = await this.generateReceiptNumber();
+    return prisma.$transaction(async tx => {
+      const changed = await tx.case.updateMany({ where: { id: caseId, reportStatus: 'Cancelled', paymentStatus: 'Refund Pending', paidAmount: amount }, data: { paymentStatus: 'Refunded' } });
+      if (changed.count !== 1) throw new BadRequestError('Refund status changed. Reload the bill.');
+      const refund = await tx.paymentTransaction.create({ data: { caseId, receiptNumber: `REF-${receiptNumber}`, amount: -amount, mode, referenceNo: referenceNo?.trim() || null, receivedBy: recordedBy, note: 'Cashier recorded a completed refund', isRefund: true } });
+      return { refund, paymentStatus: 'Refunded' };
     });
   }
 
   static async getPrintableBill(caseId: string, layout: string = 'A4') {
     const [caseRecord, clinic] = await Promise.all([
       this.getCaseById(caseId),
-      prisma.clinicSetting.findUnique({ where: { id: 'clinic_default' } })
+      prisma.clinicSetting.findUnique({ where: { id: 'clinic_default' }, select: { clinicName: true, tagline: true, address: true, addressLine2: true, city: true, stateName: true, postalCode: true, phone: true, email: true, registrationNo: true, gstin: true, logoUrl: true } })
     ]);
 
     const itemsSummary = caseRecord.items.map(item => ({
@@ -691,6 +769,7 @@ export class CaseService {
         discountType: caseRecord.discountType,
         discountValue: caseRecord.discountValue,
         discountAmount: caseRecord.discountAmount,
+        collectionCharge: Math.max(0, Math.round((caseRecord.netPayable - caseRecord.grossAmount + caseRecord.discountAmount) * 100) / 100),
         discountReason: caseRecord.discountReason,
         netPayable: caseRecord.netPayable,
         paidAmount: caseRecord.paidAmount,

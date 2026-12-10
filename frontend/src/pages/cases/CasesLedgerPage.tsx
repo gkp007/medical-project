@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card } from '../../components/atoms/Card';
 import { Button } from '../../components/atoms/Button';
+import { Modal } from '../../components/atoms/Modal';
 import {
   Search,
   ChevronRight,
@@ -43,6 +44,8 @@ interface CaseItem {
   total: number;
   paid: number;
   discount: number;
+  due: number;
+  refundPending: boolean;
   status: 'No due' | 'Due' | 'Cancelled';
   centre: string;
   agent?: string;
@@ -75,12 +78,15 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
   const [selectedCase, setSelectedCase] = useState<CaseItem | null>(null);
   const [isCollectPaymentOpen, setIsCollectPaymentOpen] = useState(false);
   const [isCancelConfirmOpen, setIsCancelConfirmOpen] = useState(false);
+  const [refundCase, setRefundCase] = useState<CaseItem | null>(null);
+  const [refundMode, setRefundMode] = useState('Cash');
+  const [refundReference, setRefundReference] = useState('');
+  const [refundError, setRefundError] = useState('');
+  const [refundSaving, setRefundSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
 
   // Collect Payment Form State
-  const [collectAmount, setCollectAmount] = useState<number>(0);
-  const [paymentMode, setPaymentMode] = useState<'Cash' | 'UPI' | 'Card'>('Cash');
 
   // Cases State
   const [cases, setCases] = useState<CaseItem[]>([]);
@@ -115,7 +121,7 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
       const { startDate, endDate } = getDurationDates(duration);
       const query: any = { page: targetPage, limit: 20 };
       if (searchTerm) query.search = searchTerm;
-      if (hasDueOnly) query.paymentStatus = 'Partial';
+      if (hasDueOnly) query.paymentStatus = 'OUTSTANDING';
       if (cancelledOnly) query.reportStatus = 'Cancelled';
       if (startDate) query.startDate = startDate;
       if (endDate) query.endDate = endDate;
@@ -135,6 +141,8 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
           total: c.grossAmount,
           paid: c.paidAmount,
           discount: c.discountAmount,
+          due: c.balanceDue,
+          refundPending: c.paymentStatus === 'Refund Pending',
           status: c.reportStatus === 'Cancelled' ? 'Cancelled' : c.balanceDue > 0 ? 'Due' : 'No due',
           centre: c.branchId === 'main' ? 'Main' : (c.branchId || 'Main'),
           agent: c.agentId ? 'Agent' : 'Direct Walk-in',
@@ -154,7 +162,7 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
     }
   };
 
-  const [agentOptions, setAgentOptions] = useState<string[]>(['Ramesh (Runner)', 'Sunil Kumar (Agent)']);
+  const [agentOptions, setAgentOptions] = useState<string[]>([]);
 
   useEffect(() => {
     mastersApi.listAgents().then((res) => {
@@ -176,37 +184,18 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
 
   const handleOpenCollectPayment = (c: CaseItem) => {
     setSelectedCase(c);
-    setCollectAmount(c.total - c.paid - c.discount);
     setIsCollectPaymentOpen(true);
     setActiveMenuId(null);
   };
 
-  const handleConfirmCollect = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedCase) return;
-
+  const handleCancelCase = async (id: string, reason: string, refundAmount: number) => {
     try {
-      const res = await casesApi.collectDue(selectedCase.id, collectAmount, paymentMode);
-      if (res.success) {
-        showToast(`Receipt #${res.data?.receiptNumber || 'REC'} issued! Paid Rs.${collectAmount}`);
-        fetchCases();
-      } else {
-        showToast(res.message || `Collected Rs.${collectAmount}`);
-      }
-    } catch (err) {
-      showToast(`Collected Rs.${collectAmount} for Reg #${selectedCase.regNo}`);
-    } finally {
-      setIsCollectPaymentOpen(false);
-    }
-  };
-
-  const handleCancelCase = async (id: string) => {
-    try {
-      await casesApi.cancelCase(id, 'Cancelled by Front Desk');
-      showToast('Case marked as Cancelled.');
+      const result = await casesApi.cancelCase(id, reason, refundAmount > 0, refundAmount > 0 ? refundAmount : undefined);
+      if (!result.success) throw new Error(result.message || 'Could not cancel the case');
+      showToast(result.data?.paymentStatus === 'Refund Pending' ? 'Case cancelled. Refund is pending.' : 'Case cancelled.');
       fetchCases();
-    } catch (err) {
-      showToast('Case marked as Cancelled.');
+    } catch (err: any) {
+      showToast(err?.message || 'Could not cancel the case.');
     } finally {
       setIsCancelConfirmOpen(false);
       setActiveMenuId(null);
@@ -517,7 +506,7 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
                               c.status === 'Due' ? '#b91c1c' : '#475569'
                           }}
                         >
-                          {c.status}
+                          {c.refundPending ? 'Refund pending' : c.status}
                         </span>
                       </td>
 
@@ -622,13 +611,17 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
                                   Collect Payment
                                 </button>
                               )}
-                              <button
+                              {c.refundPending && <button
+                                onClick={() => { setRefundCase(c); setRefundMode('Cash'); setRefundReference(''); setRefundError(''); setActiveMenuId(null); }}
+                                style={{ width: '100%', padding: '8px 14px', border: 'none', background: 'none', textAlign: 'left', fontSize: '13px', cursor: 'pointer', color: '#b45309' }}
+                              >Record completed refund</button>}
+                              {c.status !== 'Cancelled' && <button
                                 onClick={() => { setSelectedCase(c); setIsCancelConfirmOpen(true); }}
                                 style={{ width: '100%', padding: '8px 14px', border: 'none', background: 'none', textAlign: 'left', fontSize: '13px', cursor: 'pointer', color: '#dc2626', display: 'flex', alignItems: 'center', gap: '8px' }}
                               >
                                 <Ban size={13} />
                                 Cancel Case
-                              </button>
+                              </button>}
                             </div>
                           )}
                         </div>
@@ -690,28 +683,11 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
                 regNo: selectedCase.regNo,
                 patientName: selectedCase.patientName,
                 date: selectedCase.date,
-                dueAmount: selectedCase.total - selectedCase.paid - selectedCase.discount,
+                dueAmount: selectedCase.due,
               }
             : null
         }
-        onCollectSuccess={(collectedAmount) => {
-          if (!selectedCase) return;
-          setCases((prev) =>
-            prev.map((c) => {
-              if (c.id === selectedCase.id) {
-                const newPaid = c.paid + collectedAmount;
-                const isSettled = newPaid >= c.total - c.discount;
-                return {
-                  ...c,
-                  paid: newPaid,
-                  status: isSettled ? 'No due' : 'Due',
-                };
-              }
-              return c;
-            })
-          );
-          showToast(`Collected Rs.${collectedAmount} for Reg #${selectedCase.regNo}`);
-        }}
+        onCollectSuccess={() => { void fetchCases(); }}
       />
 
       {/* MODAL: CANCEL BILL */}
@@ -729,8 +705,27 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
               }
             : null
         }
-        onConfirmCancel={(id) => handleCancelCase(id)}
+        onConfirmCancel={(id, reason, refundAmount) => { void handleCancelCase(id, reason, refundAmount); }}
       />
+      {refundCase && <Modal isOpen onClose={() => { if (!refundSaving) setRefundCase(null); }} title="Record completed refund" maxWidth="480px">
+        <form onSubmit={async event => {
+          event.preventDefault();
+          if (refundSaving) return;
+          setRefundSaving(true); setRefundError('');
+          try {
+            const result = await casesApi.recordRefund(refundCase.id, refundCase.paid, refundMode, refundReference.trim() || undefined);
+            if (!result.success) throw new Error(result.message || 'Could not record refund');
+            setRefundCase(null); showToast('Completed refund recorded.'); void fetchCases();
+          } catch (err: any) { setRefundError(err?.message || 'Could not record refund'); }
+          finally { setRefundSaving(false); }
+        }} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p>Confirm that Rs. {refundCase.paid.toFixed(2)} has already been returned to {refundCase.patientName}. This records the refund; it does not transfer money.</p>
+          <label>Refund method <select value={refundMode} onChange={event => setRefundMode(event.target.value)}><option>Cash</option><option>UPI</option><option>Card</option><option>Cheque</option></select></label>
+          {refundMode !== 'Cash' && <label>Transaction reference <input value={refundReference} onChange={event => setRefundReference(event.target.value)} maxLength={120} required /></label>}
+          {refundError && <p role="alert" style={{ color: '#b91c1c' }}>{refundError}</p>}
+          <Button type="submit" variant="primary" disabled={refundSaving}>Record refund</Button>
+        </form>
+      </Modal>}
     </div>
   );
 };

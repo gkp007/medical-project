@@ -23,6 +23,8 @@ These are matching counts, not counts of clinically usable ranges. The 189 empty
 
 The export itself demonstrates that display text can conflict with numeric bounds: Hemoglobin's male row contains bounds 13–17 while the display override is `12-15`. Preserve both rather than silently choosing one. Other method, specimen, age boundary, one-sided limit, pregnancy and unit semantics also require validation before import.
 
+Further source inspection found an apparent cross-parameter mismatch in the Labsmart **Estimated glomerular filtration rate** test: its `Creatinine` field is `mg/dL` with bounds 90–300 and display `>90`, while its `eGFR` field is `ml/min/1.73m^2` with bounds 0.55–1.02 for children. These appear transposed and must not be imported automatically. Labsmart's Blood Sugar PP also stores 0–140 while displaying `< 180 mg/dl`. Matching a name and unit alone therefore does not establish that an exported reference is usable.
+
 ## Work remaining
 
 1. Resolve unmatched and duplicate parameters by inspecting test details and stable field identities; investigate the nine tests with no exported normal-value editor and confirm whether they use different result types.

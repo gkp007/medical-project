@@ -1,13 +1,14 @@
 import { prisma } from '../../core/database/prisma.client.js';
 import { NotFoundError } from '../../core/errors/AppError.js';
+import { Prisma } from '@prisma/client';
 
 export class PatientService {
   /**
    * Generates next sequence UHID: e.g. UHID-2026-0002
    */
-  static async generateUHID(): Promise<string> {
+  static async generateUHID(db: Prisma.TransactionClient = prisma): Promise<string> {
     const year = new Date().getFullYear();
-    const count = await prisma.patient.count();
+    const count = await db.patient.count();
     const sequence = String(count + 1).padStart(4, '0');
     return `UHID-${year}-${sequence}`;
   }
@@ -81,11 +82,11 @@ export class PatientService {
     return patient;
   }
 
-  static async createPatient(data: any) {
+  static async createPatient(data: any, db: Prisma.TransactionClient = prisma) {
     const cleanMobile = String(data.mobile || '').trim();
     // Check if patient with same mobile and exact name already exists
     if (cleanMobile.length >= 10) {
-      const existing = await prisma.patient.findFirst({
+      const existing = await db.patient.findFirst({
         where: {
           mobile: cleanMobile,
           fullName: { equals: data.fullName }
@@ -97,7 +98,7 @@ export class PatientService {
       }
     }
 
-    const uhid = await this.generateUHID();
+    const uhid = await this.generateUHID(db);
 
     const ageYears = data.ageYears !== undefined ? Number(data.ageYears) : (data.ageUnit === 'Years' ? Number(data.age) : 0);
     const ageMonths = data.ageMonths !== undefined ? Number(data.ageMonths) : (data.ageUnit === 'Months' ? Number(data.age) : 0);
@@ -110,7 +111,7 @@ export class PatientService {
       else if (ageDays > 0) { primaryAge = ageDays; primaryUnit = 'Days'; }
     }
 
-    return prisma.patient.create({
+    return db.patient.create({
       data: {
         uhid,
         prefix: data.prefix || 'Mr.',

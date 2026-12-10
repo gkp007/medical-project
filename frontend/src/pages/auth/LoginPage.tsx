@@ -8,10 +8,6 @@ import {
   AlertCircle,
   KeyRound,
   X,
-  Stethoscope,
-  Microscope,
-  Radio,
-  UserCheck,
   Building2,
   Sparkles,
   Phone,
@@ -29,8 +25,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
 
   // Sign In States
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('LabSmart@2026');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   
@@ -130,12 +126,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
     } finally {
       setForgotLoading(false);
     }
-  };
-
-  const quickFill = (u: string, p: string) => {
-    setUsername(u);
-    setPassword(p);
-    setErrorMessage('');
   };
 
   return (
@@ -401,102 +391,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess, onBackToHo
                     onFocus={(e) => e.target.style.borderColor = '#0284c7'}
                     onBlur={(e) => e.target.style.borderColor = '#cbd5e1'}
                   />
-                </div>
-              </div>
-
-              {/* Quick-Fill Credentials Chips */}
-              <div style={{ marginBottom: '22px' }}>
-                <div style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.4px', marginBottom: '8px' }}>
-                  Quick Demo Roles (1-Click Fill)
-                </div>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-                  <button
-                    type="button"
-                    onClick={() => quickFill('admin', 'LabSmart@2026')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      border: username === 'admin' ? '1.5px solid #0284c7' : '1px solid #e2e8f0',
-                      background: username === 'admin' ? '#f0f9ff' : '#f8fafc',
-                      color: username === 'admin' ? '#0369a1' : '#475569',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <UserCheck size={14} color="#0284c7" />
-                    <span>Super Admin</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => quickFill('pathologist1', 'LabSmart@2026')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      border: username === 'pathologist1' ? '1.5px solid #059669' : '1px solid #e2e8f0',
-                      background: username === 'pathologist1' ? '#ecfdf5' : '#f8fafc',
-                      color: username === 'pathologist1' ? '#047857' : '#475569',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <Microscope size={14} color="#059669" />
-                    <span>Pathologist</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => quickFill('radiologist1', 'LabSmart@2026')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      border: username === 'radiologist1' ? '1.5px solid #7c3aed' : '1px solid #e2e8f0',
-                      background: username === 'radiologist1' ? '#f5f3ff' : '#f8fafc',
-                      color: username === 'radiologist1' ? '#6d28d9' : '#475569',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <Radio size={14} color="#7c3aed" />
-                    <span>Radiologist</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => quickFill('reception1', 'LabSmart@2026')}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '8px 10px',
-                      borderRadius: '6px',
-                      border: username === 'reception1' ? '1.5px solid #ea580c' : '1px solid #e2e8f0',
-                      background: username === 'reception1' ? '#fff7ed' : '#f8fafc',
-                      color: username === 'reception1' ? '#c2410c' : '#475569',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      textAlign: 'left'
-                    }}
-                  >
-                    <Stethoscope size={14} color="#ea580c" />
-                    <span>Receptionist</span>
-                  </button>
                 </div>
               </div>
 

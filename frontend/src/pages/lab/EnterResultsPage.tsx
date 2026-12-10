@@ -1,6 +1,10 @@
 import { NormalValuesEditor } from './NormalValuesEditor';
+import DOMPurify from 'dompurify';
+import { formatPatientAge } from '../../utils/formatPatientAge';
+import { parseClinicalNumber } from '../../utils/parseClinicalNumber';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Badge } from '../../components/atoms/Badge';
+import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import {
   CheckCircle2,
@@ -35,10 +39,9 @@ import {
 import { casesApi, pathologyApi } from '../../services/api';
 import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
 import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
+import { findCatalogPanel } from './catalogPanelMatch';
 import { TESTS_LIBRARY_DATA, PANELS_LIBRARY_DATA } from './interpretationsLibraryData';
 import {
-  getFormulaForParam,
-  recalculateParams,
   getDlcSum,
   getMagnitudeWarning,
 } from './labFormulas';
@@ -86,6 +89,7 @@ export interface EnterResultsPageProps {
 }
 
 interface TestParam {
+  snapshotParameter?: boolean;
   id: string;
   testId?: string;
   testName?: string;
@@ -104,12 +108,15 @@ interface TestParam {
   upperOperator?: 'none' | 'lt' | 'lte';
   isOptional?: boolean;
   isCalculated?: boolean;
+  formula?: string | null;
   isIncluded?: boolean;
   groupBy?: string;
   isDocument?: boolean;
   remark?: string;
   showRemark?: boolean;
   inputType?: 'number' | 'text';
+  unitConflict?: { savedUnit: string; currentUnit: string } | null;
+  unitConfirmed?: boolean;
 }
 
 interface TestPrintSettings {
@@ -197,10 +204,10 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
   const makeFromMasterTest = (mt: typeof ALL_LABSMART_TESTS[number], groupTestId: string, groupTestName: string, groupDept: string): TestParam[] => {
     if (mt.parameters && mt.parameters.length > 0) {
       return mt.parameters.map((mp, idx) => {
-        const r = mp.normalValues?.ranges?.[0];
-        const low = r?.lowerValue ?? 0;
-        const up = r?.upperValue ?? 0;
-        const ref = r?.displayRange || mp.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
+        const low = 0;
+        const up = 0;
+        // A catalog-only row has no server-selected demographic range.
+        const ref = '';
         const isText = mp.inputType === 'text' || mp.inputType === 'string' || mp.normalValues?.selectType === 'text' || isQualitativeOrTextTest(mp.name, mp.unit);
         return {
           id: `${groupTestId}_${mt.id}_${mp.id || idx}`,
@@ -222,13 +229,12 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
         };
       });
     }
-    const r = mt.normalValues?.ranges?.[0];
-    const low = r?.lowerValue ?? 0;
-    const up = r?.upperValue ?? 0;
-    const ref = r?.displayRange || mt.normalValues?.textualNormal || (low || up ? `${low} - ${up}` : '');
+    const low = 0;
+    const up = 0;
+    const ref = '';
     const isDoc = mt.testType === 'Document';
     const isText = isQualitativeOrTextTest(mt.name, mt.unit, mt.testType, mt.normalValues?.selectType);
-    const defaultDocText = isDoc ? (DOCUMENT_DEFAULT_TEMPLATES[norm(mt.name)] || '') : '';
+    const defaultDocText = '';
     return [{
       id: `${groupTestId}_${mt.id}`,
       testId: groupTestId,
@@ -247,17 +253,8 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
     }];
   };
 
-  // 1. Check matching Panel (exact, or KFT/RFT/LFT/CBC/Lipid/Thyroid alias)
-  const matchedPanel = ALL_LABSMART_PANELS.find((p) => norm(p.name) === nName) || ALL_LABSMART_PANELS.find((p) => {
-    const pn = norm(p.name);
-    if (nName && (nName.includes(pn) || pn.includes(nName))) return true;
-    if ((nName.includes('kft') || nName.includes('kidney function') || nName.includes('rft')) && pn.includes('kidney function')) return true;
-    if ((nName.includes('lft') || nName.includes('liver function')) && pn.includes('liver function')) return true;
-    if ((nName.includes('cbc') || nName.includes('complete blood count')) && pn === 'complete blood count cbc') return true;
-    if (nName.includes('lipid') && pn === 'lipid profile') return true;
-    if (nName.includes('thyroid') && pn.includes('thyroid')) return true;
-    return false;
-  });
+  // Catalog-only fallback must never substitute a different panel by substring.
+  const matchedPanel = findCatalogPanel(ALL_LABSMART_PANELS, rawName);
 
   if (matchedPanel && matchedPanel.tests.length > 0) {
     const expanded: TestParam[] = [];
@@ -381,6 +378,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const [contextChanged, setContextChanged] = useState(false);
 
   const [params, setParams] = useState<TestParam[]>([]);
+  const paramsRef = useRef(params);
+  paramsRef.current = params;
+  const [missingMembers, setMissingMembers] = useState<string[]>([]);
+  const [refreshVersion, setRefreshVersion] = useState(0);
+  const [refreshingMembers, setRefreshingMembers] = useState(false);
 
   // Clinical Notes & Remarks (HTML rich text)
   const [moreDetails, setMoreDetails] = useState('');
@@ -389,8 +391,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const [isLoadingInterpretations, setIsLoadingInterpretations] = useState(false);
 
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== moreDetails) {
-      editorRef.current.innerHTML = moreDetails || '';
+    const safeDetails = DOMPurify.sanitize(moreDetails || '');
+    if (editorRef.current && editorRef.current.innerHTML !== safeDetails) {
+      editorRef.current.innerHTML = safeDetails;
     }
   }, [moreDetails]);
 
@@ -398,6 +401,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   // Load live case metadata and parameters from backend
   useEffect(() => {
     if (!caseId) return;
+    let active = true;
+    const paramsAtLoadStart = paramsRef.current;
+    const setLoadedParams = (loaded: TestParam[]) => {
+      if (active) setParams(current => current === paramsAtLoadStart ? loaded : current);
+    };
     try {
       const savedLayoutSettings = localStorage.getItem(`labsmart_report_layout_${caseId}`);
       if (savedLayoutSettings) setTestPrintSettings(JSON.parse(savedLayoutSettings));
@@ -409,11 +417,13 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     const loadCaseParams = async () => {
       try {
         const res = await pathologyApi.getParams(caseId);
+        if (!active) return;
         if (res.success && res.data) {
           const caseObj = res.data.case || res.data.caseInfo;
           const patientObj = res.data.patient || caseObj?.patient;
           const doctorObj = res.data.doctor || caseObj?.doctor;
           const tests = res.data.tests;
+          setMissingMembers(Array.isArray(tests) ? tests.flatMap((t: any) => (t.missingMembers || []).map((name: string) => `${t.testName}: ${name}`)) : []);
           const interpretation = res.data.interpretation ?? caseObj?.interpretation;
           const remotePrintSettings = res.data.printSettings || caseObj?.printSettings;
           setPregnancyContext(remotePrintSettings?.pregnancyContext === 'pregnant' || remotePrintSettings?.pregnancyContext === 'non_pregnant' ? remotePrintSettings.pregnancyContext : 'unknown');
@@ -462,10 +472,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
           if (patientObj) {
             if (patientObj.fullName) setPatientName(patientObj.fullName);
-            if (patientObj.age) {
-              setAgeSex(`${patientObj.age} ${patientObj.ageUnit || 'YRS'} / ${patientObj.gender?.charAt(0) || 'M'}`);
-            } else if (patientObj.ageYears) {
-              setAgeSex(`${patientObj.ageYears} YRS / ${patientObj.gender?.charAt(0) || 'M'}`);
+            if (patientObj.age != null) {
+              setAgeSex(`${formatPatientAge(patientObj)} / ${patientObj.gender?.charAt(0) || '—'}`);
+            } else if (patientObj.ageYears != null) {
+              setAgeSex(`${patientObj.ageYears} YRS / ${patientObj.gender?.charAt(0) || '—'}`);
             }
           }
 
@@ -481,11 +491,13 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 rawParams.forEach((p: any) => {
                   const low = p.matchedRange?.lowerBound ?? 0;
                   const up = p.matchedRange?.upperBound ?? 0;
-                  const ref = p.displayRange || p.referenceInterval || p.ranges?.[0]?.textualNormal || (low && up ? `${low} - ${up}` : '');
-                  const isText = p.selectType === 'text' || (!p.selectType && !p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
+                  const ref = p.displayRange || p.referenceInterval || 'Not specified';
+                  const inputType = String(p.inputType || '').toLowerCase();
+                  const isText = p.selectType === 'text' || ['text', 'string', 'multi line', 'multiline'].includes(inputType) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
 
                   allParams.push({
                     id: p.id,
+                    snapshotParameter: Boolean(p.snapshotParameter),
                     testId: t.testId || t.id,
                     testName: t.testName || t.name,
                     department: t.department || 'Haematology',
@@ -493,6 +505,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     name: p.name,
                     value: p.value !== undefined && p.value !== null ? String(p.value) : p.currentValue || p.defaultValue || '',
                     unit: p.unit || '',
+                    unitConflict: p.unitConflict || null,
                     reference: ref,
                     displayRange: ref,
                     lower: low,
@@ -500,6 +513,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     hasMatchedRange: Boolean(p.matchedRange) && p.selectType !== 'text',
                     lowerOperator: p.matchedRange?.lowerOperator, upperOperator: p.matchedRange?.upperOperator,
                     isCalculated: p.isCalculated,
+                    formula: p.formula || null,
                     isOptional: p.isOptional,
                     isIncluded: p.isIncluded !== false,
                     isSubtest: Boolean(p.groupBy || p.isSubtest),
@@ -514,12 +528,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               }
             });
             if (allParams.length > 0) {
-              setParams(allParams);
+              setLoadedParams(allParams);
             } else {
-              setParams(getFallbackParamsForCase(caseId, regNo));
+              setLoadedParams(getFallbackParamsForCase(caseId, regNo));
             }
           } else {
-            setParams(getFallbackParamsForCase(caseId, regNo));
+            setLoadedParams(getFallbackParamsForCase(caseId, regNo));
           }
           const interpText = typeof interpretation === 'string' ? interpretation : interpretation?.text;
           if (interpText && interpText.trim()) {
@@ -529,13 +543,15 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             if (matchedHtml) setMoreDetails(matchedHtml);
           }
         } else {
-          setParams(getFallbackParamsForCase(caseId, regNo));
+          setLoadedParams(getFallbackParamsForCase(caseId, regNo));
         }
 
       } catch (err) {
+        if (!active) return;
         console.error('Failed to load parameters from backend:', err);
         try {
           const cRes = await casesApi.getCaseById(caseId);
+          if (!active) return;
           const c = cRes?.data;
           if (c) {
             if (c.billNumber) setRegNo(c.billNumber);
@@ -547,7 +563,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             if (c.doctor?.name) setDoctor(c.doctor.name);
             if (Array.isArray(c.items) && c.items.length > 0) {
               const resolved = c.items.flatMap((it: any) => resolveCatalogParamsForItem(it));
-              setParams(resolved);
+              setLoadedParams(resolved);
               const matchedHtml = resolveDefaultInterpretationHtml(c.items.map((it: any) => it.testName || it.name || ''));
               if (matchedHtml) setMoreDetails(matchedHtml);
               return;
@@ -556,18 +572,22 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         } catch {
           // ignore
         }
-        setParams(getFallbackParamsForCase(caseId, regNo));
+        setLoadedParams(getFallbackParamsForCase(caseId, regNo));
       }
     };
 
     loadCaseParams();
-  }, [caseId]);
+    return () => { active = false; };
+  }, [caseId, refreshVersion]);
 
   // Left Sidebar Drawer State
   const [leftTab, setLeftTab] = useState<'patient' | 'doctor' | 'history' | 'audit' | null>(null);
 
   // Modals
   const [isSignOffConfirmOpen, setIsSignOffConfirmOpen] = useState(false);
+  const [reorderTargetId, setReorderTargetId] = useState<string | null>(null);
+  const [reorderedTests, setReorderedTests] = useState<Record<string, boolean>>({});
+  useEffect(() => { setReorderedTests({}); setReorderTargetId(null); }, [caseId]);
   const [normalTarget, setNormalTarget] = useState<TestParam | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
@@ -581,16 +601,16 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     setParams((prev) =>
       prev.map((p) => {
         if (p.id === id) {
-          return { ...p, value: newVal };
+          return { ...p, value: newVal, unitConfirmed: false };
         }
-        return p;
+        return p.isCalculated && p.formula ? { ...p, value: '' } : p;
       })
     );
   };
 
-  const handleParamBlur = (id: string) => {
-    setParams((prev) => recalculateParams(prev, ageSex, id));
-  };
+  // The server evaluates configured formulas on save; name-based guesses can
+  // otherwise overwrite measured values or use the wrong nested parameter.
+  const handleParamBlur = (_id: string) => {};
 
   const testGroups = useMemo(() => {
     const groups = new Map<string, { id: string; name: string; department: string; parameters: TestParam[] }>();
@@ -607,6 +627,22 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     });
     return Array.from(groups.values());
   }, [params]);
+
+  // A named nested section moves as one block; individual children can be
+  // reordered within that block without losing their parent heading.
+  const reorderBlocks = (items: TestParam[]) => items.reduce<TestParam[][]>((blocks, item) => {
+    const last = blocks[blocks.length - 1];
+    if (item.groupBy && last?.[0].groupBy === item.groupBy) last.push(item);
+    else blocks.push([item]);
+    return blocks;
+  }, []);
+  const updateParameterOrder = (testId: string, ordered: TestParam[]) => {
+    setParams(previous => {
+      let index = 0;
+      return previous.map(item => item.testId === testId ? ordered[index++] : item);
+    });
+    setReorderedTests(previous => ({ ...previous, [testId]: true }));
+  };
 
   const getTestPrintSettings = (testId: string): TestPrintSettings =>
     testPrintSettings[testId] || {
@@ -663,9 +699,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const buildSavePayload = () => {
     const serializedParams = params.map((p) => {
       const valStr = p.value !== undefined && p.value !== null ? String(p.value).trim() : '';
-      const numVal = parseFloat(valStr.replace(/,/g, ''));
+      const numVal = parseClinicalNumber(valStr);
       let flag = '';
-      if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
+      if (numVal !== null && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
         if (p.lowerOperator !== 'none' && (numVal < p.lower || (p.lowerOperator === 'gt' && numVal === p.lower))) flag = 'L';
         else if (p.upperOperator !== 'none' && (numVal > p.upper || (p.upperOperator === 'lt' && numVal === p.upper))) flag = 'H';
       }
@@ -675,6 +711,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         name: p.name,
         value: p.value ?? '',
         unit: p.unit || '',
+        unitConfirmed: p.unitConfirmed === true,
         referenceInterval: p.reference || p.displayRange || '',
         flag,
         testId: p.testId,
@@ -691,8 +728,25 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       tests: testPrintSettings,
       groupNotes,
       pregnancyContext,
+      ...(Object.keys(reorderedTests).length ? { parameterOrder: Object.fromEntries(testGroups.filter(group => reorderedTests[group.id]).map(group => [group.id, group.parameters.map(p => p.id)])) } : {}),
     };
     return { serializedParams, printSettingsPayload };
+  };
+
+  const applySavedResults = (saved: any, submitted: Array<{ parameterId: string; value: unknown }>) => {
+    if (!Array.isArray(saved?.data?.parameters)) return;
+    setParams(current => {
+      const unchanged = current.every(p => {
+        const sent = submitted.find(item => item.parameterId === p.id);
+        return sent && String(sent.value ?? '') === String(p.value ?? '');
+      });
+      if (!unchanged) return current;
+      return current.map(p => {
+        const result = saved.data.parameters.find((item: any) => item.parameterId === p.id);
+        if (!result) return p;
+        return { ...p, value: p.isCalculated && p.formula ? String(result.value ?? '') : p.value, reference: result.referenceInterval || p.reference, displayRange: result.referenceInterval || p.displayRange, unitConflict: null, unitConfirmed: false };
+      });
+    });
   };
 
   const handleSaveOnly = async () => {
@@ -704,11 +758,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
         const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
         if (!saved.success) throw new Error(saved.message || 'Save failed');
+        applySavedResults(saved, serializedParams);
         setStatus('In progress');
         showToast('Draft results saved to database.');
         if (contextChanged) window.location.reload();
       } catch (err) {
-        showToast('Could not save draft results. Please try again.');
+        showToast(err instanceof Error ? err.message : 'Could not save draft results. Please try again.');
       } finally {
         setIsSavingDraft(false);
       }
@@ -724,13 +779,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       const { serializedParams, printSettingsPayload } = buildSavePayload();
       const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
       if (!saved.success) throw new Error(saved.message || 'Save failed');
+      applySavedResults(saved, serializedParams);
       const finalized = await pathologyApi.markFinal(caseId);
       if (!finalized.success) throw new Error(finalized.message || 'Finalization failed');
       setStatus('Final');
       showToast('Report marked as final.');
       if (contextChanged) window.location.reload();
-    } catch {
-      showToast('Could not mark the report final. Please try again.');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not mark the report final. Please try again.');
     }
   };
 
@@ -747,7 +803,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         showToast('Report signed off.');
         setTimeout(() => onViewReport(), 700);
       } catch (err) {
-        showToast('Could not sign off the report. Please try again.');
+        showToast(err instanceof Error ? err.message : 'Could not sign off the report. Please try again.');
       }
     } else {
       showToast('Cannot sign off without a case.');
@@ -755,6 +811,22 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   };
 
   return (
+    <>
+    {missingMembers.length > 0 && status !== 'Signed off' && <div role="alert" style={{ padding: 12, background: '#fff7ed', color: '#9a3412' }}>These billed members have no configured parameters: {missingMembers.join(', ')}. Configure them in the test master, then refresh this bill.{' '}
+      <button type="button" disabled={refreshingMembers || !caseId} onClick={async () => {
+        const originalParams = paramsRef.current;
+        setRefreshingMembers(true);
+        try {
+          const { serializedParams, printSettingsPayload } = buildSavePayload();
+          const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+          if (!saved.success) throw new Error(saved.message || 'Could not save results');
+          const refreshed = await pathologyApi.refreshMissingMembers(caseId);
+          if (!refreshed.success) throw new Error(refreshed.message || 'Could not refresh members');
+          if (paramsRef.current === originalParams) { setRefreshVersion(v => v + 1); setStatus('In progress'); }
+          else showToast('Members refreshed. Save your current changes, then reopen this report to load them.');
+        } catch (error) { showToast(error instanceof Error ? error.message : 'Could not refresh members'); }
+        finally { setRefreshingMembers(false); }
+      }}>{refreshingMembers ? 'Refreshing…' : 'Refresh members'}</button></div>}
     <div style={{ maxWidth: '1400px', margin: '0 auto', position: 'relative', paddingBottom: '90px' }}>
       {/* Toast Notification */}
       {toastMessage && (
@@ -828,11 +900,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                   color: '#475569',
                 }}
               >
-                MALE
+                {ageSex.split('/').pop()?.trim() || 'Unknown'}
               </span>
             </div>
             <div style={{ fontSize: '12px', color: '#64748b', marginTop: '2px' }}>
-              Status: <span style={{ fontWeight: 600, color: '#16a34a' }}>{status}</span> • Report ready SMS sent
+              Status: <span style={{ fontWeight: 600, color: '#16a34a' }}>{status}</span>
             </div>
           </div>
         </div>
@@ -845,16 +917,16 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             <button
               type="button"
               className="btn-icon"
-              title="Previous report"
-              onClick={() => showToast('Navigated to previous report')}
+              title="Previous report navigation is not available"
+              disabled
             >
               <ChevronLeft size={16} />
             </button>
             <button
               type="button"
               className="btn-icon"
-              title="Next report"
-              onClick={() => showToast('Navigated to next report')}
+              title="Next report navigation is not available"
+              disabled
             >
               <ChevronRight size={16} />
             </button>
@@ -869,9 +941,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
                 try {
                   const { serializedParams, printSettingsPayload } = buildSavePayload();
-                  await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+                  const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+                  if (!saved.success) throw new Error(saved.message || 'Save failed');
                 } catch {
-                  // proceed to report view with localStorage fallback
+                  showToast('Could not save results. Please try again before viewing the report.');
+                  return;
                 }
               }
               localStorage.setItem('labsmart_report_return_to', 'enter_results');
@@ -1166,7 +1240,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
-                      onClick={() => showToast('Reorder panel items trigger')}
+                      disabled={status === 'Signed off' || group.parameters.length < 2}
+                      onClick={() => setReorderTargetId(group.id)}
                     >
                       Reorder
                     </button>
@@ -1249,17 +1324,17 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         const prevGroupBy = pIdx > 0 ? group.parameters[pIdx - 1]?.groupBy : undefined;
                         const showGroupHeading = Boolean(p.groupBy && p.groupBy !== prevGroupBy);
                         const valTrimmed = p.value ? String(p.value).trim() : '';
-                        const numVal = parseFloat(valTrimmed.replace(/,/g, ''));
+                        const numVal = parseClinicalNumber(valTrimmed);
                         let flag = '';
                         let isOutOfRange = false;
-                        if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
+                        if (numVal !== null && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
                           if (p.lowerOperator !== 'none' && (numVal < p.lower || (p.lowerOperator === 'gt' && numVal === p.lower))) { flag = 'L'; isOutOfRange = true; }
                           else if (p.upperOperator !== 'none' && (numVal > p.upper || (p.upperOperator === 'lt' && numVal === p.upper))) { flag = 'H'; isOutOfRange = true; }
                         }
-                        const qualOptions = getQualitativeOptionsForParam(p.name);
+                        const qualOptions = p.inputType === 'text' ? getQualitativeOptionsForParam(p.name) : null;
                         const useCustomInput = Boolean(customInputParamIds[p.id]);
-                        const formulaSpec = getFormulaForParam(p.name);
-                        const isCalc = Boolean(formulaSpec || p.isCalculated);
+                        const formulaSpec = p.isCalculated && p.formula ? { label: p.formula } : null;
+                        const isCalc = Boolean(p.isCalculated && p.formula);
                         const magnitudeWarning = getMagnitudeWarning(p);
                         return (
                           <React.Fragment key={p.id}>
@@ -1372,7 +1447,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   <input
                                     type="text"
                                     value={p.value}
-                                    placeholder={p.inputType === 'text' ? 'Enter finding...' : '0.00'}
+                                    readOnly={isCalc}
+                                    placeholder={isCalc ? 'Calculated on save' : p.inputType === 'text' ? 'Enter finding...' : '0.00'}
                                     onChange={(e) => handleParamChange(p.id, e.target.value)}
                                     onBlur={() => handleParamBlur(p.id)}
                                     className="input-control"
@@ -1436,6 +1512,15 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   {magnitudeWarning}
                                 </div>
                               )}
+                              {p.unitConflict && (
+                                <div style={{ fontSize: '11px', color: '#9a3412', marginTop: '5px' }}>
+                                  Saved value used {p.unitConflict.savedUnit || 'an unspecified unit'}; the current unit is {p.unitConflict.currentUnit || 'unspecified'}. Verify or clear the value before saving.
+                                  <label style={{ display: 'block', marginTop: '3px' }}>
+                                    <input type="checkbox" checked={p.unitConfirmed === true} onChange={event => setParams(prev => prev.map(item => item.id === p.id ? { ...item, unitConfirmed: event.target.checked } : item))} />{' '}
+                                    I verified this value in the current unit
+                                  </label>
+                                </div>
+                              )}
                             </td>
 
                             {/* Unit */}
@@ -1448,7 +1533,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 <button
                                   type="button"
                                   className="btn-icon"
-                                  title="Edit reference range"
+                                  title={status === 'Signed off' ? 'Signed reports cannot be edited' : 'Edit reference range'}
+                                  disabled={status === 'Signed off'}
                                   onClick={() => setNormalTarget(p)}
                                 >
                                   <Edit2 size={12} color="#94a3b8" />
@@ -1787,12 +1873,37 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         </div>
       </div>
 
-      {normalTarget && normalTarget.testId && <NormalValuesEditor testId={normalTarget.testId} parameterId={normalTarget.id} name={normalTarget.name} onClose={() => setNormalTarget(null)} onSaved={async () => {
+      {reorderTargetId && (() => {
+        const target = testGroups.find(group => group.id === reorderTargetId);
+        if (!target) return null;
+        const blocks = reorderBlocks(target.parameters);
+        return <Modal isOpen onClose={() => setReorderTargetId(null)} title={`Reorder ${target.name}`} footer={<button type="button" className="btn btn-primary" onClick={() => setReorderTargetId(null)}>Done</button>}>
+          <p>Move sections and individual parameters. Save the report to keep this order.</p>
+          {blocks.map((block, blockIndex) => <div key={block[0].id} style={{ border: '1px solid #e2e8f0', borderRadius: 6, padding: 8, marginBottom: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <strong style={{ flex: 1 }}>{block[0].groupBy || block[0].name}</strong>
+              {[-1, 1].map(direction => <button key={direction} type="button" disabled={blockIndex + direction < 0 || blockIndex + direction >= blocks.length} aria-label={`Move ${block[0].groupBy || block[0].name} ${direction < 0 ? 'up' : 'down'}`} onClick={() => {
+                const next = blocks.slice(); [next[blockIndex], next[blockIndex + direction]] = [next[blockIndex + direction], next[blockIndex]];
+                updateParameterOrder(target.id, next.flat());
+              }}>{direction < 0 ? '↑' : '↓'}</button>)}
+            </div>
+            {block[0].groupBy && block.map((item, childIndex) => <div key={item.id} style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 16, marginTop: 6 }}>
+              <span style={{ flex: 1 }}>{item.name}</span>
+              {[-1, 1].map(direction => <button key={direction} type="button" disabled={childIndex + direction < 0 || childIndex + direction >= block.length} aria-label={`Move ${item.name} ${direction < 0 ? 'up' : 'down'} within ${block[0].groupBy}`} onClick={() => {
+                const next = blocks.map(entries => entries.slice()); [next[blockIndex][childIndex], next[blockIndex][childIndex + direction]] = [next[blockIndex][childIndex + direction], next[blockIndex][childIndex]];
+                updateParameterOrder(target.id, next.flat());
+              }}>{direction < 0 ? '↑' : '↓'}</button>)}
+            </div>)}
+          </div>)}
+        </Modal>;
+      })()}
+      {normalTarget && normalTarget.testId && <NormalValuesEditor testId={normalTarget.testId} parameterId={normalTarget.id} name={normalTarget.name} caseId={caseId} snapshot={normalTarget.snapshotParameter} onClose={() => setNormalTarget(null)} onSaved={async () => {
         if (!caseId) throw new Error('A saved case is required to refresh the reference range.');
         const res = await pathologyApi.getParams(caseId);
         const fresh = res.data?.tests?.find((t: any) => (t.testId || t.id) === normalTarget.testId)?.parameters?.find((p: any) => p.id === normalTarget.id);
         if (!fresh) throw new Error('Saved, but could not refresh the parameter. Reload the page.');
         setParams(prev => prev.map(p => p.id === normalTarget.id && p.testId === normalTarget.testId ? { ...p, reference: fresh.referenceInterval || fresh.displayRange || '', displayRange: fresh.displayRange || '', lower: fresh.matchedRange?.lowerBound ?? 0, upper: fresh.matchedRange?.upperBound ?? 0, hasMatchedRange: Boolean(fresh.matchedRange) && fresh.selectType !== 'text', lowerOperator: fresh.matchedRange?.lowerOperator, upperOperator: fresh.matchedRange?.upperOperator } : p));
+        if (normalTarget.snapshotParameter) setStatus('In progress');
         showToast('Normal values updated');
       }} />}
       {/* Sign-off Confirmation Modal */}
@@ -1802,12 +1913,13 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           onClose={() => setIsSignOffConfirmOpen(false)}
           onConfirm={handleConfirmSignOff}
           title="Sign Off Diagnostic Report?"
-          message={`Are you sure you want to clinically authorize and sign off report #${regNo} for ${patientName}? An automated SMS and WhatsApp link will be issued to the patient.`}
-          confirmLabel="Sign Off & Deliver"
+          message={`Are you sure you want to clinically authorize and sign off report #${regNo} for ${patientName}?`}
+          confirmLabel="Sign Off"
           cancelLabel="Continue Editing"
           variant="warning"
         />
       )}
     </div>
+    </>
   );
 };

@@ -1,0 +1,40 @@
+import 'dotenv/config';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+
+const marker = JSON.parse(readFileSync(join(tmpdir(), 'medicalproject-e2e-schema.json'), 'utf8'));
+if (!/^codex_e2e_[a-f0-9]{24}$/.test(marker.schema)) throw new Error('Invalid isolated schema marker');
+const url = new URL(process.env.DATABASE_URL || ''); url.searchParams.set('schema', marker.schema);
+process.env.DATABASE_URL = url.toString(); process.env.NODE_ENV = 'test';
+const { prisma } = await import('../src/core/database/prisma.client.js');
+const { PathologyService } = await import('../src/modules/pathology/pathology.service.js');
+try {
+  const suffix = Date.now().toString();
+  const configured = await prisma.investigation.create({ data: { code: `MEMBER_${suffix}`, name: 'Configured test', department: 'Synthetic', specimen: 'Synthetic', container: 'Synthetic', rate: 0, parameters: { create: { code: `P_${suffix}`, name: 'Configured result', unit: 'mg/dL' } } }, include: { parameters: true } });
+  const fallback = await prisma.investigation.create({ data: { code: `FALLBACK_${suffix}`, name: 'Unconfigured test', department: 'Synthetic', specimen: 'Synthetic', container: 'Synthetic', rate: 0 } });
+  const patient = await prisma.patient.create({ data: { uhid: `MEMBER_${suffix}`, fullName: 'Synthetic Patient', age: 30, gender: 'Female', mobile: '' } });
+  const doctor = await prisma.doctor.create({ data: { id: `member-doc-${suffix}`, name: 'Synthetic Doctor', specialty: 'General', mobile: '' } });
+  const bill = await prisma.case.create({ data: { billNumber: `MEMBER_${suffix}`, uhid: patient.uhid, patientId: patient.id, doctorId: doctor.id, modality: 'LAB', reportStatus: 'Registered', grossAmount: 0, netPayable: 0, paidAmount: 0, balanceDue: 0, items: { create: [configured, fallback].map(t => ({ testId: t.id, testCode: t.code, testName: t.name, department: t.department, specimen: t.specimen, rate: 0, netAmount: 0, deliveryTime: new Date() })) } } });
+  const known = { parameterId: configured.parameters[0].id, testId: configured.id, value: '5' };
+  await assert.rejects(() => PathologyService.saveResults(bill.id, [known, { parameterId: 'invented', testId: configured.id, name: 'Invented', value: '9' }]), /billed test/);
+  await assert.rejects(() => PathologyService.saveResults(bill.id, [{ ...known, testId: fallback.id }]), /selected test/);
+  await assert.rejects(() => PathologyService.saveResults(bill.id, [{ parameterId: 'invented', testId: 'unbilled', name: 'Invented', value: '9' }]), /billed test/);
+  assert.equal(await prisma.clinicalResult.count({ where: { caseId: bill.id } }), 0);
+  await PathologyService.saveResults(bill.id, [known, { parameterId: `${fallback.id}_catalog`, testId: fallback.id, testName: 'Forged title', name: 'Catalog result', code: 'CATALOG', value: '7', referenceInterval: 'Forged range', flag: 'NORMAL' }]);
+  const saved = await prisma.clinicalResult.findUniqueOrThrow({ where: { caseId: bill.id } });
+  const rows = JSON.parse(saved.parameterValues || '[]');
+  assert.equal(rows.find((p: any) => p.code === 'CATALOG').testName, fallback.name);
+  assert.equal(rows.find((p: any) => p.code === 'CATALOG').referenceInterval, 'Not specified');
+  assert.equal(rows.find((p: any) => p.code === 'CATALOG').flag, 'UNSPECIFIED');
+  await PathologyService.saveResults(bill.id, [known, { parameterId: `${fallback.id}_catalog`, testId: fallback.id, name: 'Catalog result', code: 'CATALOG', value: '8' }, { parameterId: `${fallback.id}_another`, testId: fallback.id, name: 'Second result', code: 'SECOND', value: '9' }]);
+  const again = await prisma.clinicalResult.findUniqueOrThrow({ where: { caseId: bill.id } });
+  assert.equal(JSON.parse(again.parameterValues || '[]').find((p: any) => p.code === 'SECOND').testName, fallback.name);
+  const secondTest = await prisma.investigation.create({ data: { code: `MEMBER_OTHER_${suffix}`, name: configured.name, department: 'Synthetic', specimen: 'Synthetic', container: 'Synthetic', rate: 0, parameters: { create: { code: `OTHER_${suffix}`, name: 'Other result', unit: 'mg/dL' } } }, include: { parameters: true } });
+  const signed = await prisma.case.create({ data: { billNumber: `SIGNED_MEMBER_${suffix}`, uhid: patient.uhid, patientId: patient.id, doctorId: doctor.id, modality: 'LAB', reportStatus: 'Signed Off', grossAmount: 0, netPayable: 0, paidAmount: 0, balanceDue: 0, items: { create: [configured, secondTest].map(t => ({ testId: t.id, testCode: t.code, testName: t.name, department: t.department, specimen: t.specimen, rate: 0, netAmount: 0, deliveryTime: new Date() })) }, clinicalResult: { create: { isAuthorized: true, parameterValues: JSON.stringify([{ parameterId: configured.parameters[0].id, testId: configured.id, testName: configured.name, code: configured.parameters[0].code, name: 'Configured result', value: '5', unit: 'mg/dL' }, { parameterId: secondTest.parameters[0].id, testId: secondTest.id, testName: secondTest.name, code: secondTest.parameters[0].code, name: 'Other result', value: '9', unit: 'mg/dL' }]) } } } });
+  const signedWorksheet = await PathologyService.getResultsWorksheet(signed.id);
+  assert.deepEqual(signedWorksheet.tests.find(t => t.testId === configured.id)!.parameters.map(p => p.name), ['Configured result']);
+  assert.deepEqual(signedWorksheet.tests.find(t => t.testId === secondTest.id)!.parameters.map(p => p.name), ['Other result']);
+  console.log('Result entries are restricted to billed parameters and canonical fallback tests');
+} finally { await prisma.$disconnect(); }

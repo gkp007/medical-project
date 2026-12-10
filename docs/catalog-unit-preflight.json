@@ -1,0 +1,924 @@
+{
+  "mode": "preview",
+  "reconciliation": [
+    {
+      "code": "LS_6228818",
+      "parameter": "Gamma Glutamyl Transferase, GGT",
+      "parameterId": "4cd71fd4-a79e-40e1-8cf5-f4054bd5aecb",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228985",
+      "parameter": "Serum LDH",
+      "parameterId": "89073c5e-9bb6-499a-b557-434ceccc7ede",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228903",
+      "parameter": "Testosterone Total",
+      "parameterId": "5ebe5a7b-796a-4c99-9a5f-aae65641104a",
+      "oldUnit": "Index",
+      "newUnit": "ng/dL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228810",
+      "parameter": "Globulin",
+      "parameterId": "d8705d35-e7a2-417f-b78a-c4eb299c0346",
+      "oldUnit": "mg/dL",
+      "newUnit": "g/dL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228807",
+      "parameter": "Serum Amylase",
+      "parameterId": "469691f9-0a0e-45a9-a0b0-e4ad8c678abd",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228838",
+      "parameter": "Creatine Kinase",
+      "parameterId": "62dee1f1-ce45-403e-bea6-eabe7f895798",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228812",
+      "parameter": "Ferritin",
+      "parameterId": "71b9a32b-f0ad-4c55-9696-2eb24fad2226",
+      "oldUnit": "mg/dL",
+      "newUnit": "ng/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228855",
+      "parameter": "Total Iron Binding Capacity (TIBC)",
+      "parameterId": "8ff73344-a371-44d1-b551-d9a1914bce99",
+      "oldUnit": "mg/dL",
+      "newUnit": "µg/dL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228854",
+      "parameter": "Iron",
+      "parameterId": "3ed6e7c9-0178-4f7a-b36a-4a8af2bc85fd",
+      "oldUnit": "mg/dL",
+      "newUnit": "µg/dL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228856",
+      "parameter": "Transferrin Saturation",
+      "parameterId": "fe3a927c-1513-4d4c-a866-b277c36f5038",
+      "oldUnit": "mg/dL",
+      "newUnit": "%",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228948",
+      "parameter": "Thyroid-Stimulating Hormone, TSH",
+      "parameterId": "7bce8693-db25-4e04-a407-935bbdc1e25b",
+      "oldUnit": "ng/mL",
+      "newUnit": "mIU/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228845",
+      "parameter": "CA 125",
+      "parameterId": "d0715b29-7408-4a34-a87b-677ec7e0d2ad",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228811",
+      "parameter": "Lipase",
+      "parameterId": "0e140938-0d77-499c-abc1-774333139fe3",
+      "oldUnit": "mg/dL",
+      "newUnit": "U/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228885",
+      "parameter": "C-Reactive Protein, CRP (Quantitative)",
+      "parameterId": "cf4c2dd5-0184-4f67-ba59-c9c3946d2802",
+      "oldUnit": "Index",
+      "newUnit": "mg/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228862",
+      "parameter": "High-Sensitivity C-Reactive Protein",
+      "parameterId": "0fd44e55-6e1b-4b0e-9c0a-d6498fa49851",
+      "oldUnit": "mg/dL",
+      "newUnit": "mg/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228883",
+      "parameter": "Rheumatoid Factor, RA (Quantitative)",
+      "parameterId": "93677198-a023-417a-8550-7eb430cb07ab",
+      "oldUnit": "Index",
+      "newUnit": "IU/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228949",
+      "parameter": "Free Triiodothyronine l, FT3",
+      "parameterId": "a63c5ea3-473e-4f32-ac49-d2b7ca965e62",
+      "oldUnit": "ng/mL",
+      "newUnit": "pg/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228950",
+      "parameter": "Free Thyroxine, FT4",
+      "parameterId": "c709c6b9-8954-4140-82d7-5464ff34dbc6",
+      "oldUnit": "ng/mL",
+      "newUnit": "ng/dL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228864",
+      "parameter": "Ammonia",
+      "parameterId": "edf15481-1ed5-42d3-b1f1-27742359c2e1",
+      "oldUnit": "mg/dL",
+      "newUnit": "µmol/L",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228888",
+      "parameter": "Beta Human Chorionic Gonodotropin (HCG)",
+      "parameterId": "fafc1a62-2e97-40e9-a1c1-028b0a146b0a",
+      "oldUnit": "Index",
+      "newUnit": "mIU/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228841",
+      "parameter": "D-Dimer",
+      "parameterId": "f7ac6d05-59a0-4631-a430-ea2750366a6a",
+      "oldUnit": "mg/dL",
+      "newUnit": "µg/mL FEU",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228859",
+      "parameter": "eGFR",
+      "parameterId": "51c788a2-2e6a-4df2-ac57-ebf7e0af93b4",
+      "oldUnit": "mg/dL",
+      "newUnit": "mL/min/1.73 m²",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228967",
+      "parameter": "Serum Procalcitonin",
+      "parameterId": "96547208-a715-48d5-aa08-d0c0cfe5d19e",
+      "oldUnit": "mg/dL",
+      "newUnit": "ng/mL",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228876",
+      "parameter": "HBsAg",
+      "parameterId": "16a83833-d842-46b3-b12e-3c87e660ceb6",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228873",
+      "parameter": "Hepatitis C Virus, HCV",
+      "parameterId": "970bbfb1-459e-4ec9-aba1-d87c86def0a5",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228752",
+      "parameter": "Plasmodium falciparum \"Pf\"",
+      "parameterId": "3cb7f94e-88ab-487a-866b-88507939cde8",
+      "oldUnit": "g/dL",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228752",
+      "parameter": "Plasmodium vivax \"Pv\"",
+      "parameterId": "cdfeadb5-0022-462d-b7a6-799f5e23ed45",
+      "oldUnit": "g/dL",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228875",
+      "parameter": "VDRL",
+      "parameterId": "5bba9862-73d2-4635-9ce5-5d9730eaec8d",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228886",
+      "parameter": "Dengue NS1 Antigen",
+      "parameterId": "11c7c4a1-8aaf-4dfd-83a5-e36bb96d32a1",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228913",
+      "parameter": "Dengue IgM",
+      "parameterId": "3473bb5c-d1fb-41c0-afef-7a4ba00db788",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228912",
+      "parameter": "Dengue IgG",
+      "parameterId": "65e7aaac-17cc-4998-ab4c-3c71d2c38abc",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228872",
+      "parameter": "HIV - 1",
+      "parameterId": "b2e73a75-cc87-4fd9-86e2-252d6b01343d",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    },
+    {
+      "code": "LS_6228872",
+      "parameter": "HIV - 2",
+      "parameterId": "f27b86bc-96fd-4df4-9a32-5daa90bf4dcf",
+      "oldUnit": "Index",
+      "newUnit": "",
+      "status": "ready",
+      "ranges": 0
+    }
+  ],
+  "plan": [
+    {
+      "code": "LS_6228818",
+      "fieldId": "9446549",
+      "parameter": "Gamma Glutamyl Transferase, GGT",
+      "oldUnit": "mg/dL",
+      "unit": "U/L",
+      "sourceUnit": "IU/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 9,
+          "upperBound": 48,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Approx. 9–48\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":8,\"sourceName\":\"GGT\",\"sourceReference\":\"Approx. 9–48\",\"sourceUnit\":\"U/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Sex- and method-dependent\",\"sourceLabsmartField\":\"9446549\",\"sourceLabsmartUnit\":\"IU/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228985",
+      "fieldId": "9446835",
+      "parameter": "Serum LDH",
+      "oldUnit": "mg/dL",
+      "unit": "U/L",
+      "sourceUnit": "U/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 140,
+          "upperBound": 280,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Approx. 140–280\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":13,\"sourceName\":\"LDH\",\"sourceReference\":\"Approx. 140–280\",\"sourceUnit\":\"U/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Strongly method-dependent; haemolysis affects result\",\"sourceLabsmartField\":\"9446835\",\"sourceLabsmartUnit\":\"U/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228903",
+      "fieldId": "9446666",
+      "parameter": "Testosterone Total",
+      "oldUnit": "Index",
+      "unit": "ng/dL",
+      "sourceUnit": "ng/dl",
+      "ranges": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 300,
+          "upperBound": 1000,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Approx. 300–1,000\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Thyroid & Hormones\",\"sourceRow\":9,\"sourceName\":\"Total testosterone (male)\",\"sourceReference\":\"Approx. 300–1,000\",\"sourceUnit\":\"ng/dL\",\"sourcePopulation\":\"Adult male\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Morning sample; age- and assay-specific\",\"sourceLabsmartField\":\"9446666\",\"sourceLabsmartUnit\":\"ng/dl\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228810",
+      "fieldId": "9446539",
+      "parameter": "Globulin",
+      "oldUnit": "mg/dL",
+      "unit": "g/dL",
+      "sourceUnit": "g/dl",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 2,
+          "upperBound": 3.5,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"2.0–3.5\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":11,\"sourceName\":\"Globulin\",\"sourceReference\":\"2.0–3.5\",\"sourceUnit\":\"g/dL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Often calculated\",\"sourceLabsmartField\":\"9446539\",\"sourceLabsmartUnit\":\"g/dl\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228807",
+      "fieldId": "9446535",
+      "parameter": "Serum Amylase",
+      "oldUnit": "mg/dL",
+      "unit": "U/L",
+      "sourceUnit": "IU/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 30,
+          "upperBound": 110,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"30–110\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":2,\"sourceName\":\"Amylase\",\"sourceReference\":\"30–110\",\"sourceUnit\":\"U/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method-specific\",\"sourceLabsmartField\":\"9446535\",\"sourceLabsmartUnit\":\"IU/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228838",
+      "fieldId": "9446569",
+      "parameter": "Creatine Kinase",
+      "oldUnit": "mg/dL",
+      "unit": "U/L",
+      "sourceUnit": "IU/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 30,
+          "upperBound": 200,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Approx. 30–200\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":4,\"sourceName\":\"CK / CPK total\",\"sourceReference\":\"Approx. 30–200\",\"sourceUnit\":\"U/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Sex, muscle mass and activity affect\",\"sourceLabsmartField\":\"9446569\",\"sourceLabsmartUnit\":\"IU/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228812",
+      "fieldId": "9446541",
+      "parameter": "Ferritin",
+      "oldUnit": "mg/dL",
+      "unit": "ng/mL",
+      "sourceUnit": "ng/mL",
+      "ranges": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 30,
+          "upperBound": 400,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"30–400\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":6,\"sourceName\":\"Ferritin (male)\",\"sourceReference\":\"30–400\",\"sourceUnit\":\"ng/mL\",\"sourcePopulation\":\"Adult male\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Inflammation can elevate ferritin\",\"sourceLabsmartField\":\"9446541\",\"sourceLabsmartUnit\":\"ng/mL\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 15,
+          "upperBound": 150,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"15–150\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":7,\"sourceName\":\"Ferritin (female)\",\"sourceReference\":\"15–150\",\"sourceUnit\":\"ng/mL\",\"sourcePopulation\":\"Adult female\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Menstrual status and inflammation affect\",\"sourceLabsmartField\":\"9446541\",\"sourceLabsmartUnit\":\"ng/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228855",
+      "fieldId": "9446601",
+      "parameter": "Total Iron Binding Capacity (TIBC)",
+      "oldUnit": "mg/dL",
+      "unit": "µg/dL",
+      "sourceUnit": "μg/dl",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 250,
+          "upperBound": 450,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"250–450\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":4,\"sourceName\":\"TIBC\",\"sourceReference\":\"250–450\",\"sourceUnit\":\"µg/dL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method-specific\",\"sourceLabsmartField\":\"9446601\",\"sourceLabsmartUnit\":\"μg/dl\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228854",
+      "fieldId": "9446600",
+      "parameter": "Iron",
+      "oldUnit": "mg/dL",
+      "unit": "µg/dL",
+      "sourceUnit": "μg/dl",
+      "ranges": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 65,
+          "upperBound": 175,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"65–175\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":2,\"sourceName\":\"Serum iron (male)\",\"sourceReference\":\"65–175\",\"sourceUnit\":\"µg/dL\",\"sourcePopulation\":\"Adult male\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Diurnal variation\",\"sourceLabsmartField\":\"9446600\",\"sourceLabsmartUnit\":\"μg/dl\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 50,
+          "upperBound": 170,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"50–170\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":3,\"sourceName\":\"Serum iron (female)\",\"sourceReference\":\"50–170\",\"sourceUnit\":\"µg/dL\",\"sourcePopulation\":\"Adult female\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Diurnal variation\",\"sourceLabsmartField\":\"9446600\",\"sourceLabsmartUnit\":\"μg/dl\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228856",
+      "fieldId": "9446602",
+      "parameter": "Transferrin Saturation",
+      "oldUnit": "mg/dL",
+      "unit": "%",
+      "sourceUnit": "%",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 20,
+          "upperBound": 50,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"20–50\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":5,\"sourceName\":\"Transferrin saturation\",\"sourceReference\":\"20–50\",\"sourceUnit\":\"%\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Calculated\",\"sourceNote\":\"Calculated from iron/TIBC\",\"sourceLabsmartField\":\"9446602\",\"sourceLabsmartUnit\":\"%\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228948",
+      "fieldId": "9446787",
+      "parameter": "Thyroid-Stimulating Hormone, TSH",
+      "oldUnit": "ng/mL",
+      "unit": "mIU/L",
+      "sourceUnit": "µIU/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.4,
+          "upperBound": 4,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"non_pregnant\",\"displayRange\":\"0.4–4.0\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Thyroid & Hormones\",\"sourceRow\":2,\"sourceName\":\"TSH\",\"sourceReference\":\"0.4–4.0\",\"sourceUnit\":\"mIU/L\",\"sourcePopulation\":\"Non-pregnant adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Pregnancy and age-specific intervals required\",\"sourceLabsmartField\":\"9446787\",\"sourceLabsmartUnit\":\"µIU/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228845",
+      "fieldId": "9446582",
+      "parameter": "CA 125",
+      "oldUnit": "mg/dL",
+      "unit": "U/mL",
+      "sourceUnit": "U/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 35,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<35\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":15,\"sourceName\":\"CA-125\",\"sourceReference\":\"<35\",\"sourceUnit\":\"U/mL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Not a standalone ovarian cancer screening test\",\"sourceLabsmartField\":\"9446582\",\"sourceLabsmartUnit\":\"U/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228811",
+      "fieldId": "9446540",
+      "parameter": "Lipase",
+      "oldUnit": "mg/dL",
+      "unit": "U/L",
+      "sourceUnit": "U/I",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 13,
+          "upperBound": 60,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"13–60\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":3,\"sourceName\":\"Lipase\",\"sourceReference\":\"13–60\",\"sourceUnit\":\"U/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method-specific\",\"sourceLabsmartField\":\"9446540\",\"sourceLabsmartUnit\":\"U/I\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228885",
+      "fieldId": "9446641",
+      "parameter": "C-Reactive Protein, CRP (Quantitative)",
+      "oldUnit": "Index",
+      "unit": "mg/L",
+      "sourceUnit": "mg/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 5,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<5\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Inflammation & Coag\",\"sourceRow\":2,\"sourceName\":\"CRP\",\"sourceReference\":\"<5\",\"sourceUnit\":\"mg/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Inflammation marker; method-specific\",\"sourceLabsmartField\":\"9446641\",\"sourceLabsmartUnit\":\"mg/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228862",
+      "fieldId": "9446608",
+      "parameter": "High-Sensitivity C-Reactive Protein",
+      "oldUnit": "mg/dL",
+      "unit": "mg/L",
+      "sourceUnit": "mg/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 1,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<1\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Inflammation & Coag\",\"sourceRow\":3,\"sourceName\":\"hs-CRP\",\"sourceReference\":\"<1\",\"sourceUnit\":\"mg/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Cardiovascular risk category: <1 lower, 1–3 average, >3 higher; not during acute infection\",\"sourceLabsmartField\":\"9446608\",\"sourceLabsmartUnit\":\"mg/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228883",
+      "fieldId": "9446639",
+      "parameter": "Rheumatoid Factor, RA (Quantitative)",
+      "oldUnit": "Index",
+      "unit": "IU/mL",
+      "sourceUnit": "IU/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 14,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<14\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":14,\"sourceName\":\"Rheumatoid factor\",\"sourceReference\":\"<14\",\"sourceUnit\":\"IU/mL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Assay-specific; negative does not exclude rheumatoid arthritis\",\"sourceLabsmartField\":\"9446639\",\"sourceLabsmartUnit\":\"IU/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228949",
+      "fieldId": "9446788",
+      "parameter": "Free Triiodothyronine l, FT3",
+      "oldUnit": "ng/mL",
+      "unit": "pg/mL",
+      "sourceUnit": "pg/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 2.3,
+          "upperBound": 4.2,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"2.3–4.2\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Thyroid & Hormones\",\"sourceRow\":5,\"sourceName\":\"Free T3\",\"sourceReference\":\"2.3–4.2\",\"sourceUnit\":\"pg/mL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method-specific\",\"sourceLabsmartField\":\"9446788\",\"sourceLabsmartUnit\":\"pg/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228950",
+      "fieldId": "9446789",
+      "parameter": "Free Thyroxine, FT4",
+      "oldUnit": "ng/mL",
+      "unit": "ng/dL",
+      "sourceUnit": "pg/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.8,
+          "upperBound": 1.8,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"0.8–1.8\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Thyroid & Hormones\",\"sourceRow\":6,\"sourceName\":\"Free T4\",\"sourceReference\":\"0.8–1.8\",\"sourceUnit\":\"ng/dL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method-specific\",\"sourceLabsmartField\":\"9446789\",\"sourceLabsmartUnit\":\"pg/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228864",
+      "fieldId": "9446610",
+      "parameter": "Ammonia",
+      "oldUnit": "mg/dL",
+      "unit": "µmol/L",
+      "sourceUnit": "µmol/L",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 15,
+          "upperBound": 45,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Approx. 15–45\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":9,\"sourceName\":\"Ammonia\",\"sourceReference\":\"Approx. 15–45\",\"sourceUnit\":\"µmol/L\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Plasma\",\"sourceNote\":\"Strict rapid processing; method-specific\",\"sourceLabsmartField\":\"9446610\",\"sourceLabsmartUnit\":\"µmol/L\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228888",
+      "fieldId": "9446646",
+      "parameter": "Beta Human Chorionic Gonodotropin (HCG)",
+      "oldUnit": "Index",
+      "unit": "mIU/mL",
+      "sourceUnit": "mIU/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 5,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"non_pregnant\",\"displayRange\":\"<5\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Other Biochemistry\",\"sourceRow\":11,\"sourceName\":\"Beta-hCG (non-pregnant)\",\"sourceReference\":\"<5\",\"sourceUnit\":\"mIU/mL\",\"sourcePopulation\":\"Non-pregnant adult\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Pregnancy interpretation depends on gestational age and serial values\",\"sourceLabsmartField\":\"9446646\",\"sourceLabsmartUnit\":\"mIU/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228841",
+      "fieldId": "9446578",
+      "parameter": "D-Dimer",
+      "oldUnit": "mg/dL",
+      "unit": "µg/mL FEU",
+      "sourceUnit": "μg FEU/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0.5,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<0.5\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Inflammation & Coag\",\"sourceRow\":8,\"sourceName\":\"D-dimer\",\"sourceReference\":\"<0.5\",\"sourceUnit\":\"µg/mL FEU\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Citrated plasma\",\"sourceNote\":\"Assay units/cut-off vary; age-adjusted rules in selected patients\",\"sourceLabsmartField\":\"9446578\",\"sourceLabsmartUnit\":\"μg FEU/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228859",
+      "fieldId": "9446605",
+      "parameter": "eGFR",
+      "oldUnit": "mg/dL",
+      "unit": "mL/min/1.73 m²",
+      "sourceUnit": "ml/min/1.73m^2",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 90,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"≥90\",\"lowerOperator\":\"gte\",\"upperOperator\":\"none\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":6,\"sourceName\":\"eGFR\",\"sourceReference\":\"≥90\",\"sourceUnit\":\"mL/min/1.73 m²\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Calculated from creatinine\",\"sourceNote\":\"≥90 is generally normal if no other kidney damage; interpret with urine markers and persistence\",\"sourceLabsmartField\":\"9446605\",\"sourceLabsmartUnit\":\"ml/min/1.73m^2\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228967",
+      "fieldId": "9446813",
+      "parameter": "Serum Procalcitonin",
+      "oldUnit": "mg/dL",
+      "unit": "ng/mL",
+      "sourceUnit": "ng/mL",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0.1,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"<0.1\",\"lowerOperator\":\"none\",\"upperOperator\":\"lt\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Inflammation & Coag\",\"sourceRow\":4,\"sourceName\":\"Procalcitonin\",\"sourceReference\":\"<0.1\",\"sourceUnit\":\"ng/mL\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Clinical decision thresholds depend on setting\",\"sourceLabsmartField\":\"9446813\",\"sourceLabsmartUnit\":\"ng/mL\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228876",
+      "fieldId": "9446630",
+      "parameter": "HBsAg",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":5,\"sourceName\":\"HBsAg\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Reactive result requires appropriate confirmation/clinical pathway\",\"sourceLabsmartField\":\"9446630\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228873",
+      "fieldId": "9446625",
+      "parameter": "Hepatitis C Virus, HCV",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":6,\"sourceName\":\"Anti-HCV\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Reactive antibody does not prove current viraemia; HCV RNA as indicated\",\"sourceLabsmartField\":\"9446625\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228752",
+      "fieldId": "9446464",
+      "parameter": "Plasmodium falciparum \"Pf\"",
+      "oldUnit": "g/dL",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Negative\",\"textualNormal\":\"Negative\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":11,\"sourceName\":\"Malaria antigen\",\"sourceReference\":\"Negative\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Whole blood\",\"sourceNote\":\"Microscopy/RDT per clinical protocol\",\"sourceLabsmartField\":\"9446464\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228752",
+      "fieldId": "9446465",
+      "parameter": "Plasmodium vivax \"Pv\"",
+      "oldUnit": "g/dL",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Negative\",\"textualNormal\":\"Negative\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":11,\"sourceName\":\"Malaria antigen\",\"sourceReference\":\"Negative\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Whole blood\",\"sourceNote\":\"Microscopy/RDT per clinical protocol\",\"sourceLabsmartField\":\"9446465\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228875",
+      "fieldId": "9446629",
+      "parameter": "VDRL",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":7,\"sourceName\":\"VDRL / RPR\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative/titre\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Reactive results need confirmatory treponemal testing\",\"sourceLabsmartField\":\"9446629\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228886",
+      "fieldId": "9446642",
+      "parameter": "Dengue NS1 Antigen",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Negative\",\"textualNormal\":\"Negative\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":8,\"sourceName\":\"Dengue NS1 antigen\",\"sourceReference\":\"Negative\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"Acute illness; timing dependent\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Interpret by illness day and local algorithm\",\"sourceLabsmartField\":\"9446642\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228913",
+      "fieldId": "9446678",
+      "parameter": "Dengue IgM",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Negative\",\"textualNormal\":\"Negative\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":9,\"sourceName\":\"Dengue IgM\",\"sourceReference\":\"Negative\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"Timing dependent\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Early negative does not exclude dengue\",\"sourceLabsmartField\":\"9446678\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228912",
+      "fieldId": "9446677",
+      "parameter": "Dengue IgG",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Negative\",\"textualNormal\":\"Negative\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":10,\"sourceName\":\"Dengue IgG\",\"sourceReference\":\"Negative\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"Timing dependent\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"May indicate past infection or secondary response\",\"sourceLabsmartField\":\"9446677\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228872",
+      "fieldId": "9446623",
+      "parameter": "HIV - 1",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":4,\"sourceName\":\"HIV-1/2 screening\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Reactive screen requires testing algorithm/confirmation\",\"sourceLabsmartField\":\"9446623\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228872",
+      "fieldId": "9446624",
+      "parameter": "HIV - 2",
+      "oldUnit": "Index",
+      "unit": "",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 0,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0,
+          "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":4,\"sourceName\":\"HIV-1/2 screening\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Reactive screen requires testing algorithm/confirmation\",\"sourceLabsmartField\":\"9446624\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    }
+  ],
+  "sourceConflicts": [
+    {
+      "code": "LS_6228811",
+      "note": "Workbook U/L takes precedence; Labsmart exports U/I. Labsmart values are not converted or imported."
+    },
+    {
+      "code": "LS_6228950",
+      "note": "Workbook ng/dL takes precedence; Labsmart exports pg/mL. Labsmart values are not converted or imported."
+    }
+  ]
+}

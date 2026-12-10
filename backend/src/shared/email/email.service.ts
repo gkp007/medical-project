@@ -16,6 +16,28 @@ export interface EmailOptions {
 export class EmailService {
   private static transporter: any = null;
 
+  /** Report delivery must never fall back to a simulated transporter. */
+  public static async sendReportAttachment(to: string, filename: string, content: Buffer): Promise<void> {
+    const settings = await prisma.clinicSetting.findFirst();
+    const useClinicSettings = Boolean(settings?.smtpHost && settings?.smtpUser && settings?.smtpPassword);
+    const host = useClinicSettings ? settings!.smtpHost : process.env.SMTP_HOST;
+    const user = useClinicSettings ? settings!.smtpUser : process.env.SMTP_USER;
+    const pass = useClinicSettings ? settings!.smtpPassword : process.env.SMTP_PASS;
+    const port = useClinicSettings ? (settings!.smtpPort || 587) : (Number(process.env.SMTP_PORT) || 587);
+    if (!host || !user || !pass) throw new Error('SMTP is not configured');
+    const allowInsecureLoopbackTest = process.env.NODE_ENV === 'test' && process.env.SMTP_ALLOW_INSECURE_TEST === 'true' && ['127.0.0.1', 'localhost', '::1'].includes(host);
+    const transporter = nodemailer.createTransport({ host, port, secure: port === 465, requireTLS: port !== 465 && !allowInsecureLoopbackTest, auth: { user, pass } });
+    const from = (useClinicSettings ? settings?.smtpSenderEmail : undefined) || user;
+    try {
+      const info = await transporter.sendMail({ from, to, subject: 'Laboratory report', text: 'Please find your authorized laboratory report attached.', attachments: [{ filename, content, contentType: 'application/pdf' }] });
+      if (!info.accepted?.length) throw new Error('Mail server did not accept the recipient');
+      try { await prisma.notificationLog.create({ data: { channel: 'EMAIL', recipient: to, subject: 'Laboratory report', content: 'Authorized report attachment', status: 'SENT', metadata: JSON.stringify({ messageId: info.messageId }) } }); } catch { console.error('[EmailService] Could not record accepted report email'); }
+    } catch (error) {
+      try { await prisma.notificationLog.create({ data: { channel: 'EMAIL', recipient: to, subject: 'Laboratory report', content: 'Authorized report attachment', status: 'FAILED' } }); } catch {}
+      throw error;
+    } finally { transporter.close(); }
+  }
+
   private static async getTransporter(): Promise<any> {
     if (this.transporter) {
       return this.transporter;
@@ -29,6 +51,7 @@ export class EmailService {
           host: settings.smtpHost,
           port: settings.smtpPort || 587,
           secure: (settings.smtpPort || 587) === 465,
+          requireTLS: (settings.smtpPort || 587) !== 465,
           auth: {
             user: settings.smtpUser,
             pass: settings.smtpPassword,
@@ -43,6 +66,7 @@ export class EmailService {
           host: process.env.SMTP_HOST,
           port: Number(process.env.SMTP_PORT) || 587,
           secure: Number(process.env.SMTP_PORT) === 465,
+          requireTLS: Number(process.env.SMTP_PORT) !== 465,
           auth: {
             user: process.env.SMTP_USER,
             pass: process.env.SMTP_PASS,
@@ -51,19 +75,10 @@ export class EmailService {
         return this.transporter;
       }
 
-      // 3. Fallback: Create fast JSON transporter for dev mode
-      this.transporter = nodemailer.createTransport({
-        jsonTransport: true,
-      });
-
-      return this.transporter;
+      throw new Error('SMTP is not configured');
 
     } catch (err) {
-      console.warn('[EmailService] Transporter initialization warning, using json transport fallback:', err);
-      this.transporter = nodemailer.createTransport({
-        jsonTransport: true,
-      });
-      return this.transporter;
+      throw err;
     }
   }
 
@@ -76,9 +91,7 @@ export class EmailService {
 
       const transporter = await this.getTransporter();
 
-      let info: any;
-      try {
-        info = await transporter.sendMail({
+      const info = await transporter.sendMail({
           from,
           to: options.to,
           subject: options.subject,
@@ -86,10 +99,7 @@ export class EmailService {
           html: options.html,
           attachments: options.attachments,
         });
-      } catch (sendError: any) {
-        console.warn('[EmailService] Direct SMTP send failed, falling back to simulated logger:', sendError.message);
-        info = { messageId: `SIM-${Date.now()}` };
-      }
+      if (!info.accepted?.length) throw new Error('Mail server did not accept the recipient');
 
       // Record in NotificationLog
       await prisma.notificationLog.create({
@@ -100,7 +110,7 @@ export class EmailService {
           content: options.text || options.subject,
           status: 'SENT',
           metadata: JSON.stringify({
-            messageId: info?.messageId || 'MOCK-ID',
+            messageId: info.messageId,
             timestamp: new Date().toISOString(),
           }),
         },

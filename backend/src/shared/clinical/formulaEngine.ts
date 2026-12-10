@@ -72,13 +72,8 @@ export class ClinicalFormulaEngine {
    * Circular dependencies are broken gracefully (appended at the end).
    */
   static resolveEvaluationOrder(parameters: FormulaParameter[]): FormulaParameter[] {
-    const codeToParam = new Map<string, FormulaParameter>();
-    const paramCodes = new Set<string>();
-
-    for (const p of parameters) {
-      codeToParam.set(p.code, p);
-      paramCodes.add(p.code);
-    }
+    const byCode = new Map<string, FormulaParameter[]>();
+    for (const p of parameters) byCode.set(p.code, [...(byCode.get(p.code) || []), p]);
 
     // Separate non-calculated (direct entry) from calculated (formula-derived)
     const directParams: FormulaParameter[] = [];
@@ -98,36 +93,35 @@ export class ClinicalFormulaEngine {
 
     // Build adjacency list: edges from dependency → dependent
     // inDegree counts how many unresolved deps each formula param has
-    const inDegree = new Map<string, number>();
-    const dependents = new Map<string, string[]>(); // dep code → list of param codes that depend on it
+    const inDegree = new Map<FormulaParameter, number>();
+    const dependents = new Map<FormulaParameter, FormulaParameter[]>();
 
     for (const p of formulaParams) {
-      const deps = this.extractDependencies(p.formula!).filter(d => paramCodes.has(d) && d !== p.code);
-      // Only count dependencies that are themselves calculated (direct params are always available)
-      const calculatedDeps = deps.filter(d => {
-        const dp = codeToParam.get(d);
-        return dp && dp.isCalculated && dp.formula;
+      const deps = this.extractDependencies(p.formula!);
+      const calculatedDeps = deps.flatMap(code => {
+        const matches = byCode.get(code) || [];
+        return matches.length === 1 && matches[0] !== p && matches[0].isCalculated && matches[0].formula ? [matches[0]] : [];
       });
-      inDegree.set(p.code, calculatedDeps.length);
+      inDegree.set(p, calculatedDeps.length);
 
       for (const dep of calculatedDeps) {
         if (!dependents.has(dep)) dependents.set(dep, []);
-        dependents.get(dep)!.push(p.code);
+        dependents.get(dep)!.push(p);
       }
     }
 
     // Kahn's BFS
-    const queue: string[] = [];
+    const queue: FormulaParameter[] = [];
     for (const p of formulaParams) {
-      if ((inDegree.get(p.code) || 0) === 0) {
-        queue.push(p.code);
+      if ((inDegree.get(p) || 0) === 0) {
+        queue.push(p);
       }
     }
 
-    const sortedFormulaCodes: string[] = [];
+    const sortedFormulaParams: FormulaParameter[] = [];
     while (queue.length > 0) {
       const current = queue.shift()!;
-      sortedFormulaCodes.push(current);
+      sortedFormulaParams.push(current);
 
       const deps = dependents.get(current) || [];
       for (const dep of deps) {
@@ -141,16 +135,12 @@ export class ClinicalFormulaEngine {
 
     // Append any remaining (circular dependency) params at the end gracefully
     for (const p of formulaParams) {
-      if (!sortedFormulaCodes.includes(p.code)) {
-        sortedFormulaCodes.push(p.code);
+      if (!sortedFormulaParams.includes(p)) {
+        sortedFormulaParams.push(p);
       }
     }
 
     // Final ordered list: direct params first, then sorted formula params
-    const sortedFormulaParams = sortedFormulaCodes
-      .map(code => codeToParam.get(code)!)
-      .filter(Boolean);
-
     return [...directParams, ...sortedFormulaParams];
   }
 

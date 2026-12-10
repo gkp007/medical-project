@@ -139,6 +139,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [billFinancials, setBillFinancials] = useState({
     gross: 0,
     discount: 0,
+    collectionCharge: 0,
     net: 0,
     paid: 0,
     due: 0
@@ -228,6 +229,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
           setBillFinancials({
             gross: Number(c.grossAmount || 0),
             discount: Number(c.discountAmount || 0),
+            collectionCharge: Math.max(0, Math.round((Number(c.netPayable || 0) - Number(c.grossAmount || 0) + Number(c.discountAmount || 0)) * 100) / 100),
             net: Number(c.netPayable ?? c.netAmount ?? 0),
             paid: Number(c.paidAmount || 0),
             due: Number(c.balanceDue || 0),
@@ -721,6 +723,16 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                     <span>- Rs.{billFinancials.discount.toFixed(2)}</span>
                   </div>
                 )}
+                {billFinancials.collectionCharge > 0 && (
+                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                    <span style={{ fontWeight: 600 }}>Collection charge</span>
+                    <span>Rs.{billFinancials.collectionCharge.toFixed(2)}</span>
+                  </div>
+                )}
+                <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                  <span style={{ fontWeight: 600 }}>Net payable</span>
+                  <span>Rs.{billFinancials.net.toFixed(2)}</span>
+                </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
                   <span style={{ fontWeight: 600 }}>Amount paid</span>
                   <span>Rs.{billFinancials.paid.toFixed(2)}</span>

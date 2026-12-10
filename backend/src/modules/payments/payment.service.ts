@@ -38,7 +38,8 @@ export class PaymentService {
       data.amount,
       data.mode || 'Cash',
       data.receivedBy,
-      data.note
+      data.note,
+      data.referenceNo
     );
   }
 

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import DOMPurify from 'dompurify';
 import { Card } from '../../components/atoms/Card';
 import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
@@ -449,8 +450,9 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
 
   useEffect(() => {
     if (isTestModalOpen && testModalMode !== 'create_select_type' && selectedNewType === 'Document' && docEditorRef.current) {
-      if (docEditorRef.current.innerHTML !== formDefaultResult) {
-        docEditorRef.current.innerHTML = formDefaultResult || '';
+      const safeResult = DOMPurify.sanitize(formDefaultResult || '');
+      if (docEditorRef.current.innerHTML !== safeResult) {
+        docEditorRef.current.innerHTML = safeResult;
       }
     }
   }, [isTestModalOpen, testModalMode, selectedNewType]);
@@ -941,7 +943,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                 {activeTest.defaultResultText && /<[a-z][\s\S]*>/i.test(activeTest.defaultResultText) ? (
                   <div
                     style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '14px', fontSize: '12px', lineHeight: '1.6', color: '#334155' }}
-                    dangerouslySetInnerHTML={{ __html: activeTest.defaultResultText }}
+                    dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(activeTest.defaultResultText) }}
                   />
                 ) : (
                   <pre style={{ backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', padding: '14px', fontSize: '12px', lineHeight: '1.6', color: '#334155', whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>

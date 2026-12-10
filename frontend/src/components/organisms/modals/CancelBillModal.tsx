@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Modal } from '../../atoms/Modal';
 import { Button } from '../../atoms/Button';
 import { AlertTriangle, Ban } from 'lucide-react';
@@ -24,14 +24,17 @@ export const CancelBillModal: React.FC<CancelBillModalProps> = ({
 }) => {
   const [reason, setReason] = useState('Patient cancelled test');
   const [notes, setNotes] = useState('');
-  const [issueRefund, setIssueRefund] = useState(true);
+
+  useEffect(() => {
+    if (isOpen) { setReason('Patient cancelled test / Left without giving sample'); setNotes(''); }
+  }, [isOpen, billData?.id]);
 
   if (!isOpen || !billData) return null;
 
   const handleCancelSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (onConfirmCancel) {
-      onConfirmCancel(billData.id, reason, issueRefund ? billData.paidAmount : 0);
+      onConfirmCancel(billData.id, [reason, notes.trim()].filter(Boolean).join(' — '), 0);
     }
     onClose();
   };
@@ -110,15 +113,8 @@ export const CancelBillModal: React.FC<CancelBillModalProps> = ({
         </div>
 
         {billData.paidAmount > 0 && (
-          <div style={{ backgroundColor: '#f8fafc', padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#334155', cursor: 'pointer' }}>
-              <input
-                type="checkbox"
-                checked={issueRefund}
-                onChange={(e) => setIssueRefund(e.target.checked)}
-              />
-              <span>Issue full cashier refund of <strong>Rs. {billData.paidAmount}</strong></span>
-            </label>
+          <div style={{ backgroundColor: '#f8fafc', padding: '12px', borderRadius: '6px', border: '1px solid #e2e8f0', fontSize: '13px' }}>
+            Rs. {billData.paidAmount} will be marked as refund pending. Record the refund after the money has been returned.
           </div>
         )}
 

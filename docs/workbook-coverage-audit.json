@@ -1,0 +1,1766 @@
+{
+  "description": "Source-row coverage by staged migration plans. Mapping does not mean a range is applied or clinically verified.",
+  "rowsTotal": 131,
+  "rowsMapped": 95,
+  "rowsUnmapped": 36,
+  "rows": [
+    {
+      "sheet": "CBC & Haematology",
+      "row": 2,
+      "name": "Haemoglobin (adult male)",
+      "reference": "13.5–17.5",
+      "unit": "g/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228737"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 3,
+      "name": "Haemoglobin (adult female)",
+      "reference": "12.0–15.5",
+      "unit": "g/dL",
+      "population": "Adult female, non-pregnant",
+      "plans": [
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228737"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 4,
+      "name": "RBC count (male)",
+      "reference": "4.5–5.9",
+      "unit": "×10^6/µL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228755"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 5,
+      "name": "RBC count (female)",
+      "reference": "4.1–5.1",
+      "unit": "×10^6/µL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228755"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 6,
+      "name": "WBC count",
+      "reference": "4.0–11.0",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228738"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228763"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228738"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 7,
+      "name": "Platelet count",
+      "reference": "150–450",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228746"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228866"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228746"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 8,
+      "name": "Haematocrit / PCV (male)",
+      "reference": "41–53",
+      "unit": "%",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228930"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228756"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 9,
+      "name": "Haematocrit / PCV (female)",
+      "reference": "36–46",
+      "unit": "%",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228930"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228756"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 10,
+      "name": "MCV",
+      "reference": "80–100",
+      "unit": "fL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228757"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228930"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228757"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 11,
+      "name": "MCH",
+      "reference": "27–33",
+      "unit": "pg",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228930"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228758"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 12,
+      "name": "MCHC",
+      "reference": "32–36",
+      "unit": "g/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228743"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 13,
+      "name": "RDW-CV",
+      "reference": "11.5–14.5",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228839"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228765"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 14,
+      "name": "Neutrophils",
+      "reference": "40–70",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228739"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228739_9446441"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 15,
+      "name": "Lymphocytes",
+      "reference": "20–40",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228739"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228739_9446442"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 16,
+      "name": "Monocytes",
+      "reference": "2–8",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228739"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228739_9446444"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 17,
+      "name": "Eosinophils",
+      "reference": "1–6",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228739"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228739_9446443"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 18,
+      "name": "Basophils",
+      "reference": "0–1",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228739"
+        },
+        {
+          "plan": "cbc-master",
+          "code": "CBC_6228739_9446445"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 19,
+      "name": "Absolute neutrophil count (ANC)",
+      "reference": "1.5–7.5",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228740"
+        },
+        {
+          "plan": "cbc-absolute-master-requires-priced-target",
+          "code": "CBCABS_6228740_9446446"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 20,
+      "name": "Absolute lymphocyte count",
+      "reference": "1.0–4.0",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228740"
+        },
+        {
+          "plan": "cbc-absolute-master-requires-priced-target",
+          "code": "CBCABS_6228740_9446447"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 21,
+      "name": "Absolute eosinophil count",
+      "reference": "0–0.5",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228740"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228747"
+        },
+        {
+          "plan": "cbc-absolute-master-requires-priced-target",
+          "code": "CBCABS_6228740_9446448"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 22,
+      "name": "Reticulocyte count",
+      "reference": "0.5–2.5",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228759"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 23,
+      "name": "ESR (Westergren, male)",
+      "reference": "0–15",
+      "unit": "mm/hr",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228741"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 24,
+      "name": "ESR (Westergren, female)",
+      "reference": "0–20",
+      "unit": "mm/hr",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228741"
+        }
+      ]
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 25,
+      "name": "Peripheral smear",
+      "reference": "No abnormal cells",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": []
+    },
+    {
+      "sheet": "CBC & Haematology",
+      "row": 26,
+      "name": "Absolute monocyte count",
+      "reference": "0.2–0.8",
+      "unit": "×10^3/µL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "cbc-absolute-master-requires-priced-target",
+          "code": "CBCABS_6228740_9446449"
+        }
+      ]
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 2,
+      "name": "Fasting plasma glucose",
+      "reference": "70–99",
+      "unit": "mg/dL",
+      "population": "Adults; fasting ≥8 hours",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228773"
+        }
+      ]
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 3,
+      "name": "2-hour plasma glucose (75 g OGTT)",
+      "reference": "<140",
+      "unit": "mg/dL",
+      "population": "Non-pregnant adults",
+      "plans": []
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 4,
+      "name": "HbA1c",
+      "reference": "<5.7",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "hba1c-master-requires-priced-target",
+          "code": "HBA1C_6228808_9446536"
+        }
+      ]
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 5,
+      "name": "Random plasma glucose",
+      "reference": "No single normal interval",
+      "unit": "mg/dL",
+      "population": "Any time",
+      "plans": []
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 6,
+      "name": "Post-meal glucose (2 h)",
+      "reference": "Usually <140",
+      "unit": "mg/dL",
+      "population": "Non-pregnant adults without diabetes",
+      "plans": []
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 7,
+      "name": "Estimated average glucose (eAG)",
+      "reference": "Not independently applicable",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Diabetes & Glucose",
+      "row": 8,
+      "name": "1-hour OGTT (75 g)",
+      "reference": "No universal adult non-pregnant reference interval",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 2,
+      "name": "Total bilirubin",
+      "reference": "0.2–1.2",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228776"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 3,
+      "name": "Direct bilirubin",
+      "reference": "0.0–0.3",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228777"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 4,
+      "name": "Indirect bilirubin",
+      "reference": "Calculated; commonly 0.2–0.9",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228778"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 5,
+      "name": "AST / SGOT",
+      "reference": "10–40",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228782"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 6,
+      "name": "ALT / SGPT",
+      "reference": "7–56",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228781"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 7,
+      "name": "Alkaline phosphatase (ALP)",
+      "reference": "44–147",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228785"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 8,
+      "name": "GGT",
+      "reference": "Approx. 9–48",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228818"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 9,
+      "name": "Total protein",
+      "reference": "6.0–8.3",
+      "unit": "g/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228783"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 10,
+      "name": "Albumin",
+      "reference": "3.5–5.0",
+      "unit": "g/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228784"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 11,
+      "name": "Globulin",
+      "reference": "2.0–3.5",
+      "unit": "g/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228810"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 12,
+      "name": "A/G ratio",
+      "reference": "1.0–2.2",
+      "unit": "Ratio",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 13,
+      "name": "LDH",
+      "reference": "Approx. 140–280",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228985"
+        }
+      ]
+    },
+    {
+      "sheet": "Liver Function",
+      "row": 14,
+      "name": "5'-Nucleotidase",
+      "reference": "Lab-specific",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 2,
+      "name": "Urea",
+      "reference": "15–40",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228772"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 3,
+      "name": "BUN",
+      "reference": "7–20",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228796"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 4,
+      "name": "Creatinine (male)",
+      "reference": "0.7–1.3",
+      "unit": "mg/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228771"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 5,
+      "name": "Creatinine (female)",
+      "reference": "0.6–1.1",
+      "unit": "mg/dL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228771"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 6,
+      "name": "eGFR",
+      "reference": "≥90",
+      "unit": "mL/min/1.73 m²",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228859"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 7,
+      "name": "Uric acid (male)",
+      "reference": "3.5–7.2",
+      "unit": "mg/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228779"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 8,
+      "name": "Uric acid (female)",
+      "reference": "2.6–6.0",
+      "unit": "mg/dL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228779"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 9,
+      "name": "Sodium",
+      "reference": "135–145",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228795"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 10,
+      "name": "Potassium",
+      "reference": "3.5–5.0",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228799"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 11,
+      "name": "Chloride",
+      "reference": "98–106",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228806"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 12,
+      "name": "Bicarbonate / total CO2",
+      "reference": "22–29",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 13,
+      "name": "Calcium, total",
+      "reference": "8.5–10.5",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228802"
+        },
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228803"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 14,
+      "name": "Calcium, ionized",
+      "reference": "1.12–1.32",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 15,
+      "name": "Phosphorus",
+      "reference": "2.5–4.5",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228770"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 16,
+      "name": "Magnesium",
+      "reference": "1.7–2.2",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228865"
+        }
+      ]
+    },
+    {
+      "sheet": "Kidney & Electrolytes",
+      "row": 17,
+      "name": "BUN/Creatinine ratio",
+      "reference": "10–20",
+      "unit": "Ratio",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 2,
+      "name": "Total cholesterol",
+      "reference": "<200",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228786"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 3,
+      "name": "Triglycerides",
+      "reference": "<150",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228787"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 4,
+      "name": "HDL cholesterol (male)",
+      "reference": ">40",
+      "unit": "mg/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228788"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 5,
+      "name": "HDL cholesterol (female)",
+      "reference": ">50",
+      "unit": "mg/dL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228788"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 6,
+      "name": "LDL cholesterol",
+      "reference": "<100",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228789"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 7,
+      "name": "VLDL cholesterol",
+      "reference": "Approx. 5–40",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228790"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 8,
+      "name": "Non-HDL cholesterol",
+      "reference": "<130",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228857"
+        }
+      ]
+    },
+    {
+      "sheet": "Lipid Profile",
+      "row": 9,
+      "name": "Total cholesterol / HDL ratio",
+      "reference": "Generally <5",
+      "unit": "Ratio",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 2,
+      "name": "TSH",
+      "reference": "0.4–4.0",
+      "unit": "mIU/L",
+      "population": "Non-pregnant adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228948"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 3,
+      "name": "Total T3",
+      "reference": "80–200",
+      "unit": "ng/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228946"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 4,
+      "name": "Total T4",
+      "reference": "5–12",
+      "unit": "µg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228947"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 5,
+      "name": "Free T3",
+      "reference": "2.3–4.2",
+      "unit": "pg/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228949"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 6,
+      "name": "Free T4",
+      "reference": "0.8–1.8",
+      "unit": "ng/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228950"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 7,
+      "name": "Prolactin (male)",
+      "reference": "Approx. 4–15",
+      "unit": "ng/mL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228954"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 8,
+      "name": "Prolactin (female, non-pregnant)",
+      "reference": "Approx. 4–25",
+      "unit": "ng/mL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228954"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 9,
+      "name": "Total testosterone (male)",
+      "reference": "Approx. 300–1,000",
+      "unit": "ng/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228903"
+        }
+      ]
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 10,
+      "name": "Estradiol (E2)",
+      "reference": "Cycle-dependent",
+      "unit": "pg/mL",
+      "population": "Adult female",
+      "plans": []
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 11,
+      "name": "FSH",
+      "reference": "Cycle-/age-dependent",
+      "unit": "mIU/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 12,
+      "name": "LH",
+      "reference": "Cycle-/age-dependent",
+      "unit": "mIU/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 13,
+      "name": "Progesterone",
+      "reference": "Cycle-dependent",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Thyroid & Hormones",
+      "row": 14,
+      "name": "Cortisol, 8 AM",
+      "reference": "Approx. 5–25",
+      "unit": "µg/dL",
+      "population": "Morning collection",
+      "plans": []
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 2,
+      "name": "Serum iron (male)",
+      "reference": "65–175",
+      "unit": "µg/dL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228854"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 3,
+      "name": "Serum iron (female)",
+      "reference": "50–170",
+      "unit": "µg/dL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228854"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 4,
+      "name": "TIBC",
+      "reference": "250–450",
+      "unit": "µg/dL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228855"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 5,
+      "name": "Transferrin saturation",
+      "reference": "20–50",
+      "unit": "%",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228856"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 6,
+      "name": "Ferritin (male)",
+      "reference": "30–400",
+      "unit": "ng/mL",
+      "population": "Adult male",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228812"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 7,
+      "name": "Ferritin (female)",
+      "reference": "15–150",
+      "unit": "ng/mL",
+      "population": "Adult female",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228812"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 8,
+      "name": "Vitamin B12",
+      "reference": "200–900",
+      "unit": "pg/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "base-workbook",
+          "code": "LS_6228817"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 9,
+      "name": "25-OH Vitamin D",
+      "reference": "30–100",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228816"
+        }
+      ]
+    },
+    {
+      "sheet": "Iron & Vitamins",
+      "row": 10,
+      "name": "Folate",
+      "reference": ">4",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "decision-limits",
+          "code": "LS_6228957"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 2,
+      "name": "CRP",
+      "reference": "<5",
+      "unit": "mg/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228885"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 3,
+      "name": "hs-CRP",
+      "reference": "<1",
+      "unit": "mg/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228862"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 4,
+      "name": "Procalcitonin",
+      "reference": "<0.1",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228967"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 5,
+      "name": "PT",
+      "reference": "Approx. 11–13.5",
+      "unit": "seconds",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228761"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 6,
+      "name": "INR",
+      "reference": "0.8–1.1",
+      "unit": "Ratio",
+      "population": "Not on anticoagulants",
+      "plans": []
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 7,
+      "name": "aPTT",
+      "reference": "Approx. 25–35",
+      "unit": "seconds",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "additional-workbook",
+          "code": "LS_6228762"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 8,
+      "name": "D-dimer",
+      "reference": "<0.5",
+      "unit": "µg/mL FEU",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228841"
+        }
+      ]
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 9,
+      "name": "Fibrinogen",
+      "reference": "200–400",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 10,
+      "name": "Thrombin time",
+      "reference": "Approx. 14–19",
+      "unit": "seconds",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 11,
+      "name": "Bleeding time",
+      "reference": "Method-specific",
+      "unit": "minutes",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Inflammation & Coag",
+      "row": 12,
+      "name": "Clotting time",
+      "reference": "Method-specific",
+      "unit": "minutes",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 2,
+      "name": "ABO blood group",
+      "reference": "A, B, AB or O",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 3,
+      "name": "Rh(D) typing",
+      "reference": "Positive or Negative",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 4,
+      "name": "HIV-1/2 screening",
+      "reference": "Non-reactive",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228872"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 5,
+      "name": "HBsAg",
+      "reference": "Non-reactive",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228876"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 6,
+      "name": "Anti-HCV",
+      "reference": "Non-reactive",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228873"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 7,
+      "name": "VDRL / RPR",
+      "reference": "Non-reactive",
+      "unit": "Qualitative/titre",
+      "population": "All ages",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228875"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 8,
+      "name": "Dengue NS1 antigen",
+      "reference": "Negative",
+      "unit": "Qualitative",
+      "population": "Acute illness; timing dependent",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228886"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 9,
+      "name": "Dengue IgM",
+      "reference": "Negative",
+      "unit": "Qualitative",
+      "population": "Timing dependent",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228913"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 10,
+      "name": "Dengue IgG",
+      "reference": "Negative",
+      "unit": "Qualitative",
+      "population": "Timing dependent",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228912"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 11,
+      "name": "Malaria antigen",
+      "reference": "Negative",
+      "unit": "Qualitative",
+      "population": "All ages",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228752"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 12,
+      "name": "Widal test",
+      "reference": "No universal normal titre",
+      "unit": "Titre",
+      "population": "Adults/children",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 13,
+      "name": "ASO titre",
+      "reference": "Lab-specific; often <200",
+      "unit": "IU/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 14,
+      "name": "Rheumatoid factor",
+      "reference": "<14",
+      "unit": "IU/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228883"
+        }
+      ]
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 15,
+      "name": "Anti-CCP",
+      "reference": "Lab-specific; commonly <20",
+      "unit": "U/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Serology & Infection",
+      "row": 16,
+      "name": "H. pylori antibody",
+      "reference": "Negative",
+      "unit": "Qualitative",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 2,
+      "name": "Amylase",
+      "reference": "30–110",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228807"
+        }
+      ]
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 3,
+      "name": "Lipase",
+      "reference": "13–60",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228811"
+        }
+      ]
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 4,
+      "name": "CK / CPK total",
+      "reference": "Approx. 30–200",
+      "unit": "U/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228838"
+        }
+      ]
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 5,
+      "name": "CK-MB",
+      "reference": "Lab-specific",
+      "unit": "ng/mL or U/L",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 6,
+      "name": "Troponin I / T",
+      "reference": "Assay-specific 99th percentile",
+      "unit": "ng/L or ng/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 7,
+      "name": "Uric acid",
+      "reference": "See sex-specific KFT entries",
+      "unit": "mg/dL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 8,
+      "name": "Lactate",
+      "reference": "0.5–2.2",
+      "unit": "mmol/L",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 9,
+      "name": "Ammonia",
+      "reference": "Approx. 15–45",
+      "unit": "µmol/L",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228864"
+        }
+      ]
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 10,
+      "name": "Osmolality",
+      "reference": "275–295",
+      "unit": "mOsm/kg",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 11,
+      "name": "Beta-hCG (non-pregnant)",
+      "reference": "<5",
+      "unit": "mIU/mL",
+      "population": "Non-pregnant adult",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228888"
+        }
+      ]
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 12,
+      "name": "PSA total",
+      "reference": "Often <4",
+      "unit": "ng/mL",
+      "population": "Adult male",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 13,
+      "name": "AFP",
+      "reference": "Often <10",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 14,
+      "name": "CEA",
+      "reference": "Typically <3 non-smoker; <5 smoker",
+      "unit": "ng/mL",
+      "population": "Adults",
+      "plans": []
+    },
+    {
+      "sheet": "Other Biochemistry",
+      "row": 15,
+      "name": "CA-125",
+      "reference": "<35",
+      "unit": "U/mL",
+      "population": "Adults",
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228845"
+        }
+      ]
+    }
+  ]
+}

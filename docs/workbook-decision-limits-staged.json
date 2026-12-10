@@ -110,6 +110,24 @@
       "sourceSheet": "Lipid Profile",
       "sourceRow": 5,
       "notes": "Higher is generally favourable"
+    },
+    {
+      "code": "LS_6228957",
+      "parameterId": "37219763-284a-4ebc-a852-8659bb465870",
+      "parameter": "Folic Acid",
+      "unit": "ng/mL",
+      "existingRanges": 0,
+      "gender": "Any",
+      "minAge": 18,
+      "maxAge": 1000,
+      "lowerBound": 4,
+      "upperBound": 0,
+      "lowerOperator": "gt",
+      "upperOperator": "none",
+      "displayRange": ">4",
+      "sourceSheet": "Iron & Vitamins",
+      "sourceRow": 10,
+      "notes": "Assay-specific"
     }
   ]
 }

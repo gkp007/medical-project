@@ -34,9 +34,9 @@ export const seedAdminAndMastersIfNeeded = async () => {
     });
 
     // 2. Core Users (admin, pathologist, radiologist, receptionist)
-    if (userCount === 0) {
-      logger.info('No staff users found. Seeding core users with password LabSmart@2026...');
-      const defaultPasswordHash = await bcrypt.hash('LabSmart@2026', 10);
+    if (userCount === 0 && process.env.INITIAL_STAFF_PASSWORD) {
+      logger.info('No staff users found. Seeding core users from configured initial credential.');
+      const defaultPasswordHash = await bcrypt.hash(process.env.INITIAL_STAFF_PASSWORD, 10);
 
       const users = [
         {

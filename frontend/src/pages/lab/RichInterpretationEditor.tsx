@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import DOMPurify from 'dompurify';
 import {
   ChevronDown,
   Check,
@@ -68,8 +69,9 @@ export const RichInterpretationEditor: React.FC<RichInterpretationEditorProps> =
         formattedHtml = paragraphs || `<p style="margin: 0 0 10px 0;">${formattedHtml}</p>`;
       }
 
-      if (editorRef.current.innerHTML !== formattedHtml) {
-        editorRef.current.innerHTML = formattedHtml;
+      const safeHtml = DOMPurify.sanitize(formattedHtml);
+      if (editorRef.current.innerHTML !== safeHtml) {
+        editorRef.current.innerHTML = safeHtml;
       }
     }
   }, [initialValue]);
