@@ -13,6 +13,10 @@ export interface EvaluationRange {
   gender: string; // 'All' | 'Any' | 'Male' | 'Female' | 'Other'
   lowerBound: number;
   upperBound: number;
+  lowerOperator?: 'none' | 'gt' | 'gte';
+  upperOperator?: 'none' | 'lt' | 'lte';
+  clinicalContext?: string;
+  selectType?: string;
   displayRange?: string; // e.g. "12 - 15", "< 2", "17 - 23"
   criticalLow?: number;
   criticalHigh?: number;
@@ -38,6 +42,7 @@ export class BiologicalRangeEvaluator {
   }
 
   static matchRange(ranges: EvaluationRange[], age: number, gender: string, unit = 'Years'): EvaluationRange | undefined {
+    if (!Number.isFinite(age) || age < 0) return undefined;
     const days = this.toDays(age, unit);
     const sex = (gender || '').toLowerCase();
     const matches = ranges.filter(r => {
@@ -45,6 +50,7 @@ export class BiologicalRangeEvaluator {
       const sameSex = g === sex || (g === 'm' && sex === 'male') || (g === 'male' && sex === 'm') || (g === 'f' && sex === 'female') || (g === 'female' && sex === 'f');
       return days >= this.toDays(r.minAge, r.minAgeUnit) && days < this.toDays(r.maxAge, r.maxAgeUnit) && (g === 'all' || g === 'any' || sameSex);
     });
+    if (matches.some(r => r.clinicalContext && r.clinicalContext !== 'any')) return undefined;
     return matches.find(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase())) || matches[0];
   }
 
@@ -59,18 +65,20 @@ export class BiologicalRangeEvaluator {
     patientAgeUnit: string = 'Years'
   ): RangeEvaluationResult {
     if (ranges.length === 0) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
-    // If value is non-numeric (e.g. "Negative", "Reactive", "Clear")
-    if (typeof value === 'string' && isNaN(Number(value))) {
-      const matched = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
-      const match = matched?.textualNormal || matched?.displayRange;
-      if (!match) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
-      const isNormal = value.trim().toLowerCase() === match.trim().toLowerCase();
-      return {
-        flag: isNormal ? 'NORMAL' : 'HIGH',
-        isAbnormal: !isNormal,
-        isPanicCritical: false,
-        referenceIntervalText: match
-      };
+    const selected = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
+    if (selected?.selectType === 'text' || selected?.textualNormal) {
+      const reference = selected.textualNormal || selected.displayRange || 'Not specified';
+      const actual = String(value ?? '').trim().toLowerCase();
+      const expected = reference.trim().toLowerCase();
+      if (!actual) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: reference };
+      if (actual === expected) return { flag: 'NORMAL', isAbnormal: false, isPanicCritical: false, referenceIntervalText: reference };
+      const abnormalPairs: Record<string, string[]> = { 'negative': ['positive'], 'non-reactive': ['reactive'], 'non reactive': ['reactive'], 'absent': ['present'] };
+      const abnormal = abnormalPairs[expected]?.includes(actual) || false;
+      return { flag: abnormal ? 'HIGH' : 'UNSPECIFIED', isAbnormal: abnormal, isPanicCritical: false, referenceIntervalText: reference };
+    }
+    if (typeof value === 'string' && (!value.trim() || !Number.isFinite(Number(value)))) {
+      const reference = selected?.displayRange || (selected ? `${selected.lowerBound} - ${selected.upperBound}` : 'Not specified');
+      return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: reference };
     }
 
     const numericValue = typeof value === 'number' ? value : parseFloat(value);
@@ -98,10 +106,10 @@ export class BiologicalRangeEvaluator {
     }
 
     // Standard abnormal bounds
-    if (numericValue < lowerBound) {
+    if ((matchedRange.lowerOperator || 'gte') !== 'none' && (numericValue < lowerBound || (matchedRange.lowerOperator === 'gt' && numericValue === lowerBound))) {
       return { flag: 'LOW', isAbnormal: true, isPanicCritical: false, referenceIntervalText };
     }
-    if (numericValue > upperBound) {
+    if ((matchedRange.upperOperator || 'lte') !== 'none' && (numericValue > upperBound || (matchedRange.upperOperator === 'lt' && numericValue === upperBound))) {
       return { flag: 'HIGH', isAbnormal: true, isPanicCritical: false, referenceIntervalText };
     }
 

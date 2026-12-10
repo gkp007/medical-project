@@ -4,6 +4,7 @@ import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import { mastersApi } from '../../services/api';
 import { RichInterpretationEditor } from '../lab/RichInterpretationEditor';
+import { NormalValuesEditor } from '../lab/NormalValuesEditor';
 import {
   Plus,
   Download,
@@ -70,6 +71,7 @@ interface TestMasterPageProps {
 
 export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) => {
   const [tests, setTests] = useState<LabTestDetail[]>([]);
+  const [missingReferenceOnly, setMissingReferenceOnly] = useState(false);
   const [categories, setCategories] = useState<string[]>(['All']);
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
     const preselected = localStorage.getItem('labsmart_selected_category');
@@ -266,11 +268,13 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
       t.name.toLowerCase().includes(q) ||
       t.shortName.toLowerCase().includes(q) ||
       t.category.toLowerCase().includes(q);
-    return matchesCat && matchesSearch;
+    const needsReference = t.testType !== 'Document' && (!(t.parameters || []).length || (t.parameters || []).some(p => !p.normalValues?.ranges?.length && !p.normalValues?.textualNormal));
+    return matchesCat && matchesSearch && (!missingReferenceOnly || needsReference);
   });
 
   // Open Normal Values Modal
   const handleOpenNormalValues = (test: LabTestDetail, subParam?: TestSubParameter) => {
+    if (!subParam?.id && !test.parameters?.[0]?.id) { showToast('Add a parameter to the test before setting its normal values.'); return; }
     const targetName = subParam ? subParam.name : test.name;
     const currentConfig: NormalValueConfig = subParam
       ? subParam.normalValues
@@ -1186,8 +1190,9 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
         </div>
       </div>
 
-      {/* Search Bar */}
-      <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '14px' }}>
+      {/* Search and reference review */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, marginBottom: '14px', flexWrap: 'wrap' }}>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}><input type="checkbox" checked={missingReferenceOnly} onChange={e => setMissingReferenceOnly(e.target.checked)} /> Missing reference values or parameters</label>
         <div style={{ position: 'relative', width: '280px' }}>
           <Search size={16} style={{ position: 'absolute', left: '10px', top: '9px', color: '#94a3b8' }} />
           <input
@@ -1344,6 +1349,22 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
   // =========================================================================
   function renderNormalValueModal() {
     if (!isNormalValueModalOpen || !editingTarget) return null;
+    const parameterId = editingTarget.parameterId || tests.find(t => t.id === editingTarget.testId)?.parameters?.[0]?.id;
+    if (parameterId) return <NormalValuesEditor testId={editingTarget.testId} parameterId={parameterId} name={editingTarget.parameterName} onClose={() => setIsNormalValueModalOpen(false)} onSaved={async () => {
+      const res = await mastersApi.getTestById(editingTarget.testId);
+      const p = res.data?.parameters?.find((item: any) => item.id === parameterId);
+      if (!p) throw new Error('Saved, but the parameter could not be refreshed.');
+      const rows = p.ranges || [];
+      const config: NormalValueConfig = {
+        selectType: rows[0]?.selectType === 'text' ? 'text' : 'numeric_range',
+        textualNormal: rows[0]?.selectType === 'text' ? rows[0].displayRange : undefined,
+        ranges: rows[0]?.selectType === 'text' ? [] : rows.map((r: any) => ({ id: r.id, gender: r.gender, minAge: r.minAge, minAgeUnit: r.minAgeUnit, maxAge: r.maxAge, maxAgeUnit: r.maxAgeUnit, lowerValue: r.lowerBound, upperValue: r.upperBound, displayRange: r.displayRange })),
+      };
+      const update = (test: LabTestDetail): LabTestDetail => test.id !== editingTarget.testId ? test : { ...test, normalValues: config, parameters: test.parameters?.map(item => item.id === parameterId ? { ...item, normalValues: config } : item) };
+      setTests(prev => prev.map(update));
+      setActiveTest(prev => prev ? update(prev) : prev);
+      showToast('Normal values updated');
+    }} />;
 
     return (
       <Modal

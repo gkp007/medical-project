@@ -156,10 +156,9 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 }
                 previousGroup = group;
 
-                const flagStr = p.flag === 'FLAG_HIGH' || p.flag === 'HIGH' || p.flag === 'H' ? 'H' : p.flag === 'FLAG_LOW' || p.flag === 'LOW' || p.flag === 'L' ? 'L' : '';
+                const flagStr = p.flag === 'FLAG_HIGH' || p.flag === 'HIGH' || p.flag === 'CRITICAL_HIGH' || p.flag === 'H' ? 'H' : p.flag === 'FLAG_LOW' || p.flag === 'LOW' || p.flag === 'CRITICAL_LOW' || p.flag === 'L' ? 'L' : '';
                 const valStr = p.value !== undefined && p.value !== null && p.value !== '' ? String(p.value) : p.currentValue || '—';
-                const lowerVal = valStr.toLowerCase();
-                const isAbnormalVal = !!flagStr || lowerVal.includes('present') || lowerVal.includes('turbid') || valStr === '7.5';
+                const isAbnormalVal = Boolean(flagStr);
 
                 mappedParams.push({
                   name: p.name.toUpperCase(),

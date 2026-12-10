@@ -1,0 +1,51 @@
+{
+  "imported": 3,
+  "skipped": 0,
+  "plan": [
+    {
+      "x": {
+        "code": "LS_6228820",
+        "name": "Serum IgG",
+        "sourceUnit": "mg/mL",
+        "sourceLower": 5,
+        "sourceUpper": 17,
+        "factor": 100,
+        "field": "9446551"
+      },
+      "parameterId": "ef4b4eaa-12e4-4382-86b1-b43ab58c137c",
+      "existing": 0,
+      "lower": 500,
+      "upper": 1700
+    },
+    {
+      "x": {
+        "code": "LS_6228821",
+        "name": "Serum IgM",
+        "sourceUnit": "µg/mL",
+        "sourceLower": 400,
+        "sourceUpper": 2500,
+        "factor": 0.1,
+        "field": "9446552"
+      },
+      "parameterId": "a5798073-7f2b-4db9-86c9-976923a23a0e",
+      "existing": 0,
+      "lower": 40,
+      "upper": 250
+    },
+    {
+      "x": {
+        "code": "LS_6228822",
+        "name": "Serum IgA",
+        "sourceUnit": "µg/mL",
+        "sourceLower": 200,
+        "sourceUpper": 3000,
+        "factor": 0.1,
+        "field": "9446553"
+      },
+      "parameterId": "7319714a-f669-40a3-aeb0-732b0534168a",
+      "existing": 0,
+      "lower": 20,
+      "upper": 300
+    }
+  ]
+}

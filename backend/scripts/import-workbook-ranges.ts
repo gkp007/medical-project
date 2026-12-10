@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 const prisma = new PrismaClient();
 type Entry = { code:string; parameter:string; unit:string; sheet:string; source:string; factor?:number; gender?:string };
 const entries: Entry[] = [
+ {code:'LS_6228773',parameter:'Fasting Blood Sugar',unit:'mg/dl',sheet:'Diabetes & Glucose',source:'Fasting plasma glucose'},
  {code:'LS_6228738',parameter:'Total Leukocyte Count',unit:'cumm',sheet:'CBC & Haematology',source:'WBC count',factor:1000},
  {code:'LS_6228763',parameter:'WBC Count',unit:'/cumm',sheet:'CBC & Haematology',source:'WBC count',factor:1000},
  ...['LS_6228746','LS_6228866'].map(code=>({code,parameter:'Platelet Count',unit:'lakhs/cumm',sheet:'CBC & Haematology',source:'Platelet count',factor:0.01})),

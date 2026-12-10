@@ -10,6 +10,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { mastersApi } from '../../services/api';
+import { NormalValuesEditor } from './NormalValuesEditor';
 import { ALL_LABSMART_TESTS, LabTestDetail } from '../manage/allLabsmartTestsData';
 
 export interface NormalValueRange {
@@ -36,6 +37,9 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
   onEdit,
 }) => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [liveParameters, setLiveParameters] = useState<any[] | null>(null);
+  const [normalTarget, setNormalTarget] = useState<{ id: string; name: string } | null>(null);
+  const [refreshVersion, setRefreshVersion] = useState(0);
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [selectedRatelistEntry, setSelectedRatelistEntry] = useState('');
   const [ratelistFeeInput, setRatelistFeeInput] = useState('100');
@@ -163,6 +167,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
       try {
         const res = await mastersApi.getTestById(activeTestId);
         if (res?.data) {
+          setLiveParameters((res.data.parameters || []).map((p: any) => ({ ...p, order: p.sortOrder, normalValues: { selectType: p.ranges?.[0]?.selectType || 'numeric_range', textualNormal: p.ranges?.[0]?.selectType === 'text' ? p.ranges[0].displayRange : undefined, ranges: (p.ranges || []).map((r: any) => ({ ...r, lowerValue: r.lowerBound, upperValue: r.upperBound })) } })));
           if (res.data.name) setTestName(res.data.name);
           if (res.data.shortName !== undefined) setShortName(res.data.shortName || '');
           if (res.data.department || res.data.category) setCategory(res.data.department || res.data.category);
@@ -215,7 +220,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
       }
     };
     fetchBackendData();
-  }, [baseTest, activeTestId]);
+  }, [baseTest, activeTestId, refreshVersion]);
 
   const handleAddRange = () => {
     const newId = `range-${Date.now()}`;
@@ -599,7 +604,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
           )}
 
           {/* Parameters Table for Multi-Parameter Tests OR Unit Table for Single-Parameter Tests */}
-          {baseTest.parameters && baseTest.parameters.length > 0 ? (
+          {liveParameters && liveParameters.length > 1 ? (
             <div
               style={{
                 border: '1px solid #e2e8f0',
@@ -619,7 +624,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
                   backgroundColor: '#f8fafc',
                 }}
               >
-                Parameters ({baseTest.parameters.length})
+                Parameters ({liveParameters.length})
               </div>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px' }}>
                 <thead>
@@ -640,8 +645,8 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
                   </tr>
                 </thead>
                 <tbody>
-                  {baseTest.parameters.map((p, idx) => {
-                    const prevGroup = idx > 0 ? baseTest.parameters?.[idx - 1]?.groupBy : undefined;
+                  {liveParameters.map((p, idx) => {
+                    const prevGroup = idx > 0 ? liveParameters[idx - 1]?.groupBy : undefined;
                     const showGroupHeader = p.groupBy && p.groupBy !== prevGroup;
                     const normalDisplay =
                       p.normalValues?.ranges && p.normalValues.ranges.length > 0
@@ -672,7 +677,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
                           <td style={{ padding: '10px 14px', textAlign: 'right' }}>
                             <button
                               type="button"
-                              onClick={() => setIsNormalValuesModalOpen(true)}
+                              onClick={() => setNormalTarget({ id: p.id, name: p.name })}
                               style={{
                                 background: 'none',
                                 border: 'none',
@@ -733,7 +738,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
                     <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                       <button
                         type="button"
-                        onClick={() => setIsNormalValuesModalOpen(true)}
+                        onClick={() => { const p = liveParameters?.[0]; if (p?.id) setNormalTarget({ id: p.id, name: p.name }); else showToast('Add a parameter to this test before setting its normal values.'); }}
                         style={{
                           background: 'none',
                           border: 'none',
@@ -920,6 +925,8 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
         <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>Raise Ticket</span>
         <span style={{ fontSize: '10px', color: '#64748b' }}>Offline</span>
       </div>
+
+      {normalTarget && <NormalValuesEditor testId={activeTestId} parameterId={normalTarget.id} name={normalTarget.name} onClose={() => setNormalTarget(null)} onSaved={async () => { setRefreshVersion(v => v + 1); showToast('Normal values updated'); }} />}
 
       {/* MODAL 1: EDIT NORMAL VALUES */}
       {isNormalValuesModalOpen && (

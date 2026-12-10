@@ -117,10 +117,12 @@ export class MasterService {
         let minAgeUnit = 'Years';
         let maxAgeUnit = 'Years';
         let selectType = 'numeric_range';
+        let metadata: any = {};
         if (r.textualNormal) {
           try {
             const parsed = JSON.parse(r.textualNormal);
             if (parsed && typeof parsed === 'object') {
+              metadata = parsed;
               if (parsed.displayRange) displayRange = parsed.displayRange;
               if (parsed.minAgeUnit) minAgeUnit = parsed.minAgeUnit;
               if (parsed.maxAgeUnit) maxAgeUnit = parsed.maxAgeUnit;
@@ -133,6 +135,7 @@ export class MasterService {
         }
         return {
           ...r,
+          ...metadata,
           displayRange,
           minAgeUnit,
           maxAgeUnit,
@@ -165,13 +168,15 @@ export class MasterService {
     if (data.selectType === 'numeric_range' && (!Array.isArray(ranges) || !ranges.length)) throw new BadRequestError('Add at least one range');
     const days = (v: number, unit: string) => v * (unit === 'Days' ? 1 : unit === 'Months' ? 30.417 : 365);
     for (const r of ranges) {
-      if (!['Any', 'All', 'Male', 'Female', 'Other'].includes(r.gender) || !['Days', 'Months', 'Years'].includes(r.minAgeUnit) || !['Days', 'Months', 'Years'].includes(r.maxAgeUnit) || [r.minAge, r.maxAge, r.lowerBound, r.upperBound].some((v: unknown) => v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) || !Number.isInteger(Number(r.minAge)) || !Number.isInteger(Number(r.maxAge)) || Number(r.minAge) < 0 || days(Number(r.minAge), r.minAgeUnit) >= days(Number(r.maxAge), r.maxAgeUnit) || Number(r.lowerBound) > Number(r.upperBound)) throw new BadRequestError('Invalid age or numeric bounds in normal range');
+      if (!['none', 'gt', 'gte'].includes(r.lowerOperator || 'gte') || !['none', 'lt', 'lte'].includes(r.upperOperator || 'lte') || (r.lowerOperator === 'none' && r.upperOperator === 'none') || !['any', 'non_pregnant', 'pregnant'].includes(r.clinicalContext || 'any') || !['Any', 'All', 'Male', 'Female', 'Other'].includes(r.gender) || !['Days', 'Months', 'Years'].includes(r.minAgeUnit) || !['Days', 'Months', 'Years'].includes(r.maxAgeUnit) || [r.minAge, r.maxAge, r.lowerBound, r.upperBound].some((v: unknown) => v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) || !Number.isInteger(Number(r.minAge)) || !Number.isInteger(Number(r.maxAge)) || Number(r.minAge) < 0 || days(Number(r.minAge), r.minAgeUnit) >= days(Number(r.maxAge), r.maxAgeUnit) || (r.lowerOperator !== 'none' && r.upperOperator !== 'none' && Number(r.lowerBound) > Number(r.upperBound))) throw new BadRequestError('Invalid age or numeric bounds in normal range');
     }
     for (let i = 0; i < ranges.length; i++) for (let j = i + 1; j < ranges.length; j++) {
       const a = ranges[i], b = ranges[j];
       const sameSex = a.gender === b.gender || (['Any', 'All'].includes(a.gender) && ['Any', 'All'].includes(b.gender));
-      if (sameSex && days(Number(a.minAge), a.minAgeUnit) < days(Number(b.maxAge), b.maxAgeUnit) && days(Number(b.minAge), b.minAgeUnit) < days(Number(a.maxAge), a.maxAgeUnit)) throw new BadRequestError('Ranges for the same sex cannot overlap');
+      const sameContext = (a.clinicalContext || 'any') === (b.clinicalContext || 'any');
+      if (sameSex && sameContext && days(Number(a.minAge), a.minAgeUnit) < days(Number(b.maxAge), b.maxAgeUnit) && days(Number(b.minAge), b.minAgeUnit) < days(Number(a.maxAge), a.maxAgeUnit)) throw new BadRequestError('Ranges for the same sex cannot overlap');
     }
+    if (data.selectType === 'numeric_range' && targetParam.ranges.some(existing => { try { const m = JSON.parse(existing.textualNormal || '{}'); return m.lowerOperator || m.upperOperator || m.clinicalContext; } catch { return false; } }) && ranges.every((r: any) => !r.id)) throw new BadRequestError('Open the normal value editor to preserve existing range conditions and provenance');
     await prisma.$transaction(async tx => {
       await tx.parameterRange.deleteMany({ where: { parameterId: targetParam.id } });
       if (data.selectType === 'text') {
@@ -179,7 +184,7 @@ export class MasterService {
       } else {
         for (const r of ranges) await tx.parameterRange.create({ data: {
           parameterId: targetParam.id, gender: r.gender, minAge: Number(r.minAge), maxAge: Number(r.maxAge), lowerBound: Number(r.lowerBound), upperBound: Number(r.upperBound), panicLower: r.panicLower ?? null, panicUpper: r.panicUpper ?? null,
-          textualNormal: JSON.stringify({ displayRange: (r.displayRange || '').trim() || `${r.lowerBound} - ${r.upperBound}`, minAgeUnit: r.minAgeUnit, maxAgeUnit: r.maxAgeUnit, selectType: 'numeric_range' })
+          textualNormal: JSON.stringify({ ...(() => { const previous = targetParam.ranges.find(p => p.id === r.id); try { return previous?.textualNormal?.startsWith('{') ? JSON.parse(previous.textualNormal) : {}; } catch { return {}; } })(), lowerOperator: r.lowerOperator || 'gte', upperOperator: r.upperOperator || 'lte', clinicalContext: r.clinicalContext || 'any', displayRange: (r.displayRange || '').trim() || (r.lowerOperator === 'none' ? `${r.upperOperator === 'lt' ? '<' : '≤'} ${r.upperBound}` : r.upperOperator === 'none' ? `${r.lowerOperator === 'gt' ? '>' : '≥'} ${r.lowerBound}` : `${r.lowerBound} - ${r.upperBound}`), minAgeUnit: r.minAgeUnit, maxAgeUnit: r.maxAgeUnit, selectType: 'numeric_range' })
         } });
       }
     });

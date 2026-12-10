@@ -100,6 +100,8 @@ interface TestParam {
   lower: number;
   upper: number;
   hasMatchedRange?: boolean;
+  lowerOperator?: 'none' | 'gt' | 'gte';
+  upperOperator?: 'none' | 'lt' | 'lte';
   isOptional?: boolean;
   isCalculated?: boolean;
   isIncluded?: boolean;
@@ -476,7 +478,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                   const low = p.matchedRange?.lowerBound ?? 0;
                   const up = p.matchedRange?.upperBound ?? 0;
                   const ref = p.displayRange || p.referenceInterval || p.ranges?.[0]?.textualNormal || (low && up ? `${low} - ${up}` : '');
-                  const isText = p.selectType === 'text' || (!p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
+                  const isText = p.selectType === 'text' || (!p.selectType && !p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
 
                   allParams.push({
                     id: p.id,
@@ -492,6 +494,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     lower: low,
                     upper: up,
                     hasMatchedRange: Boolean(p.matchedRange) && p.selectType !== 'text',
+                    lowerOperator: p.matchedRange?.lowerOperator, upperOperator: p.matchedRange?.upperOperator,
                     isCalculated: p.isCalculated,
                     isOptional: p.isOptional,
                     isIncluded: p.isIncluded !== false,
@@ -659,8 +662,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       const numVal = parseFloat(valStr.replace(/,/g, ''));
       let flag = '';
       if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
-        if (numVal < p.lower) flag = 'L';
-        else if (numVal > p.upper) flag = 'H';
+        if (p.lowerOperator !== 'none' && (numVal < p.lower || (p.lowerOperator === 'gt' && numVal === p.lower))) flag = 'L';
+        else if (p.upperOperator !== 'none' && (numVal > p.upper || (p.upperOperator === 'lt' && numVal === p.upper))) flag = 'H';
       }
       return {
         parameterId: p.id,
@@ -1232,21 +1235,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         let flag = '';
                         let isOutOfRange = false;
                         if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
-                          if (numVal < p.lower) { flag = 'L'; isOutOfRange = true; }
-                          else if (numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
-                        }
-                        const lowerVal = valTrimmed.toLowerCase();
-                        if (
-                          (lowerVal.includes('present') && !lowerVal.includes('absent')) ||
-                          lowerVal.includes('turbid') ||
-                          (lowerVal.includes('positive') && !lowerVal.includes('a positive') && !lowerVal.includes('b positive') && !lowerVal.includes('ab positive') && !lowerVal.includes('o positive')) ||
-                          (lowerVal.includes('reactive') && !lowerVal.includes('non-reactive') && !lowerVal.includes('non reactive')) ||
-                          lowerVal === 'trace' ||
-                          valTrimmed === '7.5' ||
-                          valTrimmed === 'H'
-                        ) {
-                          flag = 'H';
-                          isOutOfRange = true;
+                          if (p.lowerOperator !== 'none' && (numVal < p.lower || (p.lowerOperator === 'gt' && numVal === p.lower))) { flag = 'L'; isOutOfRange = true; }
+                          else if (p.upperOperator !== 'none' && (numVal > p.upper || (p.upperOperator === 'lt' && numVal === p.upper))) { flag = 'H'; isOutOfRange = true; }
                         }
                         const qualOptions = getQualitativeOptionsForParam(p.name);
                         const useCustomInput = Boolean(customInputParamIds[p.id]);
@@ -1784,7 +1774,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         const res = await pathologyApi.getParams(caseId);
         const fresh = res.data?.tests?.find((t: any) => (t.testId || t.id) === normalTarget.testId)?.parameters?.find((p: any) => p.id === normalTarget.id);
         if (!fresh) throw new Error('Saved, but could not refresh the parameter. Reload the page.');
-        setParams(prev => prev.map(p => p.id === normalTarget.id && p.testId === normalTarget.testId ? { ...p, reference: fresh.referenceInterval || fresh.displayRange || '', displayRange: fresh.displayRange || '', lower: fresh.matchedRange?.lowerBound ?? 0, upper: fresh.matchedRange?.upperBound ?? 0, hasMatchedRange: Boolean(fresh.matchedRange) && fresh.selectType !== 'text' } : p));
+        setParams(prev => prev.map(p => p.id === normalTarget.id && p.testId === normalTarget.testId ? { ...p, reference: fresh.referenceInterval || fresh.displayRange || '', displayRange: fresh.displayRange || '', lower: fresh.matchedRange?.lowerBound ?? 0, upper: fresh.matchedRange?.upperBound ?? 0, hasMatchedRange: Boolean(fresh.matchedRange) && fresh.selectType !== 'text', lowerOperator: fresh.matchedRange?.lowerOperator, upperOperator: fresh.matchedRange?.upperOperator } : p));
         showToast('Normal values updated');
       }} />}
       {/* Sign-off Confirmation Modal */}

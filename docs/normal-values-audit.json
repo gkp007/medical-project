@@ -1,8 +1,8 @@
 {
   "description": "Unconfigured parameter reference values. Catalog values are candidates only and must be validated for this laboratory, method and unit.",
-  "generatedAt": "2026-12-10T00:00:43.295Z",
-  "count": 354,
-  "candidates": 37,
+  "generatedAt": "2026-12-10T00:25:45.248Z",
+  "count": 350,
+  "candidates": 36,
   "rows": [
     {
       "testCode": "LS_6228816",
@@ -1176,30 +1176,6 @@
       "unit": "mg/dL",
       "source": "bundled catalog, requires laboratory review",
       "candidateNormalValues": null
-    },
-    {
-      "testCode": "LS_6228773",
-      "testName": "Fasting Blood Sugar",
-      "parameterId": "504c3c75-d69f-49a3-97ca-589996dfae8a",
-      "parameter": "Fasting Blood Sugar",
-      "unit": "mg/dl",
-      "source": "bundled catalog, requires laboratory review",
-      "candidateNormalValues": {
-        "selectType": "numeric_range",
-        "ranges": [
-          {
-            "id": "fbs_1",
-            "gender": "Any",
-            "minAge": 0,
-            "minAgeUnit": "Years",
-            "maxAge": 120,
-            "maxAgeUnit": "Years",
-            "lowerValue": 70,
-            "upperValue": 100,
-            "displayRange": "70 - 100"
-          }
-        ]
-      }
     },
     {
       "testCode": "LS_6228980",
@@ -2514,37 +2490,10 @@
       "candidateNormalValues": null
     },
     {
-      "testCode": "LS_6228822",
-      "testName": "Serum IgA",
-      "parameterId": "7319714a-f669-40a3-aeb0-732b0534168a",
-      "parameter": "Serum IgA",
-      "unit": "mg/dL",
-      "source": "bundled catalog, requires laboratory review",
-      "candidateNormalValues": null
-    },
-    {
       "testCode": "LS_6228819",
       "testName": "Serum IgE",
       "parameterId": "8d361cf4-5276-4015-8257-1072c23bf9f2",
       "parameter": "Serum IgE",
-      "unit": "mg/dL",
-      "source": "bundled catalog, requires laboratory review",
-      "candidateNormalValues": null
-    },
-    {
-      "testCode": "LS_6228820",
-      "testName": "Serum IgG",
-      "parameterId": "ef4b4eaa-12e4-4382-86b1-b43ab58c137c",
-      "parameter": "Serum IgG",
-      "unit": "mg/dL",
-      "source": "bundled catalog, requires laboratory review",
-      "candidateNormalValues": null
-    },
-    {
-      "testCode": "LS_6228821",
-      "testName": "Serum IgM",
-      "parameterId": "a5798073-7f2b-4db9-86c9-976923a23a0e",
-      "parameter": "Serum IgM",
       "unit": "mg/dL",
       "source": "bundled catalog, requires laboratory review",
       "candidateNormalValues": null

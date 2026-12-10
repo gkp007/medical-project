@@ -204,8 +204,8 @@ export class PathologyService {
       }
     }
 
-    const patientAge = caseRecord.patient.age ?? caseRecord.patient.ageYears ?? 0;
-    const patientGender = caseRecord.patient.gender || 'Male';
+    const patientAge = caseRecord.patient.age ?? caseRecord.patient.ageYears ?? NaN;
+    const patientGender = caseRecord.patient.gender || '';
     const patientAgeUnit = caseRecord.patient.ageUnit || 'Years';
 
     // Structure tests with parameters, ranges and 90-day delta check
@@ -269,6 +269,7 @@ export class PathologyService {
           let minAgeUnit: string | undefined;
           let maxAgeUnit: string | undefined;
           let selectType: string | undefined;
+          let lowerOperator: any; let upperOperator: any; let clinicalContext: string | undefined;
           let rawTextual = r.textualNormal;
           if (r.textualNormal && !r.textualNormal.startsWith('{')) selectType = 'text';
           if (r.textualNormal && r.textualNormal.startsWith('{')) {
@@ -278,6 +279,7 @@ export class PathologyService {
               minAgeUnit = meta.minAgeUnit;
               maxAgeUnit = meta.maxAgeUnit;
               selectType = meta.selectType;
+              lowerOperator = meta.lowerOperator; upperOperator = meta.upperOperator; clinicalContext = meta.clinicalContext;
               rawTextual = meta.textualNormal;
             } catch {}
           }
@@ -290,6 +292,7 @@ export class PathologyService {
             gender: r.gender,
             lowerBound: r.lowerBound,
             upperBound: r.upperBound,
+            lowerOperator, upperOperator, clinicalContext,
             displayRange,
             criticalLow: r.panicLower || undefined,
             criticalHigh: r.panicUpper || undefined,
@@ -322,9 +325,9 @@ export class PathologyService {
           previousDate: prevEntry?.date || null,
           deltaPercentage,
           deltaAlert,
-          flag: evalResult.flag,
-          displayRange: evalResult.referenceIntervalText,
-          referenceInterval: evalResult.referenceIntervalText,
+          flag: caseRecord.clinicalResult?.isAuthorized && saved ? (saved.flag || 'UNSPECIFIED') : evalResult.flag,
+          displayRange: caseRecord.clinicalResult?.isAuthorized && saved ? (saved.referenceInterval || saved.displayRange || 'Not specified') : evalResult.referenceIntervalText,
+          referenceInterval: caseRecord.clinicalResult?.isAuthorized && saved ? (saved.referenceInterval || saved.displayRange || 'Not specified') : evalResult.referenceIntervalText,
           isIncluded: saved ? saved.isIncluded !== false : true,
           selectType: mappedRanges[0]?.selectType || 'numeric_range',
           ranges: mappedRanges,
@@ -461,6 +464,7 @@ export class PathologyService {
           gender: r.gender,
           lowerBound: r.lowerBound,
           upperBound: r.upperBound,
+          lowerOperator: r.lowerOperator, upperOperator: r.upperOperator, clinicalContext: r.clinicalContext,
           displayRange,
           criticalLow: r.panicLower || r.criticalLow || undefined,
           criticalHigh: r.panicUpper || r.criticalHigh || undefined,
