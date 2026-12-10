@@ -207,10 +207,14 @@ export class PathologyService {
     const patientAge = caseRecord.patient.age ?? caseRecord.patient.ageYears ?? NaN;
     const patientGender = caseRecord.patient.gender || '';
     const patientAgeUnit = caseRecord.patient.ageUnit || 'Years';
+    let parsedPrintSettings: any = null;
+    try { parsedPrintSettings = caseRecord.clinicalResult?.printSettings ? JSON.parse(caseRecord.clinicalResult.printSettings) : null; } catch {}
+    const patientContext = ['pregnant', 'non_pregnant'].includes(parsedPrintSettings?.pregnancyContext) ? parsedPrintSettings.pregnancyContext : undefined;
 
     // Structure tests with parameters, ranges and 90-day delta check
     const structuredTests = caseRecord.items.map(item => {
-      if (!item.test || item.test.parameters.length === 0) {
+      const hasAuthorizedSnapshot = Boolean(item.test?.code === 'CBC' && caseRecord.clinicalResult?.isAuthorized && savedParams.some(p => (p.testId && (p.testId === item.testId || p.testId === item.testCode)) || (p.testName && p.testName.toLowerCase() === item.testName.toLowerCase())));
+      if (!item.test || item.test.parameters.length === 0 || hasAuthorizedSnapshot) {
         const fallbackTestId = item.testId || item.testCode || item.id;
         const catalogSavedParams = savedParams
           .filter((p: any) =>
@@ -294,8 +298,8 @@ export class PathologyService {
             upperBound: r.upperBound,
             lowerOperator, upperOperator, clinicalContext,
             displayRange,
-            criticalLow: r.panicLower || undefined,
-            criticalHigh: r.panicUpper || undefined,
+            criticalLow: r.panicLower ?? undefined,
+            criticalHigh: r.panicUpper ?? undefined,
             textualNormal: rawTextual || undefined,
             selectType
           };
@@ -307,7 +311,8 @@ export class PathologyService {
           mappedRanges,
           patientAge,
           patientGender,
-          patientAgeUnit
+          patientAgeUnit,
+          patientContext
         );
 
         return {
@@ -331,7 +336,7 @@ export class PathologyService {
           isIncluded: saved ? saved.isIncluded !== false : true,
           selectType: mappedRanges[0]?.selectType || 'numeric_range',
           ranges: mappedRanges,
-          matchedRange: BiologicalRangeEvaluator.matchRange(mappedRanges, patientAge, patientGender, patientAgeUnit) || null
+          matchedRange: BiologicalRangeEvaluator.matchRange(mappedRanges, patientAge, patientGender, patientAgeUnit, patientContext) || null
         };
       });
 
@@ -344,15 +349,6 @@ export class PathologyService {
         parameters: params
       };
     });
-
-    let parsedPrintSettings: any = null;
-    if (caseRecord.clinicalResult?.printSettings) {
-      try {
-        parsedPrintSettings = JSON.parse(caseRecord.clinicalResult.printSettings);
-      } catch {
-        parsedPrintSettings = null;
-      }
-    }
 
     return {
       case: {
@@ -384,6 +380,7 @@ export class PathologyService {
 
   static async saveResults(caseId: string, inputParameters: any[], interpretation?: string, printSettings?: any) {
     const worksheet = await this.getResultsWorksheet(caseId);
+    const effectivePrintSettings = printSettings === undefined ? worksheet.printSettings : { ...(worksheet.printSettings || {}), ...printSettings };
 
     if (worksheet.case.isAuthorized) {
       throw new BadRequestError('Cannot modify results for a report that has already been signed off by a pathologist.');
@@ -466,8 +463,8 @@ export class PathologyService {
           upperBound: r.upperBound,
           lowerOperator: r.lowerOperator, upperOperator: r.upperOperator, clinicalContext: r.clinicalContext,
           displayRange,
-          criticalLow: r.panicLower || r.criticalLow || undefined,
-          criticalHigh: r.panicUpper || r.criticalHigh || undefined,
+          criticalLow: r.panicLower ?? r.criticalLow ?? undefined,
+          criticalHigh: r.panicUpper ?? r.criticalHigh ?? undefined,
           textualNormal: rawTextual || undefined,
           selectType
         };
@@ -478,7 +475,8 @@ export class PathologyService {
         mappedRanges,
         worksheet.patient.age,
         worksheet.patient.gender,
-        worksheet.patient.ageUnit || 'Years'
+        worksheet.patient.ageUnit || 'Years',
+        ['pregnant', 'non_pregnant'].includes(effectivePrintSettings?.pregnancyContext) ? effectivePrintSettings.pregnancyContext : undefined
       );
 
       evaluatedParametersMap.set(param.id, {
@@ -548,7 +546,7 @@ export class PathologyService {
       });
     });
 
-    const serializedPrintSettings = printSettings !== undefined ? JSON.stringify(printSettings) : undefined;
+    const serializedPrintSettings = printSettings !== undefined ? JSON.stringify(effectivePrintSettings) : undefined;
 
     // Update ClinicalResult and Case status
     await prisma.$transaction(async (tx) => {
@@ -579,6 +577,15 @@ export class PathologyService {
       success: true,
       parameters: evaluatedParameters
     };
+  }
+
+  static async markFinal(caseId: string) {
+    const changed = await prisma.case.updateMany({
+      where: { id: caseId, reportStatus: { notIn: ['Signed Off', 'Cancelled'] }, clinicalResult: { is: { isAuthorized: false } } },
+      data: { reportStatus: 'Finalized' }
+    });
+    if (changed.count !== 1) throw new BadRequestError('A saved, unsigned report is required to mark this case final.');
+    return { reportStatus: 'Finalized' };
   }
 
   static async authorizeReport(caseId: string, authorizedBy: string, pathologistNotes?: string) {

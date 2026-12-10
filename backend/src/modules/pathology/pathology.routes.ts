@@ -38,6 +38,7 @@ router.post(
 );
 
 // Sign-off / Authorization
+router.post('/cases/:caseId/final', requirePermission('canResultsEntry'), PathologyController.markFinal);
 router.post(
   '/cases/:caseId/authorize',
   requirePermission('canAuthorize'),

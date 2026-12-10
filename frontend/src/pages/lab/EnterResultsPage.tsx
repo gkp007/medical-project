@@ -377,6 +377,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   // Report layout settings
   const [printCategoriesFromNewPage, setPrintCategoriesFromNewPage] = useState(true);
   const [testPrintSettings, setTestPrintSettings] = useState<Record<string, TestPrintSettings>>({});
+  const [pregnancyContext, setPregnancyContext] = useState<'unknown' | 'pregnant' | 'non_pregnant'>('unknown');
+  const [contextChanged, setContextChanged] = useState(false);
 
   const [params, setParams] = useState<TestParam[]>([]);
 
@@ -414,6 +416,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           const tests = res.data.tests;
           const interpretation = res.data.interpretation ?? caseObj?.interpretation;
           const remotePrintSettings = res.data.printSettings || caseObj?.printSettings;
+          setPregnancyContext(remotePrintSettings?.pregnancyContext === 'pregnant' || remotePrintSettings?.pregnancyContext === 'non_pregnant' ? remotePrintSettings.pregnancyContext : 'unknown');
+          setContextChanged(false);
           if (remotePrintSettings) {
             if (typeof remotePrintSettings.printCategoriesFromNewPage === 'boolean') {
               setPrintCategoriesFromNewPage(remotePrintSettings.printCategoriesFromNewPage);
@@ -686,6 +690,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       printCategoriesFromNewPage,
       tests: testPrintSettings,
       groupNotes,
+      pregnancyContext,
     };
     return { serializedParams, printSettingsPayload };
   };
@@ -697,55 +702,55 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         const { serializedParams, printSettingsPayload } = buildSavePayload();
         localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
         localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
-        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+        const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+        if (!saved.success) throw new Error(saved.message || 'Save failed');
         setStatus('In progress');
         showToast('Draft results saved to database.');
+        if (contextChanged) window.location.reload();
       } catch (err) {
-        showToast('Draft results saved locally.');
+        showToast('Could not save draft results. Please try again.');
       } finally {
         setIsSavingDraft(false);
       }
     } else {
-      setStatus('In progress');
       setIsSavingDraft(false);
-      showToast('Draft results saved successfully.');
+      showToast('Cannot save results without a case.');
     }
   };
 
   const handleMarkFinal = async () => {
-    if (caseId) {
-      try {
-        const { serializedParams, printSettingsPayload } = buildSavePayload();
-        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
-      } catch {
-        // continue
-      }
+    if (!caseId) { showToast('Cannot mark final without a case.'); return; }
+    try {
+      const { serializedParams, printSettingsPayload } = buildSavePayload();
+      const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+      if (!saved.success) throw new Error(saved.message || 'Save failed');
+      const finalized = await pathologyApi.markFinal(caseId);
+      if (!finalized.success) throw new Error(finalized.message || 'Finalization failed');
+      setStatus('Final');
+      showToast('Report marked as final.');
+      if (contextChanged) window.location.reload();
+    } catch {
+      showToast('Could not mark the report final. Please try again.');
     }
-    setStatus('Final');
-    showToast('Report marked as Final. Ready for Pathologist signature.');
   };
 
   const handleConfirmSignOff = async () => {
     if (caseId) {
       try {
         const { serializedParams, printSettingsPayload } = buildSavePayload();
-        await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
-        await pathologyApi.signoff(caseId, moreDetails);
-        setStatus('Signed off');
-        setIsSignOffConfirmOpen(false);
-        showToast('Report signed off! Automated patient SMS & WhatsApp triggered.');
-        setTimeout(() => onViewReport(), 700);
-      } catch (err) {
+        const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+        if (!saved.success) throw new Error(saved.message || 'Save failed');
+        const signed = await pathologyApi.signoff(caseId, moreDetails);
+        if (!signed.success) throw new Error(signed.message || 'Sign-off failed');
         setStatus('Signed off');
         setIsSignOffConfirmOpen(false);
         showToast('Report signed off.');
         setTimeout(() => onViewReport(), 700);
+      } catch (err) {
+        showToast('Could not sign off the report. Please try again.');
       }
     } else {
-      setStatus('Signed off');
-      setIsSignOffConfirmOpen(false);
-      showToast('Report signed off! Automated patient SMS & WhatsApp triggered.');
-      setTimeout(() => onViewReport(), 700);
+      showToast('Cannot sign off without a case.');
     }
   };
 
@@ -1007,6 +1012,19 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 <span style={{ color: '#64748b' }}>Age / Sex: </span>
                 <span style={{ fontWeight: 600 }}>{ageSex}</span>
               </div>
+              <label>
+                Pregnancy context: {' '}
+                <select aria-label="Pregnancy context" value={pregnancyContext} disabled={status === 'Signed off'} onChange={event => {
+                  setPregnancyContext(event.target.value as 'unknown' | 'pregnant' | 'non_pregnant');
+                  setContextChanged(true);
+                  setParams(previous => previous.map(p => ({ ...p, reference: '', displayRange: '', hasMatchedRange: false })));
+                }}>
+                  <option value="unknown">Unknown</option>
+                  <option value="pregnant">Pregnant</option>
+                  <option value="non_pregnant">Non-pregnant</option>
+                </select>
+                {contextChanged && <span> Save to refresh reference ranges.</span>}
+              </label>
               <div>
                 <span style={{ color: '#64748b' }}>Referred By: </span>
                 <span style={{ fontWeight: 600, color: '#0284c7' }}>{doctor}</span>

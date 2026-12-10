@@ -1,0 +1,51 @@
+import { readFileSync } from 'node:fs';
+import { PrismaClient } from '@prisma/client';
+
+// The exported panel is the source of order and stable Labsmart identities.
+// Dry run by default; apply only after the deployed worksheet supports these IDs.
+const sourcePath = process.argv.find(x => x.endsWith('.json'));
+if (!sourcePath) throw new Error('Provide the Labsmart catalog export JSON path');
+const source = JSON.parse(readFileSync(sourcePath, 'utf8'));
+const panel = source.panels.find((p: any) => p.catalogCells?.[1] === 'Complete Blood Count (CBC)');
+if (!panel || panel.members?.length !== 16) throw new Error('Expected CBC panel with 16 ordered members');
+const prisma = new PrismaClient();
+try {
+  const cbc = await prisma.investigation.findUnique({ where: { code: 'CBC' }, include: { parameters: true } });
+  if (!cbc) throw new Error('CBC master not found');
+  const planned: any[] = [];
+  for (const member of panel.members) {
+    const exported = source.tests.find((t: any) => t.id === member.testId);
+    if (!exported || !exported.parameters?.length) throw new Error(`Missing exported parameters for ${member.testId}`);
+    const local = await prisma.investigation.findUnique({ where: { code: `LS_${member.testId}` }, include: { parameters: { include: { ranges: true } } } });
+    if (!local) throw new Error(`Missing local source test LS_${member.testId}`);
+    const multi = exported.parameters.length > 1;
+    for (const field of exported.parameters) {
+      const norm = (s: string) => s.trim().toLowerCase();
+      const matches = local.parameters.filter(p => norm(p.name) === norm(field.name));
+      if (matches.length !== 1) throw new Error(`Ambiguous local mapping: ${member.testId} / ${field.name}`);
+      const p = matches[0];
+      const sourceUnit = field.rowCells.length >= 5 ? field.rowCells[3] : field.rowCells[0];
+      const unitMatches = norm(sourceUnit || '') === norm(p.unit);
+      planned.push({ id: `${cbc.id}_${member.testId}${multi ? `_${field.id}` : ''}`, sourceParameterId: p.id, sourceUnit, unitMatches, code: `CBC_${member.testId}${multi ? `_${field.id}` : ''}`, name: p.name, unit: p.unit, method: p.method, formula: p.formula, isCalculated: p.isCalculated, isOptional: p.isOptional, inputType: p.inputType, defaultResult: p.defaultResult, groupBy: multi ? local.name : null, sortOrder: planned.length + 1, ranges: unitMatches ? p.ranges.map(({id, parameterId, ...range}) => range) : [] });
+    }
+  }
+  const ids = new Set(planned.map(p => p.id));
+  if (ids.size !== planned.length) throw new Error('Duplicate parameter identity');
+  const existing = await prisma.testParameter.findMany({ where: { id: { in: [...ids] } }, select: { id: true, investigationId: true } });
+  if (existing.some(p => p.investigationId !== cbc.id)) throw new Error('Parameter identity belongs to another test');
+  const apply = process.argv.includes('--apply');
+  if (apply) {
+    if (planned.some(p => !p.unitMatches)) throw new Error('Resolve unit discrepancies before creating CBC parameters');
+    if (cbc.parameters.length) throw new Error('CBC already has parameters; refusing to overwrite');
+    // This migration relies on stable fallback IDs and preserves the original
+    // source ranges as they exist now; it does not interpret Labsmart defaults.
+    await prisma.$transaction(async tx => {
+      if (await tx.testParameter.count({ where: { investigationId: cbc.id } })) throw new Error('CBC master changed during migration');
+      for (const { sourceParameterId, sourceUnit, unitMatches, ranges, ...data } of planned) {
+        await tx.testParameter.create({ data: { ...data, investigationId: cbc.id, ranges: { create: ranges } } });
+      }
+      await tx.investigation.update({ where: { id: cbc.id }, data: { testType: 'Multi parameter' } });
+    });
+  }
+  console.log(JSON.stringify({ mode: apply ? 'applied' : 'preview', cbcId: cbc.id, existingParameters: cbc.parameters.length, parameterCount: planned.length, plan: planned }, null, 2));
+} finally { await prisma.$disconnect(); }

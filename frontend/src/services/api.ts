@@ -249,6 +249,8 @@ export const pathologyApi = {
       body: JSON.stringify({ parameters, interpretation, printSettings }),
     }),
 
+  markFinal: (caseId: string) => request<any>(`/pathology/cases/${caseId}/final`, { method: 'POST' }),
+
   signoff: (caseId: string, pathologistNotes?: string) =>
     request<any>(`/pathology/cases/${caseId}/signoff`, {
       method: 'POST',

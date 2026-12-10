@@ -650,7 +650,7 @@ export const LabTestViewPage: React.FC<LabTestViewPageProps> = ({
                     const showGroupHeader = p.groupBy && p.groupBy !== prevGroup;
                     const normalDisplay =
                       p.normalValues?.ranges && p.normalValues.ranges.length > 0
-                        ? p.normalValues.ranges.map((r) => r.displayRange).join(', ')
+                        ? p.normalValues.ranges.map((r: { displayRange?: string }) => r.displayRange).join(', ')
                         : p.normalValues?.textualNormal || p.defaultResult || '--';
                     return (
                       <React.Fragment key={p.id || idx}>

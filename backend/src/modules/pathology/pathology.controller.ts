@@ -41,6 +41,13 @@ export class PathologyController {
     }
   }
 
+  static async markFinal(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const result = await PathologyService.markFinal(req.params.caseId as string);
+      res.status(200).json({ success: true, data: result });
+    } catch (err) { next(err); }
+  }
+
   static async authorizeReport(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
       const authorizedBy = req.user?.username ? `Dr. ${req.user.username}, MD` : 'Pathologist On Duty';

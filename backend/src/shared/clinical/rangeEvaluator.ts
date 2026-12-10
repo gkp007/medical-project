@@ -4,6 +4,7 @@
  */
 
 export type ClinicalFlag = 'UNSPECIFIED' | 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL_LOW' | 'CRITICAL_HIGH';
+export type PregnancyContext = 'pregnant' | 'non_pregnant';
 
 export interface EvaluationRange {
   minAge: number;
@@ -41,7 +42,7 @@ export class BiologicalRangeEvaluator {
     return Math.round(age * 365);
   }
 
-  static matchRange(ranges: EvaluationRange[], age: number, gender: string, unit = 'Years'): EvaluationRange | undefined {
+  static matchRange(ranges: EvaluationRange[], age: number, gender: string, unit = 'Years', context?: PregnancyContext): EvaluationRange | undefined {
     if (!Number.isFinite(age) || age < 0) return undefined;
     const days = this.toDays(age, unit);
     const sex = (gender || '').toLowerCase();
@@ -50,8 +51,11 @@ export class BiologicalRangeEvaluator {
       const sameSex = g === sex || (g === 'm' && sex === 'male') || (g === 'male' && sex === 'm') || (g === 'f' && sex === 'female') || (g === 'female' && sex === 'f');
       return days >= this.toDays(r.minAge, r.minAgeUnit) && days < this.toDays(r.maxAge, r.maxAgeUnit) && (g === 'all' || g === 'any' || sameSex);
     });
-    if (matches.some(r => r.clinicalContext && r.clinicalContext !== 'any')) return undefined;
-    return matches.find(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase())) || matches[0];
+    if (!context && matches.some(r => r.clinicalContext && r.clinicalContext !== 'any')) return undefined;
+    const applicable = matches.filter(r => !r.clinicalContext || r.clinicalContext === 'any' || r.clinicalContext === context);
+    const exact = context ? applicable.filter(r => r.clinicalContext === context) : [];
+    const candidates = exact.length ? exact : applicable;
+    return candidates.find(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase())) || candidates[0];
   }
 
   /**
@@ -62,10 +66,11 @@ export class BiologicalRangeEvaluator {
     ranges: EvaluationRange[],
     patientAge: number,
     patientGender: string,
-    patientAgeUnit: string = 'Years'
+    patientAgeUnit: string = 'Years',
+    context?: PregnancyContext
   ): RangeEvaluationResult {
     if (ranges.length === 0) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
-    const selected = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
+    const selected = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit, context);
     if (selected?.selectType === 'text' || selected?.textualNormal) {
       const reference = selected.textualNormal || selected.displayRange || 'Not specified';
       const actual = String(value ?? '').trim().toLowerCase();
@@ -81,9 +86,13 @@ export class BiologicalRangeEvaluator {
       return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: reference };
     }
 
-    const numericValue = typeof value === 'number' ? value : parseFloat(value);
+    const numericValue = typeof value === 'number' ? value : Number(value);
 
-    const matchedRange = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
+    if (!Number.isFinite(numericValue)) {
+      return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: selected?.displayRange || 'Not specified' };
+    }
+
+    const matchedRange = selected;
 
     if (!matchedRange) {
       return {
