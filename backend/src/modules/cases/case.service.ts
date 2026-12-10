@@ -339,9 +339,11 @@ export class CaseService {
               unit: param.unit,
               formula: param.formula,
               isCalculated: param.isCalculated,
+              groupBy: param.groupBy || '',
+              isSubtest: Boolean(param.groupBy),
               value: '',
               flag: 'NORMAL',
-              referenceInterval: param.ranges[0] ? `${param.ranges[0].lowerBound} - ${param.ranges[0].upperBound}` : ''
+              referenceInterval: '' // Selected from the patient's demographics when the worksheet is loaded.
             });
           });
         });

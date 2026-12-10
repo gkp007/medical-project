@@ -24,6 +24,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
 }) => {
   const [activeTab, setActiveTab] = useState<'more' | 'format'>('more');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [masterLoaded, setMasterLoaded] = useState(false);
 
   // Look up master test details from ALL_LABSMART_TESTS only when an actual match exists
   const baseTest: LabTestDetail = useMemo(() => {
@@ -167,6 +168,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
     setInterpretationText(parts.join('\n\n') || baseTest.interpretation || '');
 
     // Fetch from backend API if available using actual testId
+    setMasterLoaded(false);
     const fetchBackend = async () => {
       try {
         const [res, unitsRes] = await Promise.all([
@@ -181,7 +183,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
           if (res.data.shortName !== undefined) setShortName(res.data.shortName || '');
           if (res.data.department || res.data.category) setCategory(res.data.department || res.data.category);
           if (res.data.parameters?.[0]?.unit) setUnit(res.data.parameters[0].unit);
-          if (Array.isArray(res.data.parameters) && res.data.parameters.length > 0 && (!baseTest.parameters || baseTest.parameters.length === 0)) {
+          if (Array.isArray(res.data.parameters)) {
             setParameters(
               res.data.parameters.map((p: any, idx: number) => ({
                 id: p.id || `${activeTestId}_p${idx + 1}`,
@@ -197,6 +199,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
             );
           }
           if (res.data.interpretation !== undefined) setInterpretationText(res.data.interpretation || '');
+          setMasterLoaded(true);
         }
       } catch (err) { }
     };
@@ -235,6 +238,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!masterLoaded) { showToast('Wait for the test to load before saving.'); return; }
     try {
       await mastersApi.updateTest(activeTestId, {
         name,
@@ -564,11 +568,10 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
                           boxSizing: 'border-box',
                         }}
                       />
-                      {param.groupBy && (
-                        <div style={{ fontSize: '11px', color: '#64748b', marginTop: '4px' }}>
-                          Group: <strong>{param.groupBy}</strong>
-                        </div>
-                      )}
+                      <label style={{ display: 'block', fontSize: '11px', color: '#475569', marginTop: 5 }}>
+                        Group heading (optional)
+                        <input className="input-control" aria-label={`Group heading for ${param.name || 'parameter'}`} value={param.groupBy || ''} onChange={e => updateParam({ groupBy: e.target.value })} placeholder="e.g. Differential Leucocyte Count" />
+                      </label>
                     </div>
 
                     <div>

@@ -1,3 +1,4 @@
+import { NormalValuesEditor } from './NormalValuesEditor';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Badge } from '../../components/atoms/Badge';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
@@ -98,6 +99,7 @@ interface TestParam {
   displayRange?: string;
   lower: number;
   upper: number;
+  hasMatchedRange?: boolean;
   isOptional?: boolean;
   isCalculated?: boolean;
   isIncluded?: boolean;
@@ -211,7 +213,8 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
           displayRange: ref,
           lower: low,
           upper: up,
-          groupBy: mp.groupBy,
+          groupBy: mp.groupBy || (groupTestName !== mt.name ? mt.name : undefined),
+          isSubtest: Boolean(mp.groupBy || groupTestName !== mt.name),
           isOptional: mp.isOptional,
           inputType: isText ? 'text' : 'number',
         };
@@ -243,9 +246,9 @@ const resolveCatalogParamsForItem = (t: any): TestParam[] => {
   };
 
   // 1. Check matching Panel (exact, or KFT/RFT/LFT/CBC/Lipid/Thyroid alias)
-  const matchedPanel = ALL_LABSMART_PANELS.find((p) => {
+  const matchedPanel = ALL_LABSMART_PANELS.find((p) => norm(p.name) === nName) || ALL_LABSMART_PANELS.find((p) => {
     const pn = norm(p.name);
-    if (pn === nName || nName.includes(pn) || pn.includes(nName)) return true;
+    if (nName && (nName.includes(pn) || pn.includes(nName))) return true;
     if ((nName.includes('kft') || nName.includes('kidney function') || nName.includes('rft')) && pn.includes('kidney function')) return true;
     if ((nName.includes('lft') || nName.includes('liver function')) && pn.includes('liver function')) return true;
     if ((nName.includes('cbc') || nName.includes('complete blood count')) && pn === 'complete blood count cbc') return true;
@@ -470,9 +473,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               const rawParams = t.parameters || [];
               if (rawParams.length > 0) {
                 rawParams.forEach((p: any) => {
-                  const isDiff = ['NEUT', 'LYMPH', 'EOS', 'MONO', 'BASO'].includes(p.code?.toUpperCase());
-                  const low = p.ranges?.[0]?.lowerBound ?? Number(p.normalMin) ?? Number(p.lowerBound) ?? 0;
-                  const up = p.ranges?.[0]?.upperBound ?? Number(p.normalMax) ?? Number(p.upperBound) ?? 100;
+                  const low = p.matchedRange?.lowerBound ?? 0;
+                  const up = p.matchedRange?.upperBound ?? 0;
                   const ref = p.displayRange || p.referenceInterval || p.ranges?.[0]?.textualNormal || (low && up ? `${low} - ${up}` : '');
                   const isText = p.selectType === 'text' || (!p.normalMin && !p.normalMax && p.referenceInterval && isNaN(Number(p.referenceInterval))) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
 
@@ -489,10 +491,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     displayRange: ref,
                     lower: low,
                     upper: up,
+                    hasMatchedRange: Boolean(p.matchedRange) && p.selectType !== 'text',
                     isCalculated: p.isCalculated,
                     isOptional: p.isOptional,
                     isIncluded: p.isIncluded !== false,
-                    isSubtest: p.isSubtest || isDiff,
+                    isSubtest: Boolean(p.groupBy || p.isSubtest),
                     groupBy: p.groupBy || '',
                     remark: p.remark || '',
                     showRemark: Boolean(p.remark),
@@ -558,6 +561,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
   // Modals
   const [isSignOffConfirmOpen, setIsSignOffConfirmOpen] = useState(false);
+  const [normalTarget, setNormalTarget] = useState<TestParam | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
 
@@ -654,9 +658,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       const valStr = p.value !== undefined && p.value !== null ? String(p.value).trim() : '';
       const numVal = parseFloat(valStr.replace(/,/g, ''));
       let flag = '';
-      if (!isNaN(numVal) && (p.lower > 0 || p.upper > 0)) {
-        if (p.lower && numVal < p.lower) flag = 'L';
-        else if (p.upper && numVal > p.upper) flag = 'H';
+      if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
+        if (numVal < p.lower) flag = 'L';
+        else if (numVal > p.upper) flag = 'H';
       }
       return {
         parameterId: p.id,
@@ -1227,9 +1231,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         const numVal = parseFloat(valTrimmed.replace(/,/g, ''));
                         let flag = '';
                         let isOutOfRange = false;
-                        if (!isNaN(numVal) && (p.lower > 0 || p.upper > 0)) {
-                          if (p.lower && numVal < p.lower) { flag = 'L'; isOutOfRange = true; }
-                          else if (p.upper && numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
+                        if (!isNaN(numVal) && (p.hasMatchedRange ?? (p.lower > 0 || p.upper > 0))) {
+                          if (numVal < p.lower) { flag = 'L'; isOutOfRange = true; }
+                          else if (numVal > p.upper) { flag = 'H'; isOutOfRange = true; }
                         }
                         const lowerVal = valTrimmed.toLowerCase();
                         if (
@@ -1437,7 +1441,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   type="button"
                                   className="btn-icon"
                                   title="Edit reference range"
-                                  onClick={() => showToast(`Edit reference range for ${p.name}`)}
+                                  onClick={() => setNormalTarget(p)}
                                 >
                                   <Edit2 size={12} color="#94a3b8" />
                                 </button>
@@ -1775,6 +1779,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         </div>
       </div>
 
+      {normalTarget && normalTarget.testId && <NormalValuesEditor testId={normalTarget.testId} parameterId={normalTarget.id} name={normalTarget.name} onClose={() => setNormalTarget(null)} onSaved={async () => {
+        if (!caseId) throw new Error('A saved case is required to refresh the reference range.');
+        const res = await pathologyApi.getParams(caseId);
+        const fresh = res.data?.tests?.find((t: any) => (t.testId || t.id) === normalTarget.testId)?.parameters?.find((p: any) => p.id === normalTarget.id);
+        if (!fresh) throw new Error('Saved, but could not refresh the parameter. Reload the page.');
+        setParams(prev => prev.map(p => p.id === normalTarget.id && p.testId === normalTarget.testId ? { ...p, reference: fresh.referenceInterval || fresh.displayRange || '', displayRange: fresh.displayRange || '', lower: fresh.matchedRange?.lowerBound ?? 0, upper: fresh.matchedRange?.upperBound ?? 0, hasMatchedRange: Boolean(fresh.matchedRange) && fresh.selectType !== 'text' } : p));
+        showToast('Normal values updated');
+      }} />}
       {/* Sign-off Confirmation Modal */}
       {isSignOffConfirmOpen && (
         <ConfirmationModal

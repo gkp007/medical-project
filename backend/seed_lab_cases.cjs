@@ -96,11 +96,11 @@ async function seed() {
       parameters: [
         { code: 'HB', name: 'Hemoglobin', unit: 'g/dl', sortOrder: 1, lower: 12.0, upper: 15.0, displayRange: '12 - 15' },
         { code: 'TLC', name: 'Total Leukocyte Count', unit: 'cumm', sortOrder: 2, lower: 4000, upper: 11000, displayRange: '4,000 - 11,000' },
-        { code: 'NEUT', name: 'Neutrophils', unit: '%', sortOrder: 3, lower: 40, upper: 70, displayRange: '40 - 70' },
-        { code: 'LYMPH', name: 'Lymphocyte', unit: '%', sortOrder: 4, lower: 20, upper: 40, displayRange: '20 - 40' },
-        { code: 'EOS', name: 'Eosinophils', unit: '%', sortOrder: 5, lower: 1, upper: 6, displayRange: '1 - 6' },
-        { code: 'MONO', name: 'Monocytes', unit: '%', sortOrder: 6, lower: 2, upper: 8, displayRange: '2 - 8' },
-        { code: 'BASO', name: 'Basophils', unit: '%', sortOrder: 7, lower: 0, upper: 1, displayRange: '0 - 1' },
+        { groupBy: 'Differential Leucocyte Count', code: 'NEUT', name: 'Neutrophils', unit: '%', sortOrder: 3, lower: 40, upper: 70, displayRange: '40 - 70' },
+        { groupBy: 'Differential Leucocyte Count', code: 'LYMPH', name: 'Lymphocyte', unit: '%', sortOrder: 4, lower: 20, upper: 40, displayRange: '20 - 40' },
+        { groupBy: 'Differential Leucocyte Count', code: 'EOS', name: 'Eosinophils', unit: '%', sortOrder: 5, lower: 1, upper: 6, displayRange: '1 - 6' },
+        { groupBy: 'Differential Leucocyte Count', code: 'MONO', name: 'Monocytes', unit: '%', sortOrder: 6, lower: 2, upper: 8, displayRange: '2 - 8' },
+        { groupBy: 'Differential Leucocyte Count', code: 'BASO', name: 'Basophils', unit: '%', sortOrder: 7, lower: 0, upper: 1, displayRange: '0 - 1' },
         { code: 'PLT', name: 'Platelet Count', unit: 'cumm', sortOrder: 8, lower: 150000, upper: 450000, displayRange: '150,000 - 450,000' },
         { code: 'RBC', name: 'Total RBC Count', unit: 'mill/cumm', sortOrder: 9, lower: 3.8, upper: 5.2, displayRange: '3.8 - 5.2' },
         { code: 'HCT', name: 'Hematocrit Value, Hct', unit: '%', sortOrder: 10, lower: 36, upper: 46, displayRange: '36.0 - 46.0' },
@@ -258,7 +258,8 @@ async function seed() {
             code: p.code,
             name: p.name,
             unit: p.unit,
-            sortOrder: p.sortOrder
+            sortOrder: p.sortOrder,
+            groupBy: p.groupBy || null
           }
         });
       } else {

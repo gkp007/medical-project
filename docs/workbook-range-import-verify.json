@@ -1,0 +1,746 @@
+{
+  "mode": "preview",
+  "parameters": 41,
+  "eligible": 0,
+  "skippedExisting": 41,
+  "intervals": 0,
+  "plan": [
+    {
+      "parameterId": "314c2c6a-7c9b-4802-8c75-769e4e09fd8d",
+      "testCode": "LS_6228738",
+      "parameter": "Total Leukocyte Count",
+      "unit": "cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "textualNormal": "{\"displayRange\":\"4000 - 11000\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":6,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "a4be336d-66a8-427c-9bff-ffdb6ed8887d",
+      "testCode": "LS_6228763",
+      "parameter": "WBC Count",
+      "unit": "/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 4000,
+          "upperBound": 11000,
+          "textualNormal": "{\"displayRange\":\"4000 - 11000\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":6,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "85ad1b27-e3a2-487f-92ac-264456de9925",
+      "testCode": "LS_6228746",
+      "parameter": "Platelet Count",
+      "unit": "lakhs/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1.5,
+          "upperBound": 4.5,
+          "textualNormal": "{\"displayRange\":\"1.5 - 4.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":7,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "657b1685-f5fc-4680-b28e-e8bdb1453f38",
+      "testCode": "LS_6228866",
+      "parameter": "Platelet Count",
+      "unit": "lakhs/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1.5,
+          "upperBound": 4.5,
+          "textualNormal": "{\"displayRange\":\"1.5 - 4.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":7,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "697bb12a-cdfb-4177-b03c-8eb54a8a881e",
+      "testCode": "LS_6228739",
+      "parameter": "Neutrophils",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 40,
+          "upperBound": 70,
+          "textualNormal": "{\"displayRange\":\"40 - 70\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":14,\"sourceNote\":\"Differential percentage\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "50681a34-fc39-456f-984d-b30b714195d1",
+      "testCode": "LS_6228739",
+      "parameter": "Lymphocyte",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 20,
+          "upperBound": 40,
+          "textualNormal": "{\"displayRange\":\"20 - 40\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":15,\"sourceNote\":\"Differential percentage\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "a7a60326-764f-4c5b-85ae-d69518fc8435",
+      "testCode": "LS_6228739",
+      "parameter": "Monocytes",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 2,
+          "upperBound": 8,
+          "textualNormal": "{\"displayRange\":\"2 - 8\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":16,\"sourceNote\":\"Differential percentage\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "620f9a6c-3631-45f5-8b95-dedfc764854f",
+      "testCode": "LS_6228739",
+      "parameter": "Eosinophils",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1,
+          "upperBound": 6,
+          "textualNormal": "{\"displayRange\":\"1 - 6\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":17,\"sourceNote\":\"Differential percentage\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "d799b751-0b85-4298-9ce9-6fb73d9a184a",
+      "testCode": "LS_6228739",
+      "parameter": "Basophils",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 1,
+          "textualNormal": "{\"displayRange\":\"0 - 1\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":18,\"sourceNote\":\"Differential percentage\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "6a995d79-adab-4e1d-a1e3-9937c65f78d2",
+      "testCode": "LS_6228740",
+      "parameter": "Absolute Neutrophil Count (ANC)",
+      "unit": "/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1500,
+          "upperBound": 7500,
+          "textualNormal": "{\"displayRange\":\"1500 - 7500\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":19,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "96d1cff8-7c16-4015-a36e-53bed617fdd0",
+      "testCode": "LS_6228740",
+      "parameter": "Absolute Lymphocyte Count (ALC)",
+      "unit": "/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1000,
+          "upperBound": 4000,
+          "textualNormal": "{\"displayRange\":\"1000 - 4000\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":20,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "940a66f6-02eb-4c57-966f-f4ed83334f48",
+      "testCode": "LS_6228740",
+      "parameter": "Absolute Eosinophil Count",
+      "unit": "/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 500,
+          "textualNormal": "{\"displayRange\":\"0 - 500\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":21,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "3338c021-e335-4091-ae94-0b1d3baec100",
+      "testCode": "LS_6228747",
+      "parameter": "Absolute Eosinophil Count",
+      "unit": "/cumm",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 500,
+          "textualNormal": "{\"displayRange\":\"0 - 500\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":21,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "d1714fcc-a6ac-4712-8ec7-5e997953100d",
+      "testCode": "LS_6228839",
+      "parameter": "RBC",
+      "unit": "million/cumm",
+      "existing": 2,
+      "intervals": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 4.5,
+          "upperBound": 5.9,
+          "textualNormal": "{\"displayRange\":\"4.5 - 5.9\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":4,\"sourceNote\":\"Method/population dependent\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 4.1,
+          "upperBound": 5.1,
+          "textualNormal": "{\"displayRange\":\"4.1 - 5.1\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":5,\"sourceNote\":\"Method/population dependent\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "7df1d930-9563-41c7-8b20-7063af786d23",
+      "testCode": "LS_6228839",
+      "parameter": "HCT/PCV",
+      "unit": "%",
+      "existing": 2,
+      "intervals": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 41,
+          "upperBound": 53,
+          "textualNormal": "{\"displayRange\":\"41 - 53\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":8,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 36,
+          "upperBound": 46,
+          "textualNormal": "{\"displayRange\":\"36 - 46\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":9,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "d8228b07-e7f7-48c4-8525-10090b36560e",
+      "testCode": "LS_6228930",
+      "parameter": "Packed Cell Volume (PCV)",
+      "unit": "%",
+      "existing": 2,
+      "intervals": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 41,
+          "upperBound": 53,
+          "textualNormal": "{\"displayRange\":\"41 - 53\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":8,\"sourceNote\":null}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 36,
+          "upperBound": 46,
+          "textualNormal": "{\"displayRange\":\"36 - 46\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":9,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "00d78c67-0eb9-40ff-ad85-b4a70a7cd2cd",
+      "testCode": "LS_6228759",
+      "parameter": "Reticulocyte Count",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.5,
+          "upperBound": 2.5,
+          "textualNormal": "{\"displayRange\":\"0.5 - 2.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":22,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "aead3ad3-b56b-47c2-b40e-40e75cba94c9",
+      "testCode": "LS_6228757",
+      "parameter": "Mean Corpuscular Volume, MCV",
+      "unit": "fl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 80,
+          "upperBound": 100,
+          "textualNormal": "{\"displayRange\":\"80 - 100\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":10,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "3e6ceeee-52c4-4560-be97-868374f6a7f1",
+      "testCode": "LS_6228839",
+      "parameter": "MCV",
+      "unit": "fL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 80,
+          "upperBound": 100,
+          "textualNormal": "{\"displayRange\":\"80 - 100\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":10,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "17a3387e-3a49-4ffc-968e-3c89f87b2efb",
+      "testCode": "LS_6228839",
+      "parameter": "MCH",
+      "unit": "Pg",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 27,
+          "upperBound": 33,
+          "textualNormal": "{\"displayRange\":\"27 - 33\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":11,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "0bdb9f52-1dc9-40e8-841b-d7192616bbce",
+      "testCode": "LS_6228839",
+      "parameter": "RDW-CV",
+      "unit": "%",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 11.5,
+          "upperBound": 14.5,
+          "textualNormal": "{\"displayRange\":\"11.5 - 14.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":13,\"sourceNote\":\"Analyzer-specific\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "d886a8fd-b31b-4747-b225-3eb0cfbdc535",
+      "testCode": "LS_6228930",
+      "parameter": "MCV",
+      "unit": "fL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 80,
+          "upperBound": 100,
+          "textualNormal": "{\"displayRange\":\"80 - 100\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":10,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "256c61b0-f86a-4ce0-9922-234938d4828f",
+      "testCode": "LS_6228930",
+      "parameter": "MCH",
+      "unit": "Pg",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 27,
+          "upperBound": 33,
+          "textualNormal": "{\"displayRange\":\"27 - 33\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"CBC & Haematology\",\"sourceRow\":11,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "4583c6b1-8e7c-4ca8-b7ea-64e46f196019",
+      "testCode": "LS_6228776",
+      "parameter": "Serum Bilirubin (Total)",
+      "unit": "mg/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.2,
+          "upperBound": 1.2,
+          "textualNormal": "{\"displayRange\":\"0.2 - 1.2\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":2,\"sourceNote\":\"Method-specific\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "3fa0fd1b-e284-40a5-81ba-a01eb9054c2a",
+      "testCode": "LS_6228777",
+      "parameter": "Serum Bilirubin (Direct)",
+      "unit": "mg/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0,
+          "upperBound": 0.3,
+          "textualNormal": "{\"displayRange\":\"0 - 0.3\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":3,\"sourceNote\":\"Method-specific\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "95fb0903-e415-4892-8222-9a3c93706200",
+      "testCode": "LS_6228782",
+      "parameter": "SGOT (AST)",
+      "unit": "U/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 10,
+          "upperBound": 40,
+          "textualNormal": "{\"displayRange\":\"10 - 40\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":5,\"sourceNote\":\"Method-specific\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "818cef2f-0a20-48a4-a3bd-d2ef386b0758",
+      "testCode": "LS_6228781",
+      "parameter": "SGPT (ALT)",
+      "unit": "U/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 7,
+          "upperBound": 56,
+          "textualNormal": "{\"displayRange\":\"7 - 56\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":6,\"sourceNote\":\"Method-specific\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "2971ee72-a15a-408d-8344-0dd55adc51fd",
+      "testCode": "LS_6228785",
+      "parameter": "Serum Alkaline Phosphatase",
+      "unit": "U/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 44,
+          "upperBound": 147,
+          "textualNormal": "{\"displayRange\":\"44 - 147\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":7,\"sourceNote\":\"Higher in growing children and pregnancy\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "3242ded6-6c14-435b-a66f-66168c8ba542",
+      "testCode": "LS_6228783",
+      "parameter": "Serum Protein",
+      "unit": "g/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 6,
+          "upperBound": 8.3,
+          "textualNormal": "{\"displayRange\":\"6 - 8.3\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":9,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "d743a397-d5f1-46ea-919e-95a4c75b21f4",
+      "testCode": "LS_6228784",
+      "parameter": "Serum Albumin",
+      "unit": "g/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 3.5,
+          "upperBound": 5,
+          "textualNormal": "{\"displayRange\":\"3.5 - 5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":10,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "91a19680-1a19-486c-9f99-e2b86d9da0c4",
+      "testCode": "LS_6228772",
+      "parameter": "Serum Urea",
+      "unit": "mg/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 15,
+          "upperBound": 40,
+          "textualNormal": "{\"displayRange\":\"15 - 40\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":2,\"sourceNote\":\"Varies with hydration/diet and method\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "09956bda-87fa-4d1d-9ee1-bbd53ef6847b",
+      "testCode": "LS_6228795",
+      "parameter": "Serum Sodium",
+      "unit": "mmol/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 135,
+          "upperBound": 145,
+          "textualNormal": "{\"displayRange\":\"135 - 145\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":9,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "4bfd6a42-5f33-4750-a5af-c7682406ca22",
+      "testCode": "LS_6228799",
+      "parameter": "Serum Potassium",
+      "unit": "mmol/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 3.5,
+          "upperBound": 5,
+          "textualNormal": "{\"displayRange\":\"3.5 - 5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":10,\"sourceNote\":\"Haemolysis may falsely elevate\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "cac4e4ff-caf4-4a0b-9703-42fbfb9d3ec4",
+      "testCode": "LS_6228806",
+      "parameter": "Serum Chloride",
+      "unit": "mmol/L",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 98,
+          "upperBound": 106,
+          "textualNormal": "{\"displayRange\":\"98 - 106\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":11,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "1488f0b6-dc54-4c99-8297-32b1e668ec20",
+      "testCode": "LS_6228802",
+      "parameter": "Serum Calcium",
+      "unit": "mg/dl",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 8.5,
+          "upperBound": 10.5,
+          "textualNormal": "{\"displayRange\":\"8.5 - 10.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":13,\"sourceNote\":\"Albumin affects total calcium\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "8bb63280-d6e4-4fec-9d3a-e4b90cbd90df",
+      "testCode": "LS_6228803",
+      "parameter": "Total Calcium",
+      "unit": "mg/dL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 8.5,
+          "upperBound": 10.5,
+          "textualNormal": "{\"displayRange\":\"8.5 - 10.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":13,\"sourceNote\":\"Albumin affects total calcium\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "0b93481c-7b75-466b-a593-6a1d6714c59f",
+      "testCode": "LS_6228770",
+      "parameter": "Serum Phosphorus",
+      "unit": "mg/dL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 2.5,
+          "upperBound": 4.5,
+          "textualNormal": "{\"displayRange\":\"2.5 - 4.5\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":15,\"sourceNote\":\"Higher in children\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "292ec4b8-80db-4d43-ada5-4c93cc930f6b",
+      "testCode": "LS_6228865",
+      "parameter": "Magnesium",
+      "unit": "mg/dL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1.7,
+          "upperBound": 2.2,
+          "textualNormal": "{\"displayRange\":\"1.7 - 2.2\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":16,\"sourceNote\":null}"
+        }
+      ]
+    },
+    {
+      "parameterId": "6e7abb67-8716-4f6e-9d3d-b24acfe2e805",
+      "testCode": "LS_6228771",
+      "parameter": "Serum Creatinine",
+      "unit": "mg/dl",
+      "existing": 2,
+      "intervals": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.7,
+          "upperBound": 1.3,
+          "textualNormal": "{\"displayRange\":\"0.7 - 1.3\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":4,\"sourceNote\":\"Muscle mass and method influence\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 0.6,
+          "upperBound": 1.1,
+          "textualNormal": "{\"displayRange\":\"0.6 - 1.1\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":5,\"sourceNote\":\"Muscle mass and method influence\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "11213f4d-5c77-44d9-aaa8-975bb637780f",
+      "testCode": "LS_6228779",
+      "parameter": "Serum Uric Acid",
+      "unit": "mg/dl",
+      "existing": 2,
+      "intervals": [
+        {
+          "gender": "Male",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 3.5,
+          "upperBound": 7.2,
+          "textualNormal": "{\"displayRange\":\"3.5 - 7.2\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":7,\"sourceNote\":\"Method-dependent\"}"
+        },
+        {
+          "gender": "Female",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 2.6,
+          "upperBound": 6,
+          "textualNormal": "{\"displayRange\":\"2.6 - 6\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Kidney & Electrolytes\",\"sourceRow\":8,\"sourceNote\":\"Method-dependent\"}"
+        }
+      ]
+    },
+    {
+      "parameterId": "b0b04946-530d-4eca-93ea-9c525097b25f",
+      "testCode": "LS_6228817",
+      "parameter": "Vitamin B12",
+      "unit": "pg/mL",
+      "existing": 1,
+      "intervals": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 200,
+          "upperBound": 900,
+          "textualNormal": "{\"displayRange\":\"200 - 900\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"selectType\":\"numeric_range\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Iron & Vitamins\",\"sourceRow\":8,\"sourceNote\":\"Borderline results may need further assessment\"}"
+        }
+      ]
+    }
+  ]
+}

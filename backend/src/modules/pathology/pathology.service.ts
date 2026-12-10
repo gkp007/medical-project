@@ -204,13 +204,13 @@ export class PathologyService {
       }
     }
 
-    const patientAge = caseRecord.patient.age || caseRecord.patient.ageYears || 30;
+    const patientAge = caseRecord.patient.age ?? caseRecord.patient.ageYears ?? 0;
     const patientGender = caseRecord.patient.gender || 'Male';
     const patientAgeUnit = caseRecord.patient.ageUnit || 'Years';
 
     // Structure tests with parameters, ranges and 90-day delta check
     const structuredTests = caseRecord.items.map(item => {
-      if (!item.test) {
+      if (!item.test || item.test.parameters.length === 0) {
         const fallbackTestId = item.testId || item.testCode || item.id;
         const catalogSavedParams = savedParams
           .filter((p: any) =>
@@ -244,7 +244,7 @@ export class PathologyService {
         };
       }
       const params = item.test.parameters.map(param => {
-        const saved = savedParams.find(p => p.parameterId === param.id || p.code === param.code);
+        const saved = savedParams.find(p => p.parameterId === param.id) || savedParams.find(p => !p.parameterId && p.code === param.code);
         const currentValue = saved ? saved.value : '';
         const prevEntry = previousValuesMap[param.code];
         const prevValue = prevEntry ? prevEntry.value : null;
@@ -270,6 +270,7 @@ export class PathologyService {
           let maxAgeUnit: string | undefined;
           let selectType: string | undefined;
           let rawTextual = r.textualNormal;
+          if (r.textualNormal && !r.textualNormal.startsWith('{')) selectType = 'text';
           if (r.textualNormal && r.textualNormal.startsWith('{')) {
             try {
               const meta = JSON.parse(r.textualNormal);
@@ -314,6 +315,8 @@ export class PathologyService {
           method: param.method,
           formula: param.formula,
           isCalculated: param.isCalculated,
+          groupBy: param.groupBy || saved?.groupBy || ((['CBC', 'CBC_01'].includes(item.test!.code) && param.unit === '%' && ['NEUT', 'NEUTROPHILS', 'LYMPH', 'LYMPHOCYTES', 'EOS', 'EOSINOPHILS', 'MONO', 'MONOCYTES', 'BASO', 'BASOPHILS'].includes(param.code.toUpperCase())) ? 'Differential Leucocyte Count' : ''),
+          isSubtest: Boolean(param.groupBy || saved?.groupBy),
           value: currentValue,
           previousValue: prevValue,
           previousDate: prevEntry?.date || null,
@@ -324,7 +327,8 @@ export class PathologyService {
           referenceInterval: evalResult.referenceIntervalText,
           isIncluded: saved ? saved.isIncluded !== false : true,
           selectType: mappedRanges[0]?.selectType || 'numeric_range',
-          ranges: mappedRanges
+          ranges: mappedRanges,
+          matchedRange: BiologicalRangeEvaluator.matchRange(mappedRanges, patientAge, patientGender, patientAgeUnit) || null
         };
       });
 
@@ -406,7 +410,7 @@ export class PathologyService {
     const evaluatedParametersMap = new Map<string, any>();
 
     sortedParams.forEach((param: any) => {
-      const userInput = inputParameters.find(p => p.parameterId === param.id || p.code === param.code);
+      const userInput = inputParameters.find(p => p.parameterId === param.id) || inputParameters.find(p => !p.parameterId && p.code === param.code);
       let finalValue = userInput ? userInput.value : '';
 
       // Auto-calculate formula if applicable
@@ -475,6 +479,10 @@ export class PathologyService {
 
       evaluatedParametersMap.set(param.id, {
         parameterId: param.id,
+        testId: param.testId,
+        testName: param.testName,
+        groupBy: param.groupBy || '',
+        isSubtest: Boolean(param.groupBy),
         code: param.code,
         name: param.name,
         unit: param.unit,
@@ -512,7 +520,7 @@ export class PathologyService {
     // Preserve catalog-only / client-resolved parameters that are not in InvestigationParameter table
     inputParameters.forEach((p: any) => {
       const keyId = p.parameterId || p.code || p.name;
-      if (keyId && (seenKeys.has(keyId) || (p.code && seenKeys.has(p.code)) || (p.name && seenKeys.has(p.name)))) {
+      if (keyId && seenKeys.has(keyId)) {
         return;
       }
       evaluatedParameters.push({
@@ -707,7 +715,7 @@ export class PathologyService {
       }
     }
 
-    const patientAge = caseRecord.patient.age || caseRecord.patient.ageYears || 30;
+    const patientAge = caseRecord.patient.age ?? caseRecord.patient.ageYears ?? 0;
     const verifyUrl = caseRecord.clinicalResult?.qrVerificationId
       ? `https://reports.metropolisdiagnostics.com/verify/${caseRecord.clinicalResult.qrVerificationId}`
       : `https://reports.metropolisdiagnostics.com/verify/BL-${caseRecord.billNumber}`;

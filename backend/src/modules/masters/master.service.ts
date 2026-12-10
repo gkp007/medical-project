@@ -157,68 +157,32 @@ export class MasterService {
     });
     if (!test) throw new NotFoundError('Test investigation not found');
 
-    let targetParam = data.parameterId
-      ? test.parameters.find((p) => p.id === data.parameterId)
-      : test.parameters[0];
-
-    if (!targetParam) {
-      targetParam = await prisma.testParameter.create({
-        data: {
-          investigationId: testId,
-          code: test.code,
-          name: test.name,
-          unit: data.unit || 'g/dl',
-          sortOrder: 1
-        },
-        include: { ranges: true }
-      });
+    const targetParam = data.parameterId ? test.parameters.find(p => p.id === data.parameterId) : test.parameters[0];
+    if (!targetParam) throw new NotFoundError('Parameter not found in this test');
+    if (!['text', 'numeric_range'].includes(data.selectType)) throw new BadRequestError('Invalid normal value type');
+    if (data.selectType === 'text' && (typeof data.textualNormal !== 'string' || !data.textualNormal.trim())) throw new BadRequestError('Enter a normal text value');
+    const ranges = data.selectType === 'numeric_range' ? data.ranges : [];
+    if (data.selectType === 'numeric_range' && (!Array.isArray(ranges) || !ranges.length)) throw new BadRequestError('Add at least one range');
+    const days = (v: number, unit: string) => v * (unit === 'Days' ? 1 : unit === 'Months' ? 30.417 : 365);
+    for (const r of ranges) {
+      if (!['Any', 'All', 'Male', 'Female', 'Other'].includes(r.gender) || !['Days', 'Months', 'Years'].includes(r.minAgeUnit) || !['Days', 'Months', 'Years'].includes(r.maxAgeUnit) || [r.minAge, r.maxAge, r.lowerBound, r.upperBound].some((v: unknown) => v === '' || v === null || v === undefined || !Number.isFinite(Number(v))) || !Number.isInteger(Number(r.minAge)) || !Number.isInteger(Number(r.maxAge)) || Number(r.minAge) < 0 || days(Number(r.minAge), r.minAgeUnit) >= days(Number(r.maxAge), r.maxAgeUnit) || Number(r.lowerBound) > Number(r.upperBound)) throw new BadRequestError('Invalid age or numeric bounds in normal range');
     }
-
-    await prisma.parameterRange.deleteMany({
-      where: { parameterId: targetParam.id }
-    });
-
-    if (data.unit) {
-      await prisma.testParameter.update({
-        where: { id: targetParam.id },
-        data: { unit: data.unit }
-      });
+    for (let i = 0; i < ranges.length; i++) for (let j = i + 1; j < ranges.length; j++) {
+      const a = ranges[i], b = ranges[j];
+      const sameSex = a.gender === b.gender || (['Any', 'All'].includes(a.gender) && ['Any', 'All'].includes(b.gender));
+      if (sameSex && days(Number(a.minAge), a.minAgeUnit) < days(Number(b.maxAge), b.maxAgeUnit) && days(Number(b.minAge), b.minAgeUnit) < days(Number(a.maxAge), a.maxAgeUnit)) throw new BadRequestError('Ranges for the same sex cannot overlap');
     }
-
-    if (data.selectType === 'text') {
-      await prisma.parameterRange.create({
-        data: {
-          parameterId: targetParam.id,
-          gender: 'All',
-          minAge: 0,
-          maxAge: 120,
-          lowerBound: 0,
-          upperBound: 0,
-          textualNormal: data.textualNormal || 'Negative'
-        }
-      });
-    } else if (Array.isArray(data.ranges) && data.ranges.length > 0) {
-      for (const r of data.ranges) {
-        const metadata = {
-          displayRange: r.displayRange && r.displayRange.trim() ? r.displayRange.trim() : `${r.lowerBound} - ${r.upperBound}`,
-          minAgeUnit: r.minAgeUnit || 'Years',
-          maxAgeUnit: r.maxAgeUnit || 'Years',
-          selectType: 'numeric_range'
-        };
-
-        await prisma.parameterRange.create({
-          data: {
-            parameterId: targetParam.id,
-            gender: r.gender || 'Any',
-            minAge: Number(r.minAge || 0),
-            maxAge: Number(r.maxAge !== undefined ? r.maxAge : 120),
-            lowerBound: Number(r.lowerBound || 0),
-            upperBound: Number(r.upperBound || 0),
-            textualNormal: JSON.stringify(metadata)
-          }
-        });
+    await prisma.$transaction(async tx => {
+      await tx.parameterRange.deleteMany({ where: { parameterId: targetParam.id } });
+      if (data.selectType === 'text') {
+        await tx.parameterRange.create({ data: { parameterId: targetParam.id, gender: 'All', minAge: 0, maxAge: 120, lowerBound: 0, upperBound: 0, textualNormal: data.textualNormal.trim() } });
+      } else {
+        for (const r of ranges) await tx.parameterRange.create({ data: {
+          parameterId: targetParam.id, gender: r.gender, minAge: Number(r.minAge), maxAge: Number(r.maxAge), lowerBound: Number(r.lowerBound), upperBound: Number(r.upperBound), panicLower: r.panicLower ?? null, panicUpper: r.panicUpper ?? null,
+          textualNormal: JSON.stringify({ displayRange: (r.displayRange || '').trim() || `${r.lowerBound} - ${r.upperBound}`, minAgeUnit: r.minAgeUnit, maxAgeUnit: r.maxAgeUnit, selectType: 'numeric_range' })
+        } });
       }
-    }
+    });
 
     return this.getTestById(testId);
   }
@@ -418,7 +382,6 @@ export class MasterService {
 
         await Promise.all(data.parameters.map((parameter: any, index: number) => {
           const value = {
-            code: data.code || test!.code,
             name: parameter.name?.trim() || test!.name,
             unit: parameter.unit || '',
             sortOrder: Number(parameter.order ?? index + 1),
@@ -430,7 +393,7 @@ export class MasterService {
           };
           return existingIds.has(parameter.id)
             ? tx.testParameter.update({ where: { id: parameter.id }, data: value })
-            : tx.testParameter.create({ data: { ...value, investigationId: test!.id } });
+            : tx.testParameter.create({ data: { ...value, code: parameter.code || `${test!.code}_${index + 1}`, investigationId: test!.id } });
         }));
       });
     }

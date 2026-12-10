@@ -239,14 +239,14 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
               inputType: parameter.inputType as any,
               groupBy: parameter.groupBy,
               normalValues: {
-                selectType: parameter.ranges?.[0]?.textualNormal ? 'text' : 'numeric_range',
-                textualNormal: parameter.ranges?.[0]?.textualNormal || undefined,
-                ranges: (parameter.ranges || []).map((range: any) => ({
+                selectType: parameter.ranges?.[0]?.textualNormal && !parameter.ranges[0].textualNormal.startsWith('{') ? 'text' : 'numeric_range',
+                textualNormal: parameter.ranges?.[0]?.textualNormal && !parameter.ranges[0].textualNormal.startsWith('{') ? parameter.ranges[0].textualNormal : undefined,
+                ranges: (parameter.ranges || []).map((range: any) => { let metadata: any = {}; try { metadata = JSON.parse(range.textualNormal || '{}'); } catch {} return ({
                   id: range.id,
                   gender: range.gender || 'Any', minAge: range.minAge, maxAge: range.maxAge,
-                  minAgeUnit: 'Years', maxAgeUnit: 'Years', lowerValue: range.lowerBound,
-                  upperValue: range.upperBound, displayRange: `${range.lowerBound} - ${range.upperBound}`,
-                })),
+                  minAgeUnit: metadata.minAgeUnit || 'Years', maxAgeUnit: metadata.maxAgeUnit || 'Years', lowerValue: range.lowerBound,
+                  upperValue: range.upperBound, displayRange: metadata.displayRange || `${range.lowerBound} - ${range.upperBound}`,
+                }); }),
               },
             })),
           })));
@@ -376,6 +376,29 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
       ranges: modalSelectType === 'numeric_range' ? modalRanges : [],
     };
 
+    // Attempt backend sync
+    try {
+      await mastersApi.updateNormalValues(editingTarget.testId, {
+        parameterId: editingTarget.parameterId,
+        selectType: newConfig.selectType,
+        textualNormal: newConfig.textualNormal,
+        ranges: newConfig.ranges.map((r) => ({
+          gender: r.gender,
+          minAge: r.minAge,
+          minAgeUnit: r.minAgeUnit,
+          maxAge: r.maxAge,
+          maxAgeUnit: r.maxAgeUnit,
+          lowerBound: r.lowerValue,
+          upperBound: r.upperValue,
+          displayRange: r.displayRange,
+        })),
+      });
+    } catch (err) {
+      console.error('Failed to save normal values:', err);
+      showToast('Could not save normal values. Please reload and try again.');
+      return;
+    }
+
     // Update in local state
     setTests((prevTests) =>
       prevTests.map((t) => {
@@ -414,27 +437,6 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
           normalValues: newConfig,
         });
       }
-    }
-
-    // Attempt backend sync
-    try {
-      await mastersApi.updateNormalValues(editingTarget.testId, {
-        parameterId: editingTarget.parameterId,
-        selectType: newConfig.selectType,
-        textualNormal: newConfig.textualNormal,
-        ranges: newConfig.ranges.map((r) => ({
-          gender: r.gender,
-          minAge: r.minAge,
-          minAgeUnit: r.minAgeUnit,
-          maxAge: r.maxAge,
-          maxAgeUnit: r.maxAgeUnit,
-          lowerBound: r.lowerValue,
-          upperBound: r.upperValue,
-          displayRange: r.displayRange,
-        })),
-      });
-    } catch (err) {
-      console.warn('Backend sync for normal values (optimistic UI maintained):', err);
     }
 
     setIsNormalValueModalOpen(false);

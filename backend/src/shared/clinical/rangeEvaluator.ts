@@ -3,7 +3,7 @@
  * Evaluates test result values against age- and gender-specific normal bounds.
  */
 
-export type ClinicalFlag = 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL_LOW' | 'CRITICAL_HIGH';
+export type ClinicalFlag = 'UNSPECIFIED' | 'NORMAL' | 'LOW' | 'HIGH' | 'CRITICAL_LOW' | 'CRITICAL_HIGH';
 
 export interface EvaluationRange {
   minAge: number;
@@ -37,6 +37,17 @@ export class BiologicalRangeEvaluator {
     return Math.round(age * 365);
   }
 
+  static matchRange(ranges: EvaluationRange[], age: number, gender: string, unit = 'Years'): EvaluationRange | undefined {
+    const days = this.toDays(age, unit);
+    const sex = (gender || '').toLowerCase();
+    const matches = ranges.filter(r => {
+      const g = (r.gender || 'Any').toLowerCase();
+      const sameSex = g === sex || (g === 'm' && sex === 'male') || (g === 'male' && sex === 'm') || (g === 'f' && sex === 'female') || (g === 'female' && sex === 'f');
+      return days >= this.toDays(r.minAge, r.minAgeUnit) && days < this.toDays(r.maxAge, r.maxAgeUnit) && (g === 'all' || g === 'any' || sameSex);
+    });
+    return matches.find(r => !['all', 'any'].includes((r.gender || 'Any').toLowerCase())) || matches[0];
+  }
+
   /**
    * Matches patient demographics to appropriate biological range and evaluates value
    */
@@ -47,9 +58,12 @@ export class BiologicalRangeEvaluator {
     patientGender: string,
     patientAgeUnit: string = 'Years'
   ): RangeEvaluationResult {
+    if (ranges.length === 0) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
     // If value is non-numeric (e.g. "Negative", "Reactive", "Clear")
     if (typeof value === 'string' && isNaN(Number(value))) {
-      const match = ranges[0]?.textualNormal || ranges[0]?.displayRange || 'Negative';
+      const matched = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
+      const match = matched?.textualNormal || matched?.displayRange;
+      if (!match) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
       const isNormal = value.trim().toLowerCase() === match.trim().toLowerCase();
       return {
         flag: isNormal ? 'NORMAL' : 'HIGH',
@@ -60,24 +74,12 @@ export class BiologicalRangeEvaluator {
     }
 
     const numericValue = typeof value === 'number' ? value : parseFloat(value);
-    const patientAgeDays = this.toDays(patientAge, patientAgeUnit);
 
-    // Find the best matching biological range by age and gender
-    const matchedRange = ranges.find(r => {
-      const minDays = this.toDays(r.minAge, r.minAgeUnit);
-      const maxDays = this.toDays(r.maxAge, r.maxAgeUnit);
-      const ageMatches = patientAgeDays >= minDays && patientAgeDays <= maxDays;
-
-      const g = (r.gender || 'Any').toLowerCase();
-      const pG = (patientGender || 'Any').toLowerCase();
-      const genderMatches = g === 'all' || g === 'any' || g === pG || (g === 'm' && pG === 'male') || (g === 'f' && pG === 'female');
-
-      return ageMatches && genderMatches;
-    }) || ranges[0];
+    const matchedRange = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit);
 
     if (!matchedRange) {
       return {
-        flag: 'NORMAL',
+        flag: 'UNSPECIFIED',
         isAbnormal: false,
         isPanicCritical: false,
         referenceIntervalText: 'Not specified'

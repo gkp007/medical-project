@@ -148,57 +148,13 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             setDepartment(pData.tests[0].department?.toUpperCase() || 'HAEMATOLOGY');
             const loadedPanels: ReportPanel[] = pData.tests.map((t: any) => {
               const mappedParams: ReportTestParam[] = [];
-              let addedDlcHeader = false;
-              let addedPhysicalHeader = false;
-              let addedChemicalHeader = false;
-              let addedMicroscopicHeader = false;
-
+              let previousGroup = '';
               (t.parameters || []).filter((p: any) => p.isIncluded !== false).forEach((p: any) => {
-                const codeUpper = p.code?.toUpperCase() || '';
-                const isDiff = ['NEUT', 'LYMPH', 'EOS', 'MONO', 'BASO'].includes(codeUpper);
-                if (isDiff && !addedDlcHeader) {
-                  mappedParams.push({
-                    name: 'DIFFERENTIAL LEUCOCYTE COUNT',
-                    isHeader: true,
-                    observed: '',
-                    unit: '',
-                    reference: '',
-                  });
-                  addedDlcHeader = true;
+                const group = String(p.groupBy || '').trim();
+                if (group && group !== previousGroup) {
+                  mappedParams.push({ name: group.toUpperCase(), isHeader: true, observed: '', unit: '', reference: '' });
                 }
-
-                if (['U_QTY', 'U_COL', 'U_TRAN', 'U_SG', 'U_PH', 'U_LEUK', 'U_BLD'].includes(codeUpper) && !addedPhysicalHeader) {
-                  mappedParams.push({
-                    name: 'PHYSICAL EXAMINATION',
-                    isHeader: true,
-                    observed: '',
-                    unit: '',
-                    reference: '',
-                  });
-                  addedPhysicalHeader = true;
-                }
-
-                if (['U_PROT', 'U_SUG', 'U_KET'].includes(codeUpper) && !addedChemicalHeader) {
-                  mappedParams.push({
-                    name: 'CHEMICAL EXAMINATION',
-                    isHeader: true,
-                    observed: '',
-                    unit: '',
-                    reference: '',
-                  });
-                  addedChemicalHeader = true;
-                }
-
-                if (['U_PUS', 'U_EPI', 'U_RBC'].includes(codeUpper) && !addedMicroscopicHeader) {
-                  mappedParams.push({
-                    name: 'MICROSCOPIC EXAMINATION',
-                    isHeader: true,
-                    observed: '',
-                    unit: '',
-                    reference: '',
-                  });
-                  addedMicroscopicHeader = true;
-                }
+                previousGroup = group;
 
                 const flagStr = p.flag === 'FLAG_HIGH' || p.flag === 'HIGH' || p.flag === 'H' ? 'H' : p.flag === 'FLAG_LOW' || p.flag === 'LOW' || p.flag === 'L' ? 'L' : '';
                 const valStr = p.value !== undefined && p.value !== null && p.value !== '' ? String(p.value) : p.currentValue || '—';
@@ -207,7 +163,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
                 mappedParams.push({
                   name: p.name.toUpperCase(),
-                  isSubtest: isDiff,
+                  isSubtest: Boolean(group || p.isSubtest),
                   flag: flagStr || (isAbnormalVal ? 'H' : ''),
                   observed: valStr,
                   unit: p.unit || '',
