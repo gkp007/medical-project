@@ -10,10 +10,11 @@ const FORMULA_BY_CODE: Array<{ code: string; formula: string }> = [
   { code: 'CBC_6228757', formula: '(CBC_6228756 * 10) / CBC_6228755' }, // MCV
   { code: 'CBC_6228758', formula: '(CBC_6228737 * 10) / CBC_6228755' }, // MCH
   { code: 'CBC_6228743', formula: '(CBC_6228737 * 100) / CBC_6228756' }, // MCHC
-  // CBC Panel individual investigations (Complete Blood Count (CBC) panel members)
+  // CBC Panel individual investigations (Complete Blood Count (CBC) & CBC (with absolute counts) panel members)
   { code: 'LS_6228757', formula: '(LS_6228756 * 10) / LS_6228755' }, // MCV
   { code: 'LS_6228758', formula: '(LS_6228737 * 10) / LS_6228755' }, // MCH
   { code: 'LS_6228743', formula: '(LS_6228737 * 100) / LS_6228756' }, // MCHC
+  { code: 'LS_6228768', formula: 'LS_6228739_NEUT / LS_6228739_LYMPH' }, // Neutrophil Lymphocyte Ratio
   // CBC (with absolute counts)
   { code: 'CBCABS_6228757', formula: '(CBCABS_6228756 * 10) / CBCABS_6228755' }, // MCV
   { code: 'CBCABS_6228758', formula: '(CBCABS_6228737 * 10) / CBCABS_6228755' }, // MCH
@@ -40,6 +41,26 @@ const MULTI_PARAM_CODE_MAPS: Array<{
   investigationCode: string;
   params: Record<string, { code: string; isCalculated: boolean; formula: string | null }>;
 }> = [
+  {
+    investigationCode: 'LS_6228739', // Differential Leucocyte Count (panel member)
+    params: {
+      Neutrophils: { code: 'LS_6228739_NEUT', isCalculated: false, formula: null },
+      Lymphocyte: { code: 'LS_6228739_LYMPH', isCalculated: false, formula: null },
+      Eosinophils: { code: 'LS_6228739_EOS', isCalculated: false, formula: null },
+      Monocytes: { code: 'LS_6228739_MONO', isCalculated: false, formula: null },
+      Basophils: { code: 'LS_6228739_BASO', isCalculated: false, formula: null },
+    },
+  },
+  {
+    investigationCode: 'LS_6228740', // Differential Leukocyte Count (Absolute count) (panel member, /cumm)
+    params: {
+      'Absolute Neutrophil Count (ANC)': { code: 'LS_6228740_ANC', isCalculated: true, formula: '(LS_6228738 * LS_6228739_NEUT) / 100' },
+      'Absolute Lymphocyte Count (ALC)': { code: 'LS_6228740_ALC', isCalculated: true, formula: '(LS_6228738 * LS_6228739_LYMPH) / 100' },
+      'Absolute Monocyte Count': { code: 'LS_6228740_AMC', isCalculated: true, formula: '(LS_6228738 * LS_6228739_MONO) / 100' },
+      'Absolute Eosinophil Count': { code: 'LS_6228740_AEC', isCalculated: true, formula: '(LS_6228738 * LS_6228739_EOS) / 100' },
+      'Absolute Basophil Count': { code: 'LS_6228740_ABC', isCalculated: true, formula: '(LS_6228738 * LS_6228739_BASO) / 100' },
+    },
+  },
   {
     investigationCode: 'LS_6228839', // RBC Indices
     params: {
