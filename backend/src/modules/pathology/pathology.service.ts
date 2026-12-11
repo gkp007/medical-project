@@ -500,6 +500,29 @@ export class PathologyService {
       };
     });
 
+    let defaultPanelInterpretation = '';
+    if (!caseRecord.clinicalResult?.interpretation && !caseRecord.clinicalResult?.isAuthorized && parsedPrintSettings?.orderedPanels) {
+      const panelIds = Object.values(parsedPrintSettings.orderedPanels)
+        .map((p: any) => p?.panelId)
+        .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+      if (panelIds.length > 0) {
+        const panelRows = await prisma.testPanel.findMany({
+          where: { id: { in: [...new Set(panelIds)] } },
+          select: { id: true, subheadings: true },
+        });
+        const notes: string[] = [];
+        for (const row of panelRows) {
+          try {
+            const meta = row.subheadings ? JSON.parse(row.subheadings) : {};
+            if (typeof meta?.noteHtml === 'string' && meta.noteHtml.trim()) {
+              notes.push(meta.noteHtml.trim());
+            }
+          } catch {}
+        }
+        defaultPanelInterpretation = notes.join('<br/>');
+      }
+    }
+
     return {
       case: {
         id: caseRecord.id,
@@ -515,7 +538,7 @@ export class PathologyService {
         authorizedBy: caseRecord.clinicalResult?.authorizedBy,
         authorizedAt: caseRecord.clinicalResult?.authorizedAt,
         resultUpdatedAt: caseRecord.clinicalResult?.updatedAt || null,
-        interpretation: caseRecord.clinicalResult?.interpretation || '',
+        interpretation: caseRecord.clinicalResult?.interpretation || defaultPanelInterpretation || '',
         printSettings: parsedPrintSettings
       },
       printSettings: parsedPrintSettings,
