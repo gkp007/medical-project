@@ -115,8 +115,16 @@ const isQualitativeOrTextTest = (name: string, unit?: string, testType?: string,
   return false;
 };
 
-const getQualitativeOptionsForParam = (name: string): Array<{ label: string; abnormal?: boolean }> | null => {
-  const n = name.toLowerCase();
+const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): Array<{ label: string; abnormal?: boolean }> | null => {
+  const n = name.toLowerCase().trim();
+  const t = testName.toLowerCase().trim();
+  const u = unit.toLowerCase().trim();
+  if (/mg\/dl|g\/dl|iu\/l|u\/l|%|fl|pg|cumm|mmol|meq|ng\/ml|pg\/ml|µ|ug/.test(u)) {
+    return null;
+  }
+  if (/abo group/.test(n)) {
+    return [{ label: 'A' }, { label: 'B' }, { label: 'AB' }, { label: 'O' }];
+  }
   if (/blood group/.test(n)) {
     return [
       { label: 'A Positive (A+)' }, { label: 'A Negative (A-)' },
@@ -128,7 +136,7 @@ const getQualitativeOptionsForParam = (name: string): Array<{ label: string; abn
   if (/rh\b|rhesus/.test(n) && !/rheumatoid/.test(n)) {
     return [{ label: 'Positive' }, { label: 'Negative' }];
   }
-  if (/vdrl|rpr|syphilis/.test(n)) {
+  if (/vdrl|rpr|syphilis/.test(n) || /vdrl|rpr|syphilis/.test(t)) {
     return [{ label: 'Non-Reactive' }, { label: 'Reactive', abnormal: true }];
   }
   if (/colour|color/.test(n)) {
@@ -142,14 +150,23 @@ const getQualitativeOptionsForParam = (name: string): Array<{ label: string; abn
       { label: 'Clear' }, { label: 'Slightly Turbid', abnormal: true }, { label: 'Turbid', abnormal: true },
     ];
   }
-  if (/leukocyte|blood\b|protein|albumin|sugar|glucose|ketone|bilirubin|urobilinogen|nitrite/.test(n) && /urine|stool/i.test(n)) {
-    return [
-      { label: 'Absent' }, { label: 'Negative' },
-      { label: 'Trace', abnormal: true }, { label: 'Present (+)', abnormal: true },
-      { label: 'Present (++)', abnormal: true }, { label: 'Present (+++)', abnormal: true },
-    ];
+  if (/urine|stool|fluid/.test(t) || /urine|stool/.test(n)) {
+    if (/leukocyte|blood\b|protein|albumin|sugar|glucose|ketone|bilirubin|urobilinogen|nitrite/.test(n)) {
+      return [
+        { label: 'Absent' }, { label: 'Negative' },
+        { label: 'Trace', abnormal: true }, { label: 'Present (+)', abnormal: true },
+        { label: 'Present (++)', abnormal: true }, { label: 'Present (+++)', abnormal: true },
+      ];
+    }
+    if (/r\.b\.c|pus cell|epith|casts|crystal|bacteria|others|coagulum/.test(n)) {
+      return [
+        { label: 'Absent' }, { label: 'Nil' }, { label: 'Occasional' },
+        { label: '1 - 2' }, { label: '2 - 4' }, { label: '4 - 6', abnormal: true },
+        { label: 'Plenty', abnormal: true }, { label: 'Present', abnormal: true },
+      ];
+    }
   }
-  if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid/.test(n)) {
+  if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid|sickling|occult|plasmodium|anti-hav|anti-hev/.test(n) || /card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|sickling|occult|anti-hav|anti-hev/.test(t)) {
     return [
       { label: 'Negative' },
       { label: 'Positive', abnormal: true },
@@ -1412,7 +1429,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                           if (p.lowerOperator !== 'none' && (numVal < p.lower || (p.lowerOperator === 'gt' && numVal === p.lower))) { flag = 'L'; isOutOfRange = true; }
                           else if (p.upperOperator !== 'none' && (numVal > p.upper || (p.upperOperator === 'lt' && numVal === p.upper))) { flag = 'H'; isOutOfRange = true; }
                         }
-                        const qualOptions = p.inputType === 'text' ? getQualitativeOptionsForParam(p.name) : null;
+                        const qualOptions = !p.isCalculated && !p.formula && (
+                          p.inputType === 'text' ||
+                          !p.hasMatchedRange
+                        )
+                          ? getQualitativeOptionsForParam(p.name, p.testName, p.unit)
+                          : null;
                         const useCustomInput = Boolean(customInputParamIds[p.id]);
                         const formulaDeps = p.formula ? (p.formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || []) : [];
                         const hasAllFormulaDeps = formulaDeps.length > 0 && formulaDeps.every((d) => params.some((x) => x.code === d));
