@@ -1435,6 +1435,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
                                   <input
                                     type="checkbox"
+                                    tabIndex={-1}
                                     checked={p.isIncluded !== false}
                                     disabled={status === 'Signed off' || readyCaseId !== caseId}
                                     onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
@@ -1460,6 +1461,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                                 <input
                                   type="checkbox"
+                                  tabIndex={-1}
                                   checked={p.isIncluded !== false}
                                   disabled={status === 'Signed off' || readyCaseId !== caseId}
                                   onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
@@ -1559,6 +1561,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   <input
                                     type="text"
                                     value={p.value}
+                                    tabIndex={isCalc ? -1 : undefined}
                                     readOnly={isCalc || status === 'Signed off' || readyCaseId !== caseId}
                                     placeholder={isCalc ? 'Auto' : p.inputType === 'text' ? 'Enter finding...' : '0.00'}
                                     onChange={(e) => handleParamChange(p.id, e.target.value)}
@@ -1577,6 +1580,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 )}
                                 <button
                                   type="button"
+                                  tabIndex={-1}
                                   onClick={() => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, showRemark: !item.showRemark } : item))}
                                   style={{
                                     border: '1px solid #cbd5e1',
@@ -1621,6 +1625,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 <span style={{ color: '#334155', fontWeight: 500 }}>{p.reference || '—'}</span>
                                 <button
                                   type="button"
+                                  tabIndex={-1}
                                   className="btn-icon"
                                   title={status === 'Signed off' ? 'Signed reports cannot be edited' : 'Edit reference range'}
                                   disabled={status === 'Signed off'}
