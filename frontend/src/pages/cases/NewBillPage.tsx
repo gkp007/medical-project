@@ -13,6 +13,7 @@ import {
   Printer,
   FileSignature,
   CheckCircle2,
+  AlertCircle,
   RotateCcw,
   Loader2,
   Search,
@@ -175,11 +176,13 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   const [testToDelete, setTestToDelete] = useState<SelectedInvestigation | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'error'>('success');
   const [isSaving, setIsSaving] = useState(false);
 
-  const showToast = (msg: string) => {
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToastType(type);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 4000);
   };
 
   // Close investigation dropdown on outside click
@@ -555,11 +558,11 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
           else onSaveAndPrintBill();
         }, 500);
       } else {
-        showToast(res.message || res.error?.message || 'Error generating bill');
+        showToast(res.message || res.error?.message || 'Error generating bill', 'error');
       }
     } catch (err: any) {
       console.error('Failed to create case:', err);
-      showToast(err?.message || 'Could not create the bill. Please try again.');
+      showToast(err?.message || 'Could not create the bill. Please try again.', 'error');
     } finally {
       setIsSaving(false);
     }
@@ -1475,8 +1478,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
       {/* Toast Notification */}
       {toastMessage && (
-        <div style={{ position: 'fixed', top: '80px', right: '24px', backgroundColor: '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '8px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.2)', zIndex: 100, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 500 }}>
-          <CheckCircle2 size={18} color="#22c55e" />
+        <div style={{ position: 'fixed', top: '80px', right: '24px', backgroundColor: toastType === 'error' ? '#7f1d1d' : '#0f172a', color: '#ffffff', padding: '12px 20px', borderRadius: '8px', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.2)', zIndex: 100, display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 500 }}>
+          {toastType === 'error' ? <AlertCircle size={18} color="#fca5a5" /> : <CheckCircle2 size={18} color="#22c55e" />}
           <span>{toastMessage}</span>
         </div>
       )}
