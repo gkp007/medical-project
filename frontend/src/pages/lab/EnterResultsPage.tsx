@@ -1484,8 +1484,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   style={{
                                     fontSize: '11px',
                                     fontWeight: 800,
-                                    color: '#dc2626',
-                                    backgroundColor: '#fee2e2',
+                                    color: flag === 'L' ? '#2563eb' : '#dc2626',
+                                    backgroundColor: flag === 'L' ? '#dbeafe' : '#fee2e2',
                                     padding: '2px 6px',
                                     borderRadius: '4px',
                                   }}
@@ -1540,9 +1540,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                       height: '30px',
                                       fontSize: '13px',
                                       fontWeight: isOutOfRange ? 700 : 500,
-                                      color: isOutOfRange ? '#dc2626' : '#0f172a',
-                                      borderColor: isOutOfRange ? '#f87171' : '#cbd5e1',
-                                      backgroundColor: isOutOfRange ? '#fef2f2' : '#ffffff',
+                                      color: isOutOfRange ? (flag === 'L' ? '#2563eb' : '#dc2626') : '#0f172a',
+                                      borderColor: isOutOfRange ? (flag === 'L' ? '#60a5fa' : '#f87171') : '#cbd5e1',
+                                      backgroundColor: isOutOfRange ? (flag === 'L' ? '#eff6ff' : '#fef2f2') : '#ffffff',
                                     }}
                                   >
                                     <option value="">Select result…</option>
@@ -1571,9 +1571,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                       height: '30px',
                                       fontSize: '13px',
                                       fontWeight: isOutOfRange ? 700 : 500,
-                                      color: isOutOfRange ? '#dc2626' : '#0f172a',
-                                      borderColor: isOutOfRange ? '#f87171' : isCalc ? '#f59e0b' : '#cbd5e1',
-                                      backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
+                                      color: isOutOfRange ? (flag === 'L' ? '#2563eb' : '#dc2626') : '#0f172a',
+                                      borderColor: isOutOfRange ? (flag === 'L' ? '#60a5fa' : '#f87171') : isCalc ? '#f59e0b' : '#cbd5e1',
+                                      backgroundColor: isOutOfRange ? (flag === 'L' ? '#eff6ff' : '#fef2f2') : isCalc ? '#fffbeb' : '#ffffff',
                                     }}
                                   />
                                 )}
