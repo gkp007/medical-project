@@ -4,7 +4,11 @@ import { env } from '../../config/env.config.js';
 
 const prismaClientSingleton = () => {
   const client = new PrismaClient({
-    log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error']
+    log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+    transactionOptions: {
+      maxWait: 15000,
+      timeout: 30000,
+    },
   });
 
   return client;
