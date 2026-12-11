@@ -42,7 +42,6 @@ import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
 import { findCatalogPanel } from './catalogPanelMatch';
 import { TESTS_LIBRARY_DATA, PANELS_LIBRARY_DATA } from './interpretationsLibraryData';
 import {
-  getDlcSum,
   getMagnitudeWarning,
 } from './labFormulas';
 
@@ -1666,22 +1665,38 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               </td>
                             </tr>
                           )}
+                          {(() => {
+                            const isDiffPctGroup =
+                              p.unit?.trim() === '%' &&
+                              /differential/i.test(p.groupBy || '') &&
+                              group.parameters[pIdx + 1]?.groupBy !== p.groupBy;
+                            if (!isDiffPctGroup) return null;
+                            const dlcRows = group.parameters.filter(
+                              (x) => x.unit?.trim() === '%' && x.groupBy === p.groupBy
+                            );
+                            const anyFilled = dlcRows.some((x) => String(x.value || '').trim() !== '');
+                            if (!anyFilled) return null;
+                            const allFilled = dlcRows.every((x) => String(x.value || '').trim() !== '');
+                            const total = Math.round(
+                              dlcRows.reduce((s, x) => {
+                                const n = parseFloat(String(x.value || '').replace(/,/g, ''));
+                                return s + (Number.isFinite(n) ? n : 0);
+                              }, 0) * 100
+                            ) / 100;
+                            const isOk = Math.abs(total - 100) < 0.01;
+                            return (
+                              <tr>
+                                <td colSpan={2} />
+                                <td colSpan={3} style={{ padding: '4px 10px 8px', fontSize: '12px', fontWeight: 600, color: isOk ? '#15803d' : allFilled ? '#dc2626' : '#334155' }}>
+                                  Total: {total}
+                                  {allFilled && !isOk ? ' (Should equal 100)' : ''}
+                                </td>
+                              </tr>
+                            );
+                          })()}
                           </React.Fragment>
                         );
                       })}
-                      {(() => {
-                        const dlcTotal = getDlcSum(group.parameters);
-                        if (dlcTotal === null) return null;
-                        const isOk = Math.abs(dlcTotal - 100) < 0.01;
-                        return (
-                          <tr style={{ backgroundColor: '#f8fafc' }}>
-                            <td colSpan={2} />
-                            <td colSpan={3} style={{ padding: '6px 10px', fontSize: '12px', fontWeight: 700, color: isOk ? '#15803d' : '#b45309' }}>
-                              DLC Total: {dlcTotal}% {isOk ? '' : '(Should equal 100%)'}
-                            </td>
-                          </tr>
-                        );
-                      })()}
                     </tbody>
                   </table>
                 </React.Fragment>
