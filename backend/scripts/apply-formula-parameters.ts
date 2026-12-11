@@ -10,6 +10,10 @@ const FORMULA_BY_CODE: Array<{ code: string; formula: string }> = [
   { code: 'CBC_6228757', formula: '(CBC_6228756 * 10) / CBC_6228755' }, // MCV
   { code: 'CBC_6228758', formula: '(CBC_6228737 * 10) / CBC_6228755' }, // MCH
   { code: 'CBC_6228743', formula: '(CBC_6228737 * 100) / CBC_6228756' }, // MCHC
+  // CBC Panel individual investigations (Complete Blood Count (CBC) panel members)
+  { code: 'LS_6228757', formula: '(LS_6228756 * 10) / LS_6228755' }, // MCV
+  { code: 'LS_6228758', formula: '(LS_6228737 * 10) / LS_6228755' }, // MCH
+  { code: 'LS_6228743', formula: '(LS_6228737 * 100) / LS_6228756' }, // MCHC
   // CBC (with absolute counts)
   { code: 'CBCABS_6228757', formula: '(CBCABS_6228756 * 10) / CBCABS_6228755' }, // MCV
   { code: 'CBCABS_6228758', formula: '(CBCABS_6228737 * 10) / CBCABS_6228755' }, // MCH
