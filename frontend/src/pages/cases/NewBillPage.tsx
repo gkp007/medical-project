@@ -167,6 +167,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   // Modals & Feedback
   const [isDoctorModalOpen, setIsDoctorModalOpen] = useState(false);
   const [isAgentModalOpen, setIsAgentModalOpen] = useState(false);
+  const [agentModalMode, setAgentModalMode] = useState<'create' | 'edit'>('create');
+  const [isAddLabTestInfoOpen, setIsAddLabTestInfoOpen] = useState(false);
   const [newAgentName, setNewAgentName] = useState('');
   const [newAgentPhone, setNewAgentPhone] = useState('');
   const [isOutsourceEnabled, setIsOutsourceEnabled] = useState(false);
@@ -939,13 +941,35 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1-5)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <label className="form-label">Sample collection agent</label>
-                  <button
-                    type="button"
-                    onClick={() => setIsAgentModalOpen(true)}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--font-size-xs)', color: 'var(--color-primary-link)', fontWeight: 600 }}
-                  >
-                    + Add new
-                  </button>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    {collectionAgent && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const current = agentsList.find((a) => a.value === collectionAgent);
+                          setNewAgentName(current?.label || '');
+                          setNewAgentPhone('');
+                          setAgentModalMode('edit');
+                          setIsAgentModalOpen(true);
+                        }}
+                        style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--font-size-xs)', color: 'var(--color-primary-link)', fontWeight: 600 }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setNewAgentName('');
+                        setNewAgentPhone('');
+                        setAgentModalMode('create');
+                        setIsAgentModalOpen(true);
+                      }}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', fontSize: 'var(--font-size-xs)', color: 'var(--color-primary-link)', fontWeight: 600 }}
+                    >
+                      + Add new
+                    </button>
+                  </div>
                 </div>
                 <Select value={collectionAgent} onChange={(e) => setCollectionAgent(e.target.value)} options={agentsList} />
                 <button
@@ -1157,14 +1181,14 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '14px', fontSize: '12px' }}>
                 <button
                   type="button"
-                  onClick={() => { window.history.pushState({}, '', '/manage/tests'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  onClick={() => setIsAddLabTestInfoOpen(true)}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0284c7', fontWeight: 600, padding: 0 }}
                 >
                   + Add New Test
                 </button>
                 <button
                   type="button"
-                  onClick={() => { window.history.pushState({}, '', '/manage/ratelist'); window.dispatchEvent(new PopStateEvent('popstate')); }}
+                  onClick={() => window.open('/manage/ratelist', '_blank', 'noopener,noreferrer')}
                   style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#0284c7', fontWeight: 600, padding: 0 }}
                 >
                   Ratelist
@@ -1486,7 +1510,12 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
       <DoctorModal isOpen={isDoctorModalOpen} onClose={() => setIsDoctorModalOpen(false)} onSave={handleSaveDoctor} />
 
-      <Modal isOpen={isAgentModalOpen} onClose={() => setIsAgentModalOpen(false)} title="Add Sample Collection Agent" size="sm">
+      <Modal
+        isOpen={isAgentModalOpen}
+        onClose={() => setIsAgentModalOpen(false)}
+        title={agentModalMode === 'edit' ? 'Edit Sample Collection Agent' : 'Add Sample Collection Agent'}
+        size="sm"
+      >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <Input
             label="Agent Name *"
@@ -1505,24 +1534,76 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
             <Button
               variant="primary"
               onClick={async () => {
-                if (!newAgentName.trim()) { showToast('Agent name is required'); return; }
+                if (!newAgentName.trim()) { showToast('Agent name is required', 'error'); return; }
                 try {
-                  const res = await mastersApi.createAgent({ name: newAgentName.trim(), mobile: newAgentPhone.trim() });
-                  if (!res.success || !res.data?.id) throw new Error(res.message || 'Unable to save agent');
-                  const createdId = res.data.id;
-                  setAgentsList((prev) => [...prev, { label: newAgentName.trim(), value: createdId }]);
-                  setCollectionAgent(createdId);
-                  setNewAgentName('');
-                  setNewAgentPhone('');
-                  setIsAgentModalOpen(false);
-                  showToast(`Added collection agent: ${newAgentName.trim()}`);
-                } catch {
-                  showToast('Unable to save collection agent. Please try again.');
+                  if (agentModalMode === 'edit' && collectionAgent) {
+                    const res = await mastersApi.updateAgent(collectionAgent, {
+                      name: newAgentName.trim(),
+                      ...(newAgentPhone.trim() ? { mobile: newAgentPhone.trim() } : {}),
+                    });
+                    if (!res.success) throw new Error(res.message || 'Unable to update agent');
+                    setAgentsList((prev) =>
+                      prev.map((a) => (a.value === collectionAgent ? { ...a, label: newAgentName.trim() } : a))
+                    );
+                    setIsAgentModalOpen(false);
+                    showToast(`Updated collection agent: ${newAgentName.trim()}`);
+                  } else {
+                    const res = await mastersApi.createAgent({ name: newAgentName.trim(), mobile: newAgentPhone.trim() });
+                    if (!res.success || !res.data?.id) throw new Error(res.message || 'Unable to save agent');
+                    const createdId = res.data.id;
+                    setAgentsList((prev) => [...prev, { label: newAgentName.trim(), value: createdId }]);
+                    setCollectionAgent(createdId);
+                    setNewAgentName('');
+                    setNewAgentPhone('');
+                    setIsAgentModalOpen(false);
+                    showToast(`Added collection agent: ${newAgentName.trim()}`);
+                  }
+                } catch (err: any) {
+                  showToast(err?.message || 'Unable to save collection agent. Please try again.', 'error');
                 }
               }}
             >
-              Save Agent
+              {agentModalMode === 'edit' ? 'Update Agent' : 'Save Agent'}
             </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={isAddLabTestInfoOpen}
+        onClose={() => setIsAddLabTestInfoOpen(false)}
+        title="Add new lab investigation"
+        size="md"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px', color: '#334155', lineHeight: 1.5 }}>
+          <p style={{ margin: 0 }}>
+            New investigations open in a separate tab so your current bill details are preserved. Choose what you want to add:
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+            <div style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div>
+                <div style={{ fontWeight: 700, color: '#0f172a' }}>Lab Test</div>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>Single parameter, Multi parameter, Nested, or Document tests.</div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => window.open('/manage/tests', '_blank', 'noopener,noreferrer')}>Open Tests ↗</Button>
+            </div>
+            <div style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div>
+                <div style={{ fontWeight: 700, color: '#0f172a' }}>Test Panel</div>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>Group multiple tests together (e.g. CBC, LFT, KFT, Lipid Profile).</div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => window.open('/manage/panels', '_blank', 'noopener,noreferrer')}>Open Panels ↗</Button>
+            </div>
+            <div style={{ padding: '10px 12px', borderRadius: '6px', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div>
+                <div style={{ fontWeight: 700, color: '#0f172a' }}>Test Package</div>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>Bundle tests and panels into a discounted health package.</div>
+              </div>
+              <Button variant="secondary" size="sm" onClick={() => window.open('/manage/packages', '_blank', 'noopener,noreferrer')}>Open Packages ↗</Button>
+            </div>
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
+            <Button variant="secondary" onClick={() => setIsAddLabTestInfoOpen(false)}>Close</Button>
           </div>
         </div>
       </Modal>

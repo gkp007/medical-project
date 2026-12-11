@@ -40,6 +40,26 @@ import { PrintSettingsGuideModal } from '../../components/organisms/modals/Print
 import { PatientProfilePage } from '../manage/PatientProfilePage';
 import { casesApi, settingsApi } from '../../services/api';
 
+function amountToIndianWords(amount: number): string {
+  const n = Math.round(Number(amount) || 0);
+  if (n <= 0) return 'Zero rupees only';
+  const ones = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+  const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+  const twoDigits = (x: number): string => (x < 20 ? ones[x] : `${tens[Math.floor(x / 10)]}${x % 10 ? ` ${ones[x % 10]}` : ''}`);
+  const parts: string[] = [];
+  const crore = Math.floor(n / 10000000);
+  const lakh = Math.floor((n % 10000000) / 100000);
+  const thousand = Math.floor((n % 100000) / 1000);
+  const hundred = Math.floor((n % 1000) / 100);
+  const rest = n % 100;
+  if (crore) parts.push(`${twoDigits(crore)} Crore`);
+  if (lakh) parts.push(`${twoDigits(lakh)} Lakh`);
+  if (thousand) parts.push(`${twoDigits(thousand)} Thousand`);
+  if (hundred) parts.push(`${ones[hundred]} Hundred`);
+  if (rest) parts.push(twoDigits(rest));
+  return `${parts.join(' ')} rupees only`;
+}
+
 const WhatsAppIcon: React.FC<{ size?: number }> = ({ size = 16 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor">
     <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.664-.698c.96.541 1.961.828 2.796.828 3.182 0 5.768-2.587 5.768-5.766-.001-3.187-2.575-5.77-5.768-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.072-2.112-.515-1.745-.722-2.883-2.502-2.971-2.617-.087-.116-.708-.941-.708-1.794s.448-1.273.607-1.446c.159-.175.347-.217.462-.217l.332.007c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.303-.058.116-.087.188-.173.289l-.26.303c-.087.087-.179.182-.077.357.101.174.45 0.742.965 1.201.664.592 1.224.776 1.397.863.173.087.275.072.376-.044.101-.116.433-.506.549-.679.116-.173.231-.145.39-.087s1.011.477 1.185.564c.173.087.289.13.332.202.043.073.043.419-.101.824z" />
@@ -90,9 +110,10 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [historyDraft, setHistoryDraft] = useState('28/10/2026 - ');
 
   // Patient Data (populated from backend case)
+  const [isLoadingBill, setIsLoadingBill] = useState(true);
   const [patient, setPatient] = useState<PatientDetailsData>({
-    title: 'Mr.',
-    firstName: 'Loading...',
+    title: '',
+    firstName: '',
     lastName: '',
     sex: 'MALE',
     ageYears: 0,
@@ -257,8 +278,11 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
         }
       } catch (err) {
         console.error('Failed to load active case for bill print:', err);
+      } finally {
+        setIsLoadingBill(false);
       }
     };
+    setIsLoadingBill(true);
     loadCaseAndClinic();
   }, [caseId, activeCaseId]);
 
@@ -745,6 +769,9 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                 )}
                 <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', textAlign: 'right' }}>
                   <strong>Payment Mode: </strong> {transaction.mode}
+                </div>
+                <div style={{ fontSize: '11px', color: '#334155', marginTop: '6px', textAlign: 'right', maxWidth: '300px' }}>
+                  <strong>Amount Paid (in words): </strong> {amountToIndianWords(billFinancials.paid)}
                 </div>
               </div>
             </div>
@@ -1237,6 +1264,53 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                         <Edit2 size={12} />
                       </button>
                     </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          {/* Case wise info */}
+          <div
+            style={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e2e8f0',
+              borderRadius: '8px',
+              padding: '16px',
+              boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginBottom: '12px' }}>
+              <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#1e293b', margin: 0 }}>
+                Case wise info
+              </h3>
+            </div>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b', textAlign: 'left' }}>
+                  <th style={{ padding: '6px 4px', fontWeight: 600 }}>CASE</th>
+                  <th style={{ padding: '6px 4px', fontWeight: 600 }}>TOTAL AMOUNT</th>
+                  <th style={{ padding: '6px 4px', fontWeight: 600 }}>TOTAL PAID</th>
+                  <th style={{ padding: '6px 4px', fontWeight: 600 }}>DISCOUNT</th>
+                  <th style={{ padding: '6px 4px', fontWeight: 600 }}>BALANCE</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style={{ padding: '10px 4px', color: '#1e293b', fontWeight: 600 }}>
+                    {isLoadingBill ? 'Loading…' : caseModality}
+                  </td>
+                  <td style={{ padding: '10px 4px', color: '#1e293b' }}>
+                    Rs.{billFinancials.gross.toFixed(2)}
+                  </td>
+                  <td style={{ padding: '10px 4px', color: '#15803d', fontWeight: 600 }}>
+                    Rs.{billFinancials.paid.toFixed(2)}
+                  </td>
+                  <td style={{ padding: '10px 4px', color: '#1e293b' }}>
+                    Rs.{billFinancials.discount.toFixed(2)}
+                  </td>
+                  <td style={{ padding: '10px 4px', color: billFinancials.due > 0 ? '#dc2626' : '#1e293b', fontWeight: 600 }}>
+                    Rs.{billFinancials.due.toFixed(2)}
                   </td>
                 </tr>
               </tbody>
