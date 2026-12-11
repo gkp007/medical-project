@@ -27,6 +27,8 @@ router.patch(
 // Parameter entry grid
 router.get('/cases/:caseId/worksheet', PathologyController.getResultsWorksheet);
 router.get('/cases/:caseId/params', PathologyController.getResultsWorksheet);
+router.get('/cases/:caseId/adjacent', PathologyController.getAdjacentCases);
+router.get('/cases/:caseId/context', requirePermission('canResultsEntry'), PathologyController.getCaseContext);
 router.put('/cases/:caseId/snapshot-normal-values/:parameterId', requirePermission('canAuditMaster'), PathologyController.updateSnapshotNormalValues);
 router.post('/cases/:caseId/refresh-missing-members', requirePermission('canAuditMaster'), PathologyController.refreshMissingSnapshotMembers);
 

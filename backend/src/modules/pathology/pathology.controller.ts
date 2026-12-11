@@ -56,17 +56,31 @@ export class PathologyController {
 
   static async saveResults(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const { parameters, interpretation, printSettings } = req.body;
-      const result = await PathologyService.saveResults(req.params.caseId as string, parameters, interpretation, printSettings, req.user ? { id: req.user.userId, username: req.user.username } : undefined);
+      const { parameters, interpretation, printSettings, timestamps } = req.body;
+      const result = await PathologyService.saveResults(req.params.caseId as string, parameters, interpretation, printSettings, req.user ? { id: req.user.userId, username: req.user.username } : undefined, timestamps);
       res.status(200).json({ success: true, data: result });
     } catch (err) {
       next(err);
     }
   }
 
+  static async getCaseContext(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const context = await PathologyService.getCaseContext(req.params.caseId as string);
+      res.status(200).json({ success: true, data: context });
+    } catch (err) { next(err); }
+  }
+
+  static async getAdjacentCases(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+    try {
+      const cases = await PathologyService.getAdjacentCases(req.params.caseId as string);
+      res.status(200).json({ success: true, data: cases });
+    } catch (err) { next(err); }
+  }
+
   static async markFinal(req: AuthenticatedRequest, res: Response, next: NextFunction) {
     try {
-      const result = await PathologyService.markFinal(req.params.caseId as string);
+      const result = await PathologyService.markFinal(req.params.caseId as string, req.user ? { id: req.user.userId, username: req.user.username } : undefined);
       res.status(200).json({ success: true, data: result });
     } catch (err) { next(err); }
   }

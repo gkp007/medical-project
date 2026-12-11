@@ -21,15 +21,63 @@ try {
   const search = page.getByPlaceholder('Type to search tests, panels, or packages (e.g. CBC, Lipid, Full Body)...');
   await search.fill(testName, { timeout: 30000 });
   await page.getByRole('button', { name: new RegExp(testName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i') }).first().click();
+  if (process.env.UI_DELAY_WORKSHEET === '1') {
+    let count = 0;
+    await page.route('**/api/v1/pathology/cases/*/params', async route => {
+      if (++count !== 1) return route.continue();
+      const response = await route.fetch();
+      await new Promise(resolve => setTimeout(resolve, 3500));
+      try { await route.fulfill({ response }); } catch { /* The cancelled load may have been aborted. */ }
+    });
+  }
   const createdResponse = page.waitForResponse(response => response.url().endsWith('/api/v1/cases') && response.request().method() === 'POST');
   await page.getByRole('button', { name: /Save & Enter Results/ }).click();
   const created = await createdResponse; const data = await created.json();
   assert.equal(created.status(), 201, JSON.stringify(data));
   const caseId = data.data.id;
+  let nextCase;
+  if (process.env.UI_TEST_NAVIGATION === '1') {
+    const nextPayload = created.request().postDataJSON();
+    nextPayload.patient.fullName = 'SyntheticAdjacentPatient';
+    const response = await fetch(`${base}/cases`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth.data.token}` }, body: JSON.stringify(nextPayload) });
+    const body = await response.json(); assert.equal(response.status, 201, JSON.stringify(body)); nextCase = body.data;
+  }
+  const badTimestamp = await fetch(`${base}/pathology/cases/${caseId}/draft`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth.data.token}` }, body: JSON.stringify({ parameters: [], timestamps: { receivedAt: 'not-a-date' } }) });
+  assert.equal(badTimestamp.status, 400, 'Invalid timestamps must be rejected');
   if (process.env.UI_EXPECT_CODE) assert.ok(data.data.items?.some(item => item.testCode === process.env.UI_EXPECT_CODE), 'The requested investigation must be billed');
   await page.getByRole('button', { name: 'Reorder', exact: true }).waitFor({ timeout: 30000 });
+  assert.equal((await page.getByLabel('Report interpretation').innerText()).trim(), '', 'A new report must not acquire an unselected interpretation');
+  await page.getByText('Patient info', { exact: true }).click();
+  await page.getByText(`UHID: ${data.data.uhid}`).waitFor();
+  assert.equal(await page.getByText('Mobile: +91 9876543210').count(), 0);
+  await page.getByText('Patient history', { exact: true }).click();
+  await page.getByText('No prior signed reports found.').waitFor();
+  await page.getByText('Report activities', { exact: true }).click();
+  await page.getByText('No recorded report activities found.').waitFor();
+  assert.equal(await page.getByText('18/10 07:42 PM: Signed off').count(), 0);
+  assert.equal(await page.getByLabel('Received date').inputValue(), '', 'An unknown receipt time must not be invented');
+  await page.getByLabel('Received date').fill('2026-01-02');
+  await page.getByLabel('Received time').fill('09:30');
+  await page.getByLabel('Reported date').fill('2026-01-02');
+  await page.getByLabel('Reported time').fill('10:30');
   await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').fill('12');
   assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12');
+  if (nextCase) {
+    const draftRoute = `**/api/v1/pathology/cases/${caseId}/draft`;
+    await page.route(draftRoute, handler => handler.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ success: false, message: 'Synthetic navigation save failure' }) }));
+    await page.getByTitle('Previous report', { exact: true }).click();
+    await page.getByText('Synthetic navigation save failure').waitFor();
+    assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'A failed save must not discard entered results');
+    await page.unroute(draftRoute);
+    const opened = page.waitForResponse(response => response.url().includes(`/pathology/cases/${nextCase.id}/params`) && response.status() < 400);
+    await page.getByTitle('Previous report', { exact: true }).click(); await opened;
+    await page.getByText('SyntheticAdjacentPatient', { exact: false }).first().waitFor();
+    const returned = page.waitForResponse(response => response.url().includes(`/pathology/cases/${caseId}/params`) && response.status() < 400);
+    await page.getByTitle('Next report', { exact: true }).click(); await returned;
+    await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').waitFor();
+    assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'Navigation must save the current draft');
+  }
+  if (process.env.UI_DELAY_WORKSHEET === '1') await new Promise(resolve => setTimeout(resolve, 4000));
   if (process.env.UI_EDIT_REFERENCE === '1') {
     await page.getByRole('row').filter({ hasText: parameterName }).getByTitle('Edit reference range').click();
     const editor = page.getByRole('dialog', { name: `Normal value – ${parameterName}` });
@@ -47,14 +95,28 @@ try {
     await editor.waitFor({ state: 'hidden' });
   }
   assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12', 'Editing reference must preserve the unsaved result');
+  await page.getByLabel('Report interpretation').fill('Synthetic clinician interpretation');
   const saved = page.waitForResponse(response => response.url().includes(`/pathology/cases/${caseId}/draft`) && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Save only' }).click();
   const saveResponse = await saved;
   assert.equal(saveResponse.request().postDataJSON().parameters.find(parameter => parameter.name === parameterName)?.value, '12', 'The save request must contain the entered result');
+  assert.match(saveResponse.request().postDataJSON().interpretation, /Synthetic clinician interpretation/);
   assert.equal(saveResponse.status(), 200);
+  const contextAfterSave = await fetch(`${base}/pathology/cases/${caseId}/context`, { headers: { authorization: `Bearer ${auth.data.token}` } });
+  const savedContext = await contextAfterSave.json();
+  assert.ok(savedContext.data.activities.some(activity => activity.action === 'RESULTS_SAVED'));
+  assert.ok(savedContext.data.activities.some(activity => activity.action === 'REPORT_TIMESTAMPS_UPDATED'));
+  await page.getByText('Report activities', { exact: true }).first().click();
+  await page.getByText('Report activities', { exact: true }).first().click();
+  await page.getByText(/results saved · isolated-admin/).first().waitFor();
   await page.reload();
   await page.getByRole('button', { name: 'Reorder', exact: true }).waitFor({ timeout: 30000 });
+  assert.equal(await page.getByLabel('Received date').inputValue(), '2026-01-02');
+  assert.equal(await page.getByLabel('Received time').inputValue(), '09:30');
+  assert.equal(await page.getByLabel('Reported date').inputValue(), '2026-01-02');
+  assert.equal(await page.getByLabel('Reported time').inputValue(), '10:30');
   assert.equal(await page.getByRole('row').filter({ hasText: parameterName }).getByPlaceholder('0.00').inputValue(), '12');
+  assert.match(await page.getByLabel('Report interpretation').innerText(), /Synthetic clinician interpretation/);
   const finalResponse = page.waitForResponse(response => response.url().endsWith(`/pathology/cases/${caseId}/final`) && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Mark Final' }).click();
   assert.equal((await finalResponse).status(), 200);
@@ -62,7 +124,52 @@ try {
   const signed = page.waitForResponse(response => response.url().endsWith(`/pathology/cases/${caseId}/signoff`) && response.request().method() === 'POST');
   await page.getByRole('button', { name: 'Sign Off', exact: true }).click();
   assert.equal((await signed).status(), 200);
+  const finalContext = await (await fetch(`${base}/pathology/cases/${caseId}/context`, { headers: { authorization: `Bearer ${auth.data.token}` } })).json();
+  assert.ok(finalContext.data.activities.some(activity => activity.action === 'RESULTS_FINALIZED'));
+  assert.ok(finalContext.data.activities.some(activity => activity.action === 'RESULTS_AUTHORIZED'));
+  const reportResponse = await fetch(`${base}/pathology/cases/${caseId}/report`, { headers: { authorization: `Bearer ${auth.data.token}` } });
+  const report = await reportResponse.json();
+  assert.equal(report.data.case.receivedAt, new Date('2026-01-02T09:30:00').toISOString());
+  assert.equal(report.data.case.reportedAt, new Date('2026-01-02T10:30:00').toISOString());
+  const signedEdit = await fetch(`${base}/pathology/cases/${caseId}/draft`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${auth.data.token}` }, body: JSON.stringify({ parameters: [], timestamps: { receivedAt: '2026-02-01T00:00:00.000Z' } }) });
+  assert.equal(signedEdit.status, 400, 'A signed report timestamp must be immutable');
+  await page.getByRole('button', { name: 'Email', exact: true }).waitFor({ timeout: 30000 });
+  let emailAttempts = 0;
+  await page.route('**/api/v1/pathology/cases/*/email-report', async handler => {
+    const body = handler.request().postDataJSON();
+    assert.equal(body.email, 'recipient@example.invalid');
+    emailAttempts++;
+    return handler.fulfill({ status: emailAttempts === 1 ? 503 : 200, contentType: 'application/json', body: JSON.stringify(emailAttempts === 1 ? { success: false, message: 'Synthetic mail failure' } : { success: true }) });
+  });
+  await page.getByRole('button', { name: 'Email', exact: true }).click();
+  const emailDialog = page.getByRole('dialog', { name: 'Email report' });
+  await emailDialog.getByLabel('Recipient email').fill('recipient@example.invalid');
+  await emailDialog.getByRole('button', { name: 'Send report' }).click();
+  await emailDialog.getByRole('alert').getByText('Synthetic mail failure').waitFor();
+  await emailDialog.getByRole('button', { name: 'Send report' }).click();
+  await page.getByText('The mail server accepted the report email.').waitFor();
+  assert.equal(emailAttempts, 2);
+  if (nextCase) {
+    const otherReport = page.waitForResponse(response => response.url().includes(`/pathology/cases/${nextCase.id}/params`) && response.status() < 400);
+    await page.getByTitle('Previous case (View)').click(); await otherReport;
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
+    await page.getByText('SyntheticAdjacentPatient', { exact: false }).first().waitFor();
+    const backToSigned = page.waitForResponse(response => response.url().includes(`/pathology/cases/${caseId}/params`) && response.status() < 400);
+    await page.getByTitle('Next report', { exact: true }).click(); await backToSigned;
+    await page.getByRole('button', { name: 'View lab report' }).click();
+    await page.getByRole('button', { name: 'Email', exact: true }).waitFor({ timeout: 30000 });
+  }
+  await page.getByRole('button', { name: 'Edit', exact: true }).click();
+  await page.getByText('Signed off', { exact: true }).first().waitFor({ timeout: 30000 });
+  assert.equal(await page.getByLabel('Received date').isDisabled(), true);
+  assert.equal(await page.getByLabel('Report interpretation').getAttribute('contenteditable'), 'false');
+  assert.equal(await page.getByLabel('Reported date').inputValue(), '2026-01-02');
+  let signedDraftAttempts = 0;
+  page.on('request', request => { if (request.url().includes(`/pathology/cases/${caseId}/draft`) && request.method() === 'POST') signedDraftAttempts++; });
+  await page.getByRole('button', { name: 'View lab report' }).click();
+  await page.getByRole('button', { name: 'Email', exact: true }).waitFor({ timeout: 30000 });
+  assert.equal(signedDraftAttempts, 0, 'Opening a signed report must not attempt to modify it');
   const pdf = await fetch(`${base}/pathology/cases/${caseId}/report-pdf`, { headers: { authorization: `Bearer ${auth.data.token}` } });
   assert.equal(pdf.status, 200); assert.ok((pdf.headers.get('content-type') || '').includes('application/pdf'));
-  console.log('Headless browser: new bill, results, draft reload, final, sign-off and PDF passed');
+  console.log('Headless browser: new bill, results, draft reload, final, sign-off, email feedback and PDF passed');
 } finally { await browser.close(); }

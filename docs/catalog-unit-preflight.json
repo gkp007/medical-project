@@ -297,6 +297,15 @@
       "newUnit": "",
       "status": "ready",
       "ranges": 0
+    },
+    {
+      "code": "LS_6228809",
+      "parameter": "A/G Ratio",
+      "parameterId": "985d47ff-0387-4924-8d22-e477248b5dec",
+      "oldUnit": "mg/dL",
+      "newUnit": "Ratio",
+      "status": "ready",
+      "ranges": 0
     }
   ],
   "plan": [
@@ -907,6 +916,24 @@
           "lowerBound": 0,
           "upperBound": 0,
           "textualNormal": "{\"selectType\":\"text\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"Non-reactive\",\"textualNormal\":\"Non-reactive\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Serology & Infection\",\"sourceRow\":4,\"sourceName\":\"HIV-1/2 screening\",\"sourceReference\":\"Non-reactive\",\"sourceUnit\":\"Qualitative\",\"sourcePopulation\":\"All ages\",\"sourceSpecimen\":\"Serum/plasma\",\"sourceNote\":\"Reactive screen requires testing algorithm/confirmation\",\"sourceLabsmartField\":\"9446624\",\"sourceLabsmartUnit\":\"\"}"
+        }
+      ]
+    },
+    {
+      "code": "LS_6228809",
+      "fieldId": "9446538",
+      "parameter": "A/G Ratio",
+      "oldUnit": "mg/dL",
+      "unit": "Ratio",
+      "sourceUnit": "",
+      "ranges": [
+        {
+          "gender": "Any",
+          "minAge": 18,
+          "maxAge": 1000,
+          "lowerBound": 1,
+          "upperBound": 2.2,
+          "textualNormal": "{\"selectType\":\"numeric_range\",\"minAgeUnit\":\"Years\",\"maxAgeUnit\":\"Years\",\"clinicalContext\":\"any\",\"displayRange\":\"1.0–2.2\",\"sourceWorkbook\":\"Aastha_Blood_Test_Reference_Ranges.xlsx\",\"sourceSheet\":\"Liver Function\",\"sourceRow\":12,\"sourceName\":\"A/G ratio\",\"sourceReference\":\"1.0–2.2\",\"sourceUnit\":\"Ratio\",\"sourcePopulation\":\"Adults\",\"sourceSpecimen\":\"Serum\",\"sourceNote\":\"Method/lab dependent\",\"sourceLabsmartField\":\"9446538\",\"sourceLabsmartUnit\":\"\"}"
         }
       ]
     }

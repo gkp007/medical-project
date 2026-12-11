@@ -7,11 +7,13 @@ import {
 } from 'lucide-react';
 import { casesApi, pathologyApi, settingsApi } from '../../services/api';
 import { BarcodeSvg } from '../../components/atoms/BarcodeSvg';
+import { Modal } from '../../components/atoms/Modal';
 import { formatPatientAge } from '../../utils/formatPatientAge';
 
 export interface ReportViewerPageProps {
   onBack: () => void;
   onNavigateEditResults?: () => void;
+  onSelectCase?: (id: string) => void;
   caseId?: string;
 }
 
@@ -34,10 +36,14 @@ interface ReportPanel {
   parameters: ReportTestParam[];
 }
 
-export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNavigateEditResults, caseId }) => {
+export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNavigateEditResults, onSelectCase, caseId }) => {
   const [activeCaseId, setActiveCaseId] = useState<string>(() => caseId || localStorage.getItem('labsmart_active_case_id') || '');
   const [reportLoadState, setReportLoadState] = useState<'loading' | 'ready' | 'error'>('loading');
   const [whatsAppLink, setWhatsAppLink] = useState('');
+  const [emailOpen, setEmailOpen] = useState(false);
+  const [emailRecipient, setEmailRecipient] = useState('');
+  const [emailError, setEmailError] = useState('');
+  const [emailSending, setEmailSending] = useState(false);
   useEffect(() => {
     if (!whatsAppLink) return;
     const timer = window.setTimeout(() => setWhatsAppLink(''), 15 * 60 * 1000);
@@ -108,6 +114,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     if (!activeCaseId) { setReportLoadState('error'); return; }
     setReportLoadState('loading');
     setWhatsAppLink('');
+    setEmailOpen(false); setEmailRecipient(''); setEmailError('');
     let cancelled = false;
 
     const loadData = async () => {
@@ -267,16 +274,17 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   };
 
   const handleEmailReport = async () => {
-    if (activeCaseId) {
+    if (activeCaseId && isAuthorized && !emailSending) {
+      setEmailSending(true); setEmailError('');
       try {
-        const result = await pathologyApi.emailReport(activeCaseId);
+        const result = await pathologyApi.emailReport(activeCaseId, emailRecipient.trim() || undefined);
         if (!result.success) throw new Error(result.message || 'Email failed');
+        setEmailOpen(false);
         setFeedback('The mail server accepted the report email.');
         setTimeout(() => setFeedback(null), 3500);
       } catch (err) {
-        setFeedback('Could not send the report email.');
-        setTimeout(() => setFeedback(null), 3500);
-      }
+        setEmailError(err instanceof Error ? err.message : 'Could not send the report email.');
+      } finally { setEmailSending(false); }
     } else {
       setFeedback('Open a saved report before emailing.');
       setTimeout(() => setFeedback(null), 3500);
@@ -288,6 +296,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     localStorage.setItem('labsmart_active_case_id', nextCase.id);
     localStorage.setItem('labsmart_active_bill_number', nextCase.billNumber || nextCase.dailyCode || '');
     setActiveCaseId(nextCase.id);
+    onSelectCase?.(nextCase.id);
     setIsGoToOpen(false);
     setGoToValue('');
     setFeedback(`Opened report ${nextCase.billNumber || nextCase.dailyCode}.`);
@@ -318,10 +327,9 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
   const handleAdjacentReport = async (direction: -1 | 1) => {
     try {
-      const res = await casesApi.listCases({ modality: 'LAB', limit: 100 });
-      const caseList = res?.data?.cases || res?.data || [];
-      const currentIndex = caseList.findIndex((item: any) => item.id === activeCaseId);
-      const nextCase = currentIndex < 0 ? null : caseList[currentIndex + direction];
+      const res = await pathologyApi.getAdjacentCases(activeCaseId);
+      if (!res.success) throw new Error(res.message || 'Could not load adjacent report');
+      const nextCase = direction < 0 ? res.data?.newer : res.data?.older;
       if (nextCase) openCaseReport(nextCase);
       else setFeedback(direction < 0 ? 'No newer LAB report is available.' : 'No older LAB report is available.');
     } catch (err) {
@@ -586,6 +594,9 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             </button>
 
             {/* WhatsApp Share Button */}
+            <button type="button" disabled={!isAuthorized || reportLoadState !== 'ready'} onClick={() => { setEmailError(''); setEmailOpen(true); }} className="btn btn-secondary" title={isAuthorized ? 'Email signed report' : 'Sign the report before emailing'}>
+              <Mail size={14} /> <span>Email</span>
+            </button>
             <button
               type="button"
               onClick={handleWhatsAppShare}
@@ -631,6 +642,14 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             </button>
           </div>
         </div>
+
+        <Modal isOpen={emailOpen} onClose={() => { if (!emailSending) setEmailOpen(false); }} title="Email report">
+          <form onSubmit={event => { event.preventDefault(); void handleEmailReport(); }}>
+            <label>Recipient email <input type="email" className="input-control" value={emailRecipient} onChange={event => setEmailRecipient(event.target.value)} placeholder="Use patient's email if left blank" disabled={emailSending} /></label>
+            {emailError && <p role="alert">{emailError}</p>}
+            <div style={{ display: 'flex', gap: 8, marginTop: 16 }}><button type="submit" className="btn btn-primary" disabled={emailSending}>{emailSending ? 'Sending…' : 'Send report'}</button><button type="button" className="btn btn-secondary" disabled={emailSending} onClick={() => setEmailOpen(false)}>Cancel</button></div>
+          </form>
+        </Modal>
 
         {/* Feedback Alert */}
         {feedback && (

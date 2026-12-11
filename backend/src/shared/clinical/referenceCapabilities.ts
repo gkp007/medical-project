@@ -25,12 +25,13 @@ export function referenceCapabilities(connection: string) {
       knownPregnancy: BiologicalRangeEvaluator.evaluate(199, [pregnant], 30, 'Female', 'Years', 'pregnant').flag === 'NORMAL',
       changedResultUnit: Boolean(savedResultUnitConflict({ value: '7', unit: 'mg/dL' }, 'U/L')),
       groupedNumericResult: BiologicalRangeEvaluator.evaluate('1,000', [{ ...threshold, lowerBound: 500, upperBound: 1500, lowerOperator: 'gte', upperOperator: 'lte' }], 30, 'Female').flag === 'NORMAL',
+      referenceOnly: BiologicalRangeEvaluator.evaluate(201, [{ ...threshold, referenceOnly: true, displayRange: 'Often <200' }], 30, 'Female').flag === 'UNSPECIFIED',
     },
   };
 }
 
 /** Requires an authenticated response from the deployed backend for this exact database. */
-export async function verifyReferenceDeployment(connection: string, endpoint: string, token: string) {
+export async function verifyReferenceDeployment(connection: string, endpoint: string, token: string, additionalChecks: Array<keyof ReturnType<typeof referenceCapabilities>['checks']> = []) {
   let url: URL;
   try { url = new URL(endpoint); } catch { throw new Error('A valid deployed capability URL is required'); }
   const isolated = process.env.NODE_ENV === 'test' && url.protocol === 'http:' && ['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname);
@@ -39,5 +40,6 @@ export async function verifyReferenceDeployment(connection: string, endpoint: st
   if (!response.ok) throw new Error(`Deployed evaluator verification failed (${response.status})`);
   const payload: any = await response.json();
   const expected = referenceCapabilities(connection), actual = payload?.data;
-  if (!payload?.success || actual?.version !== expected.version || actual?.databaseTarget !== expected.databaseTarget || Object.keys(expected.checks).some(key => actual?.checks?.[key] !== true || expected.checks[key as keyof typeof expected.checks] !== true)) throw new Error('Deployed evaluator does not prove compatibility with the selected database');
+  const required = [...Object.keys(expected.checks).filter(key => key !== 'referenceOnly'), ...additionalChecks];
+  if (!payload?.success || actual?.version !== expected.version || actual?.databaseTarget !== expected.databaseTarget || required.some(key => actual?.checks?.[key] !== true || expected.checks[key as keyof typeof expected.checks] !== true)) throw new Error('Deployed evaluator does not prove compatibility with the selected database');
 }

@@ -1,0 +1,2592 @@
+{
+  "description": "Unconfigured parameter reference values. Catalog values are candidates only and must be validated for this laboratory, method and unit.",
+  "generatedAt": "2026-12-11T07:13:45.947Z",
+  "count": 268,
+  "candidates": 32,
+  "rows": [
+    {
+      "testCode": "LS_6228942",
+      "testName": "Acid - Fast Bacilli",
+      "parameterId": "de683c91-a7b4-464f-9785-70adc5edb4a2",
+      "parameter": "Sample Type",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228942",
+      "testName": "Acid - Fast Bacilli",
+      "parameterId": "891423fb-18ee-449c-880b-438da7854fd7",
+      "parameter": "Result",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Negative",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228762",
+      "testName": "Activated partial thromboplastin time, APTT",
+      "parameterId": "0627369a-deb2-4015-a2b0-37a2352bd0b3",
+      "parameter": "Control Value",
+      "unit": "Seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228931",
+      "testName": "Adenosine Deaminase",
+      "parameterId": "1396be7b-7047-446c-9480-18c262fdf1e0",
+      "parameter": "Sample Type",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228953",
+      "testName": "Alfa Fetoprotein, AFP",
+      "parameterId": "3d60ab46-73f7-404e-adab-9bd4d049cc8e",
+      "parameter": "Alfa Fetoprotein, AFP",
+      "unit": "ng/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "35832881-ce8b-4b64-93dc-d979f8ac05de",
+      "parameter": "Color",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Pale Yellow / Straw",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "cf16a365-bcf4-4f9d-a3d8-454aaba74b12",
+      "parameter": "Appearance",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Clear",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "2400414a-9ab9-441d-baad-af492e40b76a",
+      "parameter": "Specific Gravity",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "numeric_range",
+        "ranges": [
+          {
+            "id": "sg_1",
+            "gender": "Any",
+            "minAge": 0,
+            "minAgeUnit": "Years",
+            "maxAge": 120,
+            "maxAgeUnit": "Years",
+            "lowerValue": 1.005,
+            "upperValue": 1.03,
+            "displayRange": "1.005 - 1.030"
+          }
+        ]
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "1946bc8f-eaf6-473e-95f9-20f105401749",
+      "parameter": "Reaction (pH)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "numeric_range",
+        "ranges": [
+          {
+            "id": "ph_1",
+            "gender": "Any",
+            "minAge": 0,
+            "minAgeUnit": "Years",
+            "maxAge": 120,
+            "maxAgeUnit": "Years",
+            "lowerValue": 4.5,
+            "upperValue": 8,
+            "displayRange": "4.5 - 8.0"
+          }
+        ]
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "7abe15b8-f25b-4d49-9e64-4e7e88ac381c",
+      "parameter": "Albumin / Protein",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Nil",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "a7fbe23d-9e23-4b8c-ae41-08a069ccf9b7",
+      "parameter": "Sugar / Glucose",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Nil",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "2da7468c-3b74-497b-87ae-882f86964ec0",
+      "parameter": "Pus Cells (WBCs)",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "numeric_range",
+        "ranges": [
+          {
+            "id": "pus_1",
+            "gender": "Any",
+            "minAge": 0,
+            "minAgeUnit": "Years",
+            "maxAge": 120,
+            "maxAgeUnit": "Years",
+            "lowerValue": 0,
+            "upperValue": 5,
+            "displayRange": "0 - 5"
+          }
+        ]
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "09a65797-3a1a-41b1-aa7a-4d9bb05cadb3",
+      "parameter": "RBCs",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Nil / HPF",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228780",
+      "testName": "ALLERGY SCREENING TEST",
+      "parameterId": "d64a47ad-baba-4547-b766-ca293f4eafa6",
+      "parameter": "Epithelial Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "1 - 3 / HPF",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228909",
+      "testName": "Anti Cardiolipin IgG",
+      "parameterId": "d9c47f19-fa7f-40b0-8b28-83cc361736dc",
+      "parameter": "Anti Cardiolipin IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228910",
+      "testName": "Anti Cardiolipin IgM",
+      "parameterId": "f2cb4711-e957-4e92-a76c-cdd78aff1b68",
+      "parameter": "Anti Cardiolipin IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228852",
+      "testName": "Anti cyclic-citrullinated-peptide",
+      "parameterId": "f8982a1c-240c-4472-bbfa-124aeb478c0b",
+      "parameter": "Anti cyclic-citrullinated-peptide",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228863",
+      "testName": "ANTI MULLERIAN HORMONE",
+      "parameterId": "772eec05-2e42-4999-98ae-e1f3ce81bbab",
+      "parameter": "ANTI MULLERIAN HORMONE",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228900",
+      "testName": "Anti Nuclear Antibody (ANA) by ELISA",
+      "parameterId": "b8e83432-31b2-4b60-8081-3207ca764425",
+      "parameter": "Anti Nuclear Antibody (ANA) by ELISA",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228907",
+      "testName": "Anti Phospholipid IgG",
+      "parameterId": "b3c2fb01-e4ff-490d-b369-7f1eee9323c0",
+      "parameter": "Anti Phospholipid IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228908",
+      "testName": "Anti Phospholipid IgM",
+      "parameterId": "1332e471-1712-45bb-8a43-7ec98d323f79",
+      "parameter": "Anti Phospholipid IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228896",
+      "testName": "Anti-HAV",
+      "parameterId": "b4472836-f87b-4c40-8ce8-e1bb7aa3c375",
+      "parameter": "Anti-HAV",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228963",
+      "testName": "Anti-HAV (Hepatitis A Virus Antibody)",
+      "parameterId": "aa05ec0b-3ef4-41ee-9ac2-6824261b5bbd",
+      "parameter": "Anti-HAV IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228963",
+      "testName": "Anti-HAV (Hepatitis A Virus Antibody)",
+      "parameterId": "8b8801ee-c6e9-4cf8-b04a-4d88c86e6d35",
+      "parameter": "Anti-HAV IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228974",
+      "testName": "Anti-HAV IgG Qualitative",
+      "parameterId": "99cc0282-72dd-4a48-808d-aa1a937cae14",
+      "parameter": "Anti-HAV IgG Qualitative",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228975",
+      "testName": "Anti-HAV IgM Qualitative",
+      "parameterId": "8ae14623-29f5-45e0-94fb-c75745c1d9d1",
+      "parameter": "Anti-HAV IgM Qualitative",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228892",
+      "testName": "Anti-HBc",
+      "parameterId": "d3a12b51-656d-492b-bd76-262569c51591",
+      "parameter": "Anti-HBc",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228894",
+      "testName": "Anti-HBe",
+      "parameterId": "fece0310-b860-4c13-862c-98387c871557",
+      "parameter": "Anti-HBe",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228893",
+      "testName": "Anti-HBs",
+      "parameterId": "13a2f779-060d-4003-880f-7f61da9df53c",
+      "parameter": "Anti-HBs",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228882",
+      "testName": "Antistreptolysin O, ASO Titer",
+      "parameterId": "e525b0ec-0998-4e04-86f1-5a2d1622e3d0",
+      "parameter": "Antistreptolysin O, ASO Titer",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "87a37830-cd4c-4e00-83f1-b728d851d515",
+      "parameter": "pH",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "c04d1624-03ad-4070-8098-891774d8fe5d",
+      "parameter": "PCO2",
+      "unit": "mmHg",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "1b8f4120-0015-4cbb-ad44-e08e15a31a5f",
+      "parameter": "Bicarbonate (HCO3",
+      "unit": "mEq/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "e4753765-63ac-4ebf-834b-74a74cf56f97",
+      "parameter": "Total CO2 Contents (TCO2)",
+      "unit": "mmol/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "4e25baf6-064c-4233-b716-fc09a385810e",
+      "parameter": "Standard Bicarbonate (SBC)",
+      "unit": "mEq/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "899a8a95-37da-4b46-b19b-0ddac6e132b0",
+      "parameter": "Base Excess",
+      "unit": "mEq/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "8a4f2db1-cfdc-4ab0-a04d-67699b2eda5c",
+      "parameter": "PO2",
+      "unit": "mmHg",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "1a0862f6-84b7-42cb-95ce-aeb840595ced",
+      "parameter": "Oxygen saturation capacity",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "9ca8ca51-a95e-47b4-b2df-76cb0df2d591",
+      "parameter": "Base Excess - Extracellular fluid",
+      "unit": "mEq/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228853",
+      "testName": "Arterial Blood Gas",
+      "parameterId": "d3b8a737-e393-4842-95f8-5e2a59135dc7",
+      "parameter": "Hemoglobin",
+      "unit": "g/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228973",
+      "testName": "ASO (Anti-Streptolysin O) Qualitative",
+      "parameterId": "9cf71aa1-70e1-419f-a3a8-2540f978ec56",
+      "parameter": "ASO (Anti-Streptolysin O) Qualitative",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228905",
+      "testName": "Beta 2 Glycoprotein 1, IgG",
+      "parameterId": "e28be2d8-b710-4107-804c-b98775969576",
+      "parameter": "Beta 2 Glycoprotein 1, IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228906",
+      "testName": "Beta 2 Glycoprotein 1, IgM",
+      "parameterId": "b0f7911a-7616-483a-aeef-e01a1d74b4cd",
+      "parameter": "Beta 2 Glycoprotein 1, IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228981",
+      "testName": "Bile Acid",
+      "parameterId": "26fb20a1-fe0b-4ec5-b581-22fe313cb939",
+      "parameter": "Sample Type",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228749",
+      "testName": "Bleeding Time",
+      "parameterId": "c173de7c-9d76-494e-bd7b-6d7ce1b2449b",
+      "parameter": "Bleeding Time",
+      "unit": "Minutes",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228748",
+      "testName": "Blood Group & Rh.",
+      "parameterId": "c6277ae7-4759-4923-b90d-75b54cc58572",
+      "parameter": "ABO Group",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "A / B / AB / O Group",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228748",
+      "testName": "Blood Group & Rh.",
+      "parameterId": "716dbbd1-7d2b-4328-967b-a7d598f3c4cf",
+      "parameter": "Rh (ANTI -D)",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Positive / Negative",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228775",
+      "testName": "Blood Sugar PP",
+      "parameterId": "77814392-48d5-4544-8fd6-9ad31c1fccdd",
+      "parameter": "Blood Sugar PP",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "numeric_range",
+        "ranges": [
+          {
+            "id": "ppbs_1",
+            "gender": "Any",
+            "minAge": 0,
+            "minAgeUnit": "Years",
+            "maxAge": 120,
+            "maxAgeUnit": "Years",
+            "lowerValue": 70,
+            "upperValue": 140,
+            "displayRange": "70 - 140"
+          }
+        ]
+      }
+    },
+    {
+      "testCode": "LS_6228952",
+      "testName": "Body Fluid",
+      "parameterId": "8feab79d-ac3d-4b99-a9ac-52629302fa8a",
+      "parameter": "Body Fluid",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228797",
+      "testName": "BUN / Creatinine Ratio",
+      "parameterId": "75ddb5b6-2002-41d0-bd13-ffa12e739a97",
+      "parameter": "BUN / Creatinine Ratio",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228879",
+      "testName": "C-Reactive Protein, CRP (Qualitative)",
+      "parameterId": "1d2aac10-8e28-4dd1-af52-b4f7c17e9448",
+      "parameter": "C-Reactive Protein, CRP (Qualitative)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228861",
+      "testName": "C3 Complement",
+      "parameterId": "a693a5fa-2c64-4654-8315-15b6c7e58a84",
+      "parameter": "C3 Complement",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228881",
+      "testName": "Chikungunya",
+      "parameterId": "1ddce725-5913-4dc7-b643-7a5e26a63134",
+      "parameter": "Chikungunya",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228840",
+      "testName": "CK-MB",
+      "parameterId": "794f6c6c-a683-4d23-932f-b569ddfdf73e",
+      "parameter": "CK-MB",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228750",
+      "testName": "Clotting Time",
+      "parameterId": "690d2eff-9c88-416e-bd32-6debfe13f799",
+      "parameter": "Clotting Time",
+      "unit": "Minutes",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228826",
+      "testName": "CMV IgG",
+      "parameterId": "d162f37d-6ba3-425b-adef-5a11d9f11834",
+      "parameter": "CMV IgG",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228827",
+      "testName": "CMV IgM",
+      "parameterId": "0d59c754-c4e3-492a-a9dd-c40e10146f36",
+      "parameter": "CMV IgM",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228814",
+      "testName": "CPK-MB",
+      "parameterId": "3fcf8dd4-0946-40a9-9b96-f0cccba0ce55",
+      "parameter": "CPK-MB",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228945",
+      "testName": "Culture and Sensitivity",
+      "parameterId": "eda9af7e-96bc-4c5d-af80-2bed23a6b030",
+      "parameter": "Culture and Sensitivity",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228887",
+      "testName": "Dengue (Card Method)",
+      "parameterId": "81d9dbb7-ac02-41e5-ad0e-6797328c7823",
+      "parameter": "NS1 Antigen",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228887",
+      "testName": "Dengue (Card Method)",
+      "parameterId": "eb768cc6-8115-4aa0-9d53-55be60ce08fc",
+      "parameter": "IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228887",
+      "testName": "Dengue (Card Method)",
+      "parameterId": "7bd04197-27c9-4d18-98ce-80210ddf23d3",
+      "parameter": "IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228914",
+      "testName": "Dengue IgG & IgM",
+      "parameterId": "be67a7a4-a391-469f-aefa-cec879db2339",
+      "parameter": "IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228914",
+      "testName": "Dengue IgG & IgM",
+      "parameterId": "40c60b0c-c156-4d85-b6e7-4be83c37dd4e",
+      "parameter": "IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228836",
+      "testName": "DHEA",
+      "parameterId": "c82d4fd7-f3e6-41e1-982d-86dd9e5d0e1c",
+      "parameter": "DHEA",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228844",
+      "testName": "Direct Coomb's Test",
+      "parameterId": "1f08ac93-8635-42df-bedc-92ea9cfb5846",
+      "parameter": "Direct Coomb's Test",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "9b52b377-edff-4472-9f88-133089537047",
+      "parameter": "Gran #",
+      "unit": "x10^3/μL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "aae9eaea-3a73-4cfa-9e6c-2c724cf77ded",
+      "parameter": "Lym #",
+      "unit": "x10^3/μL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "dec8d69e-bf4b-45f2-8936-d43f7af595fb",
+      "parameter": "Mid #",
+      "unit": "x10^3/μL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "a0850d56-55ca-4882-8d89-f81c609aca05",
+      "parameter": "Gran %",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "6c32224d-25a6-45e4-b3d3-3dbfe8b5d073",
+      "parameter": "Lym %",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228899",
+      "testName": "DLC 3 Parts",
+      "parameterId": "fdcde631-67f7-410f-b72d-dc55cc75b762",
+      "parameter": "Mid %",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228932",
+      "testName": "DLC Leukemia",
+      "parameterId": "e5a154e7-1ead-40b5-84e7-8616f010b24b",
+      "parameter": "Immature",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228932",
+      "testName": "DLC Leukemia",
+      "parameterId": "5889ddd9-2d6e-433f-a073-b5380bc839da",
+      "parameter": "Promyelocytes",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228932",
+      "testName": "DLC Leukemia",
+      "parameterId": "ce9295a0-aa30-4315-a956-5b490a2bc8d3",
+      "parameter": "Myelocyelocytes",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228932",
+      "testName": "DLC Leukemia",
+      "parameterId": "3c5c1f4e-0c6f-4af0-8ca7-b31c05e4fd5c",
+      "parameter": "Blast Cells",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228932",
+      "testName": "DLC Leukemia",
+      "parameterId": "b846a055-f043-4152-baed-3b8c849a57e7",
+      "parameter": "Meta Myelocytes",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228774",
+      "testName": "DOUBLE MARKER, MATERNAL SCREEN-2 TESTS",
+      "parameterId": "cabfea86-471a-422c-9920-dd442a49ac48",
+      "parameter": "PAPPA Level",
+      "unit": "ng/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228774",
+      "testName": "DOUBLE MARKER, MATERNAL SCREEN-2 TESTS",
+      "parameterId": "0c5daeb5-4fb6-4864-8475-9ef72027257e",
+      "parameter": "HCG Level",
+      "unit": "mIU/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228860",
+      "testName": "eGFR Category",
+      "parameterId": "3313614e-5131-451d-8353-d628b1aaada9",
+      "parameter": "eGFR Category",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228742",
+      "testName": "Erythrocyte Sedimentation Rate (Wintrobe)",
+      "parameterId": "c4fa4ca6-2ec1-4d41-bf2e-aaa4621a2382",
+      "parameter": "Erythrocyte Sedimentation Rate (Wintrobe)",
+      "unit": "mm/hr",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228960",
+      "testName": "Estimated glomerular filtration rate",
+      "parameterId": "0991e663-c39c-4a51-bbc2-6c22e6fad4f0",
+      "parameter": "Creatinine",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228960",
+      "testName": "Estimated glomerular filtration rate",
+      "parameterId": "a28cbf3b-1018-469c-badf-b45c95003a41",
+      "parameter": "eGFR",
+      "unit": "ml/min/1.73m^2",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228960",
+      "testName": "Estimated glomerular filtration rate",
+      "parameterId": "4f157dc0-f3e6-439a-9ce2-55938196c837",
+      "parameter": "eGFR Category",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228835",
+      "testName": "Estradiol",
+      "parameterId": "0295191a-c6b1-46d9-aae8-62c410b3fca3",
+      "parameter": "Estradiol",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228754",
+      "testName": "Filarial Parasite (Card Test)",
+      "parameterId": "9d26d7a7-16c9-4026-a8c0-0dc384192db5",
+      "parameter": "Filarial Parasite (Card Test)",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "00d1001a-3c13-4a5f-afe0-0d7665f9794c",
+      "parameter": "Sample Type",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "3493d684-4585-4cb3-b540-6aeeb5c4c043",
+      "parameter": "Coagulum",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "1f6754e7-5cd3-4ca3-b54d-43f1e7f87a8a",
+      "parameter": "Volume",
+      "unit": "ml",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "e434df83-666a-4bea-9f8a-a7aefb551b76",
+      "parameter": "Appearance",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "257edfec-db13-4484-bed2-bec174c552f1",
+      "parameter": "Colour",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "a32606ab-431c-434b-bfbc-55c966a4cb85",
+      "parameter": "pH (Reaction)",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "d736120a-14eb-44e8-80d5-26521b90bc10",
+      "parameter": "Protein",
+      "unit": "mg%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "fe820edb-eb89-405c-a829-dfc0a5063175",
+      "parameter": "Glucose",
+      "unit": "mg%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "61283037-575d-48b2-8213-54802842876f",
+      "parameter": "Total Leukocyte Count",
+      "unit": "cumm",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "69915e09-a749-496a-b866-5c35defba8c4",
+      "parameter": "Neutrophils",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "fef0c9fb-a9e6-494c-8f20-c566156b358a",
+      "parameter": "Lymphocyte",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "cddfe39d-8ad4-4b90-8cff-021969d695e7",
+      "parameter": "RBCs",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228934",
+      "testName": "Fluid Examination",
+      "parameterId": "d1e09b20-7ffd-41b3-b74b-4c9db311abc9",
+      "parameter": "Others",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228938",
+      "testName": "FNAC (Fine Needle Aspiration)",
+      "parameterId": "ec2f66b7-9316-4148-9985-ed48ba3700a8",
+      "parameter": "FNAC (Fine Needle Aspiration)",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228956",
+      "testName": "Follicle Stimulating Hormone, FSH",
+      "parameterId": "eb780c7e-e080-40f1-8f5a-be4aa4faea31",
+      "parameter": "Follicle Stimulating Hormone, FSH",
+      "unit": "ng/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228889",
+      "testName": "Free PSA",
+      "parameterId": "fc14cef7-cbe1-4fc7-b153-b85a9f2e3215",
+      "parameter": "Free PSA",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228944",
+      "testName": "Fungal scraping smear",
+      "parameterId": "8d8b8bf9-b4c3-4d7d-a642-1c297280d5d2",
+      "parameter": "Fungal scraping smear",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228804",
+      "testName": "Glucose Tolerance Test, GTT",
+      "parameterId": "5213aa3e-abda-4cf5-ba8c-a1a352014d6b",
+      "parameter": "Fasting",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228804",
+      "testName": "Glucose Tolerance Test, GTT",
+      "parameterId": "d0148bbd-b32f-4c9f-9a88-5e9e8e975fd9",
+      "parameter": "1 Hour",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228804",
+      "testName": "Glucose Tolerance Test, GTT",
+      "parameterId": "fe5c5392-aacf-4d24-b8c6-b0e892c16b5e",
+      "parameter": "2 Hour",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228804",
+      "testName": "Glucose Tolerance Test, GTT",
+      "parameterId": "0a915654-0708-4318-928e-1ba6e43db21a",
+      "parameter": "3 Hour",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228760",
+      "testName": "Glucose-6-phosphate dehydrogenase",
+      "parameterId": "e0bad38b-9097-4769-b16a-8da50045fe5c",
+      "parameter": "Glucose-6-phosphate dehydrogenase",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228941",
+      "testName": "Gram's Stain",
+      "parameterId": "6db9e842-a3d1-4f57-a4b7-17eb8c3acc27",
+      "parameter": "Sample Type",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228941",
+      "testName": "Gram's Stain",
+      "parameterId": "b233b418-1c7b-4867-93a2-6bf0a3fd9cd1",
+      "parameter": "Result",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228897",
+      "testName": "HAV IgM",
+      "parameterId": "1d2c3f79-00cd-44e5-ae7e-106a0b403364",
+      "parameter": "HAV IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "HBA1C",
+      "testName": "HbA1c (Glycosylated Hemoglobin)",
+      "parameterId": "c29bbb49-220d-429c-b1d1-a64bef0c19ee_6228808_9446537",
+      "parameter": "Estimated average glucose",
+      "unit": "mg/dL",
+      "source": "no exact catalog match",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228895",
+      "testName": "HBeAg",
+      "parameterId": "a1c3506e-fb69-46f5-92de-c11d913c7955",
+      "parameter": "HBeAg",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228959",
+      "testName": "HBsAg ELISA",
+      "parameterId": "4fe7b2ed-33a9-4cf5-bb8d-ec07a0848c6b",
+      "parameter": "HBsAg ELISA",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228745",
+      "testName": "HCV RNA Quantitative",
+      "parameterId": "c965696f-a829-4711-94f3-fb14d87f52c7",
+      "parameter": "Sample Type",
+      "unit": "Units",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228745",
+      "testName": "HCV RNA Quantitative",
+      "parameterId": "46c0ab9e-67a4-4efd-843a-13a02400005a",
+      "parameter": "HCV RNA",
+      "unit": "IU/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "5e35e586-c6e9-4eaa-a77c-678bf4401ddf",
+      "parameter": "Hb F",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "3845e5bf-3a39-4a72-8dc1-93e25bde1b2d",
+      "parameter": "Peak 2",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "73ea5ce5-96bb-4eb1-89d8-6ed5246af2a9",
+      "parameter": "Hb Adult",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "acfb7f1b-f735-440d-ae7d-accfc2c93236",
+      "parameter": "Hb A2",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "d7c861f4-3521-4da2-9531-66b9bd32453b",
+      "parameter": "Hemoglobin",
+      "unit": "g/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "5ff83dc6-96a1-4d6b-8fc0-4bfe6a28ec4e",
+      "parameter": "RBC Count",
+      "unit": "Mill/cml.",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228930",
+      "testName": "HEMOGLOBIN HPLC/ELECTROPHORESIS",
+      "parameterId": "ba267b91-5002-48c3-9c89-1eb9371fa3b1",
+      "parameter": "RDW",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228929",
+      "testName": "HIV ELISA I/II",
+      "parameterId": "a25f1883-1446-415d-8b35-b869dc46475a",
+      "parameter": "HIV ELISA I/II",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228823",
+      "testName": "HSV-1/2 IgG",
+      "parameterId": "e0a697c4-84ee-45c6-b828-a4ed2d8b6db3",
+      "parameter": "HSV-1/2 IgG",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228824",
+      "testName": "HSV-1/2 IgM",
+      "parameterId": "dfdd3596-90f5-406b-80c6-19c9a9f26b00",
+      "parameter": "HSV-1/2 IgM",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228825",
+      "testName": "HSV-2 IgG",
+      "parameterId": "8b045880-043f-4d6e-a518-5b05be00efe3",
+      "parameter": "HSV-2 IgG",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228801",
+      "testName": "iCalcium",
+      "parameterId": "c9a2ea40-dda9-4715-8479-f61ca6a42221",
+      "parameter": "iCalcium",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228890",
+      "testName": "IgA (Urine)",
+      "parameterId": "8c071aaf-2c1a-4add-a38a-afba19880353",
+      "parameter": "IgA (Urine)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228843",
+      "testName": "Indirect Coomb's Test",
+      "parameterId": "d4257946-3f6a-4a8b-899a-995a538bd063",
+      "parameter": "Indirect Coomb's Test",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228901",
+      "testName": "Insulin Random",
+      "parameterId": "bf204c07-fe55-4db3-a27a-ad857a2b6fe0",
+      "parameter": "Insulin Random",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228791",
+      "testName": "LDL / HDL",
+      "parameterId": "7556f9e8-cc9b-4825-b78c-e7c34246a334",
+      "parameter": "LDL / HDL",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228976",
+      "testName": "LEISHMANIA rK-39 ANTIBODY, SERUM",
+      "parameterId": "6bfb6f5a-b2e3-491b-a123-75650e341fb8",
+      "parameter": "LEISHMANIA rK-39 ANTIBODY, SERUM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228800",
+      "testName": "Leukemia DLC",
+      "parameterId": "9653e76b-cdae-44a5-ab0a-a5c5c63115e1",
+      "parameter": "Metamyelocytes",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228800",
+      "testName": "Leukemia DLC",
+      "parameterId": "830abe3c-6a80-41b5-b0d0-286bad7a506f",
+      "parameter": "Myelocytes",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228800",
+      "testName": "Leukemia DLC",
+      "parameterId": "36aa7c1c-442c-41b4-82ee-91bf71498cbc",
+      "parameter": "Promyelocytes",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228800",
+      "testName": "Leukemia DLC",
+      "parameterId": "43b53880-cf4d-4ba6-934a-e57b37c2ce6b",
+      "parameter": "Blast Cells",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228800",
+      "testName": "Leukemia DLC",
+      "parameterId": "a9d77618-4624-445a-8748-72c17ea9511c",
+      "parameter": "BAND Cells",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228769",
+      "testName": "Lupus Anticoagulant (DRVVT)",
+      "parameterId": "698d60d5-1d9f-423e-a0bc-0b46c77ce737",
+      "parameter": "Patient Value",
+      "unit": "seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228769",
+      "testName": "Lupus Anticoagulant (DRVVT)",
+      "parameterId": "6885e06d-ed12-4b0a-b982-3cfc6cf548a7",
+      "parameter": "Control Value",
+      "unit": "seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228769",
+      "testName": "Lupus Anticoagulant (DRVVT)",
+      "parameterId": "b4ad39c3-20e6-454d-8c5c-4f82b655d637",
+      "parameter": "Screen Ratio",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228769",
+      "testName": "Lupus Anticoagulant (DRVVT)",
+      "parameterId": "aa85e0dc-7cba-4c86-8f1b-d5e22a183052",
+      "parameter": "DRVVT Screening",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228955",
+      "testName": "Luteinising Hormone, LH",
+      "parameterId": "4bb740af-3f70-4ec7-be92-ee7b7a9cc8f1",
+      "parameter": "Luteinising Hormone, LH",
+      "unit": "ng/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228871",
+      "testName": "Malaria Antigen",
+      "parameterId": "595c9551-16be-4183-89cc-42565eae924d",
+      "parameter": "IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228871",
+      "testName": "Malaria Antigen",
+      "parameterId": "b6964dba-a08f-4e06-845e-9c4778c243bc",
+      "parameter": "IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228753",
+      "testName": "Malaria Parasite (Microscopic)",
+      "parameterId": "e7101ebf-6fdc-4bd0-8f3a-e72064863a58",
+      "parameter": "Malaria Parasite (Microscopic)",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228958",
+      "testName": "Mantoux test",
+      "parameterId": "f23f9550-45bb-4675-92ea-42da8e684bd0",
+      "parameter": "Mantoux test",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228813",
+      "testName": "Microalbumin Creatinine Ratio, Urine Random",
+      "parameterId": "31d16ab3-488e-42fd-9189-713c9b5af203",
+      "parameter": "Urinary Albumin Creatinine Ratio (UACR)",
+      "unit": "mg/g",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228937",
+      "testName": "Microalbumin, Urine 24 hours",
+      "parameterId": "a07a5082-e35d-4b09-a542-6a419339a3e1",
+      "parameter": "24 Hour Urine Volume",
+      "unit": "ml",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228937",
+      "testName": "Microalbumin, Urine 24 hours",
+      "parameterId": "db12a71d-cde3-41cc-931e-8b15734610bd",
+      "parameter": "Microalbumin",
+      "unit": "mg/L",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228937",
+      "testName": "Microalbumin, Urine 24 hours",
+      "parameterId": "d8c7c699-b793-45f2-8e55-7700d4c9ec51",
+      "parameter": "24 Hours Urinary Albumin",
+      "unit": "mg/24hrs",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228874",
+      "testName": "Morphology",
+      "parameterId": "6495c38c-dff0-4bc7-86ab-5798bfd8cd58",
+      "parameter": "RBC Morphology",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228874",
+      "testName": "Morphology",
+      "parameterId": "34065d46-fcad-491c-9966-2f339c6547e8",
+      "parameter": "WBC Morphology",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228874",
+      "testName": "Morphology",
+      "parameterId": "d2e398f3-b48c-4c7c-ad7d-0a84e04cc228",
+      "parameter": "Platelet Morphology",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228898",
+      "testName": "Myoglobin",
+      "parameterId": "f527cb68-7187-46dd-9a38-2e94fe8382e8",
+      "parameter": "Myoglobin",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228768",
+      "testName": "Neutrophil Lymphocyte Ratio",
+      "parameterId": "01999fc7-c02a-4dfa-871b-b9ed2150047d",
+      "parameter": "Neutrophil Lymphocyte Ratio",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228877",
+      "testName": "Occult Blood, Stool",
+      "parameterId": "0a47f91e-d9fe-49c7-bf36-77f004640c2a",
+      "parameter": "Occult Blood, Stool",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LIB_26",
+      "testName": "Oral Glucose Challenge Test",
+      "parameterId": "09338c1f-0d44-4056-9acd-560e89917ca3",
+      "parameter": "Oral Glucose Challenge Test",
+      "unit": "",
+      "source": "no exact catalog match",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228939",
+      "testName": "PAP Smear",
+      "parameterId": "bbaf673a-5959-4f30-a743-a16a4ad4b005",
+      "parameter": "PAP Smear",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228751",
+      "testName": "Peripheral Blood Smear",
+      "parameterId": "6f763fcc-be0b-4a08-989e-9a0ab4536564",
+      "parameter": "Peripheral Blood Smear",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228904",
+      "testName": "Progesterone",
+      "parameterId": "f03e02bf-3088-4234-a315-d0d66a387323",
+      "parameter": "Progesterone",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228761",
+      "testName": "Prothrombin time, PT/INR",
+      "parameterId": "6078d176-0c7e-42c2-a756-3f74c14e20dd",
+      "parameter": "Control Value",
+      "unit": "seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228761",
+      "testName": "Prothrombin time, PT/INR",
+      "parameterId": "676a41f0-44ee-4678-82b8-83910ef7c417",
+      "parameter": "ISI (International sensitivity index)",
+      "unit": "Seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228761",
+      "testName": "Prothrombin time, PT/INR",
+      "parameterId": "3ee9beb2-f63f-4c24-912e-62a53b27cfa6",
+      "parameter": "INR Value",
+      "unit": "Seconds",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228805",
+      "testName": "Random Blood Sugar",
+      "parameterId": "27469155-c2a0-4a28-b8d5-477c12fe5f9b",
+      "parameter": "Random Blood Sugar",
+      "unit": "mg/dl",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228839",
+      "testName": "RBC Indices",
+      "parameterId": "ed47b4d8-016a-4bf4-acab-5799daaaf220",
+      "parameter": "MCHC",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228884",
+      "testName": "Rheumatoid Factor, RA (Qualitative)",
+      "parameterId": "46c3d0bf-9e3c-4fa4-a4ad-8898f8350e16",
+      "parameter": "Rheumatoid Factor, RA (Qualitative)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228880",
+      "testName": "Rubella",
+      "parameterId": "2c2f4067-9705-4a2c-97d6-fd04a8c58c52",
+      "parameter": "IgG",
+      "unit": "U/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228880",
+      "testName": "Rubella",
+      "parameterId": "5e6e7242-acca-4720-9fc9-dfdcaefcedaa",
+      "parameter": "IgM",
+      "unit": "U/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228828",
+      "testName": "Rubella IgG",
+      "parameterId": "e1149001-bfb6-4eab-b20c-55eae5f4af6a",
+      "parameter": "Rubella IgG",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228829",
+      "testName": "Rubella IgM",
+      "parameterId": "9a9c8535-326d-4eb9-8279-a626b3f8a429",
+      "parameter": "Rubella IgM",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228970",
+      "testName": "Scrub Typhus",
+      "parameterId": "da7659e7-a152-477c-a355-7f87b947f9e8",
+      "parameter": "IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228970",
+      "testName": "Scrub Typhus",
+      "parameterId": "a2f255d7-051a-4706-b43d-69426f181186",
+      "parameter": "IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "518af3ab-7cd3-4819-bd82-cafe48e8cba5",
+      "parameter": "Colour",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Whitish",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "836ab60d-af5b-4d3a-bd73-92500dae3f30",
+      "parameter": "Quantity",
+      "unit": "ml",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "bff14c39-22bf-4302-a5b3-06e0fc1c4218",
+      "parameter": "Ph",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Alkaline",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "7229fcd2-e66e-4959-a3b9-c43b84589783",
+      "parameter": "Collection At",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "202fddf8-ee8f-4a6e-91eb-39e80850ef49",
+      "parameter": "Liquefaction Time",
+      "unit": "min",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "9c7fd05a-5bf9-4a1d-b428-63ab85a4bf2e",
+      "parameter": "Semen Fructose",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "4d854f20-0170-444a-beaf-0f3538989bee",
+      "parameter": "Viscosity",
+      "unit": "Normal/Abnormal",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "00c9a256-f879-431c-bba1-fa84b76184e5",
+      "parameter": "Rapid Progressive",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "3957eea4-af59-4e56-9747-2a28978f6665",
+      "parameter": "Sluggish Progressive",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "491bd09e-20b9-4ea0-a359-d14fa5a97dab",
+      "parameter": "Non Progressive",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "d9a58893-4e8a-486d-836b-0f9da3830861",
+      "parameter": "Pus cell",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "30ad5eeb-4b54-4c5d-8e0a-b0b747eb4820",
+      "parameter": "Epithelial Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "f6d17772-8eaf-4e2a-beef-4a2d95df2d95",
+      "parameter": "R.B.C.",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "6dca8259-663a-4df5-a566-5fad3d0e1f2f",
+      "parameter": "Total Sperm Count",
+      "unit": "million/cumm",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "c696d900-d2b3-443f-8b8a-11bb04a53887",
+      "parameter": "Immotile",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228924",
+      "testName": "Semen Examination",
+      "parameterId": "558e1a5c-df9a-4f2e-9756-cc495fd384e3",
+      "parameter": "Abnormal Forms",
+      "unit": "%",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228969",
+      "testName": "Serum Cortisol",
+      "parameterId": "3ad76214-0a01-458d-9544-de1d341ddbea",
+      "parameter": "Serum Cortisol",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228868",
+      "testName": "SGOT/SGPT",
+      "parameterId": "cc1e9d93-2293-4f67-99f5-3cf0b6014910",
+      "parameter": "SGOT/SGPT",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6428775",
+      "testName": "Sickling test",
+      "parameterId": "ab69e578-77cc-4931-bef3-0e8b6bd6372a",
+      "parameter": "Sickling test",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228943",
+      "testName": "Skin smear for AFB",
+      "parameterId": "a8a13776-b7cd-42bd-992a-e3bc53106455",
+      "parameter": "Skin smear for AFB",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228940",
+      "testName": "Skin test for Leprosy",
+      "parameterId": "a8ed5e48-e2e8-4d8e-a816-722b0edd7a33",
+      "parameter": "Skin test for Leprosy",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228815",
+      "testName": "Stool reducing substances",
+      "parameterId": "73105c45-e9d0-4c82-9cd1-97bc7af01e9a",
+      "parameter": "Stool reducing substances",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "e2685280-eea8-473d-85d8-4173716a2c59",
+      "parameter": "Colour",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "ad524da8-5ebe-4707-82d5-583fd4aec505",
+      "parameter": "Consistency",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "5afb62f7-6602-43e7-8207-d7e50e18776d",
+      "parameter": "Mucus",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "720b9436-9e08-4ed6-b5b7-7c9fdf6ba7b4",
+      "parameter": "Blood",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "7b558791-b187-4fe5-bcc7-11df784e872b",
+      "parameter": "Occult Blood",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "85c79fdd-7c97-4edc-8aac-c3fe50132268",
+      "parameter": "Parasites",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "6c4ce353-2442-41ab-bfde-d25c4d1c9c44",
+      "parameter": "Undigested Food Particles",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "beaa15bf-edd7-467e-af21-2cc427309446",
+      "parameter": "OVA",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "6db48aa1-c02e-4d42-a093-3aa6b8081ab6",
+      "parameter": "Cysts",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "3548972d-c879-4ae4-b315-d1819cad985e",
+      "parameter": "Pus Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "d54237ee-c583-4abb-94c2-e7116d018dd4",
+      "parameter": "Red Blood Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "NIL",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228926",
+      "testName": "Stool Routine Examination",
+      "parameterId": "da385d7d-db8c-4ff0-9062-961c61e45996",
+      "parameter": "Macrophages",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228972",
+      "testName": "TB GOLD, Interferon Gamma Release Assay",
+      "parameterId": "95b23d6b-38db-4d6e-ab4d-ff9a5c7a0571",
+      "parameter": "Gamma Interferon, Antigen tube",
+      "unit": "IU/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228972",
+      "testName": "TB GOLD, Interferon Gamma Release Assay",
+      "parameterId": "b1c30e9a-4afe-41e1-aed2-2e5bfbe706d9",
+      "parameter": "Gamma Interferon, Nil tube",
+      "unit": "IU/mL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228972",
+      "testName": "TB GOLD, Interferon Gamma Release Assay",
+      "parameterId": "20f6e981-47c9-44d2-a4d9-dff0be0a8dbf",
+      "parameter": "Final Result",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228902",
+      "testName": "Testosterone Free",
+      "parameterId": "eb9d99cf-0ea7-46eb-ba43-1bd63c1ad8b6",
+      "parameter": "Testosterone Free",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228793",
+      "testName": "TG / HDL",
+      "parameterId": "d2bc6f12-c66a-4042-b273-9cee344a1f47",
+      "parameter": "TG / HDL",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228792",
+      "testName": "Total Cholesterol / HDL",
+      "parameterId": "7362c980-7d0a-4e3d-90b7-1a4185624335",
+      "parameter": "Total Cholesterol / HDL",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228794",
+      "testName": "Total Lipid",
+      "parameterId": "3944aa56-5374-4b31-b161-dc98e979e836",
+      "parameter": "Total Lipid",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228891",
+      "testName": "Total PSA",
+      "parameterId": "6f9d007c-6a92-40be-8a98-72c58b0377ff",
+      "parameter": "Total PSA",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228833",
+      "testName": "Toxo IgG",
+      "parameterId": "6f9dbc8e-6cdc-42ac-8189-c249f66fcce0",
+      "parameter": "Toxo IgG",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228834",
+      "testName": "Toxo IgM",
+      "parameterId": "b2001c6e-053b-4163-b7c8-cc708321e70c",
+      "parameter": "Toxo IgM",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228965",
+      "testName": "Treponema Pallidum Hemagglutination Assay",
+      "parameterId": "8aef37d9-5878-494f-9ad4-f846e71b2b3a",
+      "parameter": "Treponema Pallidum Hemagglutination Assay",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228837",
+      "testName": "Troponin I",
+      "parameterId": "b69f7b4e-b92a-4964-962f-3edb09baf8b4",
+      "parameter": "Troponin I",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228962",
+      "testName": "Troponin I Rapid",
+      "parameterId": "7eca253e-2642-4cee-899b-4811aa07e9cc",
+      "parameter": "Troponin I Rapid",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228971",
+      "testName": "Troponin T",
+      "parameterId": "bb127284-51dd-4253-9796-c5ed40f12152",
+      "parameter": "Troponin T",
+      "unit": "g/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228878",
+      "testName": "Typhidot Antibodies",
+      "parameterId": "fff51ff6-999d-4caf-97e3-c8f27f89fa1d",
+      "parameter": "IgG",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228878",
+      "testName": "Typhidot Antibodies",
+      "parameterId": "f7d92ad7-657f-423c-aaa9-305128074217",
+      "parameter": "IgM",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228798",
+      "testName": "Urea / Creatinine Ratio",
+      "parameterId": "0e4c95e9-1327-426c-9208-9053663c0391",
+      "parameter": "Urea / Creatinine Ratio",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228916",
+      "testName": "Urine (Pregnancy)card test",
+      "parameterId": "e1cec46d-e928-4602-b533-c52f653db2c5",
+      "parameter": "Urine (Pregnancy)card test",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228982",
+      "testName": "Urine Bile Pigment",
+      "parameterId": "006295cd-c837-42c8-89f0-8cf4d722afd8",
+      "parameter": "Urine Bile Pigment",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228983",
+      "testName": "Urine Bile Salt",
+      "parameterId": "9503c7cf-8bb3-4efb-b45c-5d623e08e0de",
+      "parameter": "Urine Bile Salt",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228936",
+      "testName": "Urine Cortisol",
+      "parameterId": "de96cecb-5e74-4547-806a-fd21ad9b357f",
+      "parameter": "Urine Cortisol",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228935",
+      "testName": "Urine Cotinine",
+      "parameterId": "0be6f9e4-0e81-45a4-9873-f003de4e6511",
+      "parameter": "Urine Cotinine",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228922",
+      "testName": "Urine for AFB 24 hours",
+      "parameterId": "d392de71-b9eb-466b-9334-a1c7081b7d02",
+      "parameter": "Urine for AFB 24 hours",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228923",
+      "testName": "Urine for Chyle",
+      "parameterId": "e6f41e8f-02b1-4cd5-935e-460dad4b03ab",
+      "parameter": "Urine for Chyle",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228915",
+      "testName": "Urine for creatinine",
+      "parameterId": "044d1f41-db4c-42bd-875b-ed96c04684ce",
+      "parameter": "Urine for creatinine",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228917",
+      "testName": "Urine for Fungal",
+      "parameterId": "add7184d-fb86-4b5b-b307-717b4ff5bbdc",
+      "parameter": "Urine for Fungal",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228918",
+      "testName": "Urine for Ketone",
+      "parameterId": "0f359246-a062-49ee-ae1a-0300566a917a",
+      "parameter": "Urine for Ketone",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228919",
+      "testName": "Urine for Microalbumin",
+      "parameterId": "65520bb9-b558-4b1d-836a-102753334832",
+      "parameter": "Urine for Microalbumin",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228920",
+      "testName": "Urine for Protein",
+      "parameterId": "90f2bace-cf56-4299-8717-3519e4ee0fde",
+      "parameter": "Urine for Protein",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228921",
+      "testName": "Urine Pregnancy Test",
+      "parameterId": "93115083-5c70-40d8-93ba-b42ee57347d4",
+      "parameter": "Urine Pregnancy Test",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228961",
+      "testName": "Urine Protein Creatinine Ratio",
+      "parameterId": "5c3f32ab-d215-464e-9060-e24d2de1db33",
+      "parameter": "Urine Protein Creatinine Ratio",
+      "unit": "mg/dL",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "46a23bb9-7c25-4e82-9c26-018e1098b585",
+      "parameter": "Quantity",
+      "unit": "ml",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "12965668-9648-4e67-a240-1a0f408b1dc4",
+      "parameter": "Colour",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Pale Yellow",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "0d6492fd-b5bc-437e-8c20-22e090dd13d0",
+      "parameter": "Transparency",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Clear",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "722b606e-7a4a-4a98-b4f6-2bdf4690c72c",
+      "parameter": "Protein / Albumin",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "4e30d783-198c-4f00-a371-a23c2372f7af",
+      "parameter": "Sugar / Glucose",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "9f7463e6-9405-4367-94dc-61c2b97368c4",
+      "parameter": "Ketone Bodies",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "033633e4-0516-4ec2-a814-bddb402c7dbe",
+      "parameter": "Bilirubin",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "06a61907-45d0-4666-b66c-ea82b1e969d6",
+      "parameter": "R.B.C.",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "2264189a-6fc5-46ac-b456-967ca6c55a89",
+      "parameter": "Pus Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "1206d665-4ef1-44ac-98ed-7165d226093d",
+      "parameter": "Epithilial Cells",
+      "unit": "/HPF",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "a6959ae1-c6d8-4022-95e0-66c38167d59a",
+      "parameter": "Casts",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "6cac1908-79b8-45e8-8995-0e1aa0b0635a",
+      "parameter": "Crystals",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "ee4d87f1-afcd-4308-b4c0-46bfb8d866da",
+      "parameter": "Bacteria",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "a57d29b7-9015-4e8b-b120-9ae69e19232b",
+      "parameter": "Others",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": {
+        "selectType": "text",
+        "textualNormal": "Absent",
+        "ranges": []
+      }
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "39bb4c4a-0122-4eb4-981b-3c2b84576d91",
+      "parameter": "Nitrite",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "07026844-2246-489f-8487-d2a131c14609",
+      "parameter": "Leukocytes",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228933",
+      "testName": "Urine Routine Examination",
+      "parameterId": "b2f5e92d-46f2-49c4-b54e-1b05e27e8e0a",
+      "parameter": "Blood",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228925",
+      "testName": "Urine Sugar Fasting",
+      "parameterId": "8e3afaa1-c424-4e26-b81b-a1eb618f4f7b",
+      "parameter": "Urine Sugar Fasting",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228927",
+      "testName": "Urine Sugar PP",
+      "parameterId": "e7f2dd5e-60bf-4a88-8846-e32bc22f8b19",
+      "parameter": "Urine Sugar PP",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228928",
+      "testName": "Urine Sugar Random",
+      "parameterId": "aaed8b84-8075-4df8-b7b0-e8750e0b7549",
+      "parameter": "Urine Sugar Random",
+      "unit": "",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228911",
+      "testName": "WEIL FELIX TEST, SERUM",
+      "parameterId": "92dcb24d-26cb-4b32-a2c1-2d4019593acf",
+      "parameter": "Proteus Antigen OX 19",
+      "unit": "Titre",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228911",
+      "testName": "WEIL FELIX TEST, SERUM",
+      "parameterId": "e884a0e3-832e-4d60-8238-0f1705327b91",
+      "parameter": "Proteus Antigen OX 2",
+      "unit": "Titre",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228911",
+      "testName": "WEIL FELIX TEST, SERUM",
+      "parameterId": "19532594-44b1-41a8-9877-a9e3f21e2bae",
+      "parameter": "Proteus Antigen OX K",
+      "unit": "Titre",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228870",
+      "testName": "Widal (Slide Method)",
+      "parameterId": "b0660c1e-4f93-44bc-ac88-336d4d4775fc",
+      "parameter": "Widal (Slide Method)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228869",
+      "testName": "Widal (Tube Method)",
+      "parameterId": "2440dd17-55c0-465f-98fb-5692485810cc",
+      "parameter": "Widal (Tube Method)",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228964",
+      "testName": "Widal Test (Slide Method)",
+      "parameterId": "51e59dd4-9da2-4b88-ab3e-6acde132f139",
+      "parameter": "Salmonella Typhi 'O'",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228964",
+      "testName": "Widal Test (Slide Method)",
+      "parameterId": "5ae84a01-a602-4bd5-a545-7c5bee25750a",
+      "parameter": "Salmonella Typhi 'H'",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228964",
+      "testName": "Widal Test (Slide Method)",
+      "parameterId": "0c971c95-9be2-4596-8f9a-1fd6f2a32d40",
+      "parameter": "Salmonella Typhi 'AH'",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228964",
+      "testName": "Widal Test (Slide Method)",
+      "parameterId": "a21c365a-28bc-4c44-9da5-07836f639de9",
+      "parameter": "Salmonella Typhi 'BH'",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    },
+    {
+      "testCode": "LS_6228964",
+      "testName": "Widal Test (Slide Method)",
+      "parameterId": "822f7961-c1ac-4aaa-9667-4d8f0bf70a59",
+      "parameter": "Result",
+      "unit": "Index",
+      "source": "bundled catalog, requires laboratory review",
+      "candidateNormalValues": null
+    }
+  ]
+}

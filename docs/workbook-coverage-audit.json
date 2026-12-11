@@ -1,8 +1,8 @@
 {
   "description": "Source-row coverage by staged migration plans. Mapping does not mean a range is applied or clinically verified.",
   "rowsTotal": 131,
-  "rowsMapped": 95,
-  "rowsUnmapped": 36,
+  "rowsMapped": 100,
+  "rowsUnmapped": 31,
   "rows": [
     {
       "sheet": "CBC & Haematology",
@@ -669,7 +669,12 @@
       "reference": "1.0–2.2",
       "unit": "Ratio",
       "population": "Adults",
-      "plans": []
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228809"
+        }
+      ]
     },
     {
       "sheet": "Liver Function",
@@ -868,7 +873,12 @@
       "reference": "1.12–1.32",
       "unit": "mmol/L",
       "population": "Adults",
-      "plans": []
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228801"
+        }
+      ]
     },
     {
       "sheet": "Kidney & Electrolytes",
@@ -905,7 +915,12 @@
       "reference": "10–20",
       "unit": "Ratio",
       "population": "Adults",
-      "plans": []
+      "plans": [
+        {
+          "plan": "catalog-unit-migration",
+          "code": "LS_6228797"
+        }
+      ]
     },
     {
       "sheet": "Lipid Profile",
@@ -1572,7 +1587,12 @@
       "reference": "Lab-specific; often <200",
       "unit": "IU/mL",
       "population": "Adults",
-      "plans": []
+      "plans": [
+        {
+          "plan": "aso-age-ranges-staged",
+          "code": "LS_6228882_9446638"
+        }
+      ]
     },
     {
       "sheet": "Serology & Infection",
@@ -1673,7 +1693,12 @@
       "reference": "See sex-specific KFT entries",
       "unit": "mg/dL",
       "population": "Adults",
-      "plans": []
+      "plans": [
+        {
+          "plan": "cross-reference:base-workbook",
+          "code": "LS_6228779"
+        }
+      ]
     },
     {
       "sheet": "Other Biochemistry",

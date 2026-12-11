@@ -20,7 +20,12 @@ export const saveResultsSchema = z.object({
     groupBy: z.string().optional()
   })),
   interpretation: z.string().optional(),
-  printSettings: z.any().optional()
+  printSettings: z.any().optional(),
+  timestamps: z.object({
+    collectedAt: z.string().nullable().optional(),
+    receivedAt: z.string().nullable().optional(),
+    reportedAt: z.string().nullable().optional(),
+  }).strict().optional()
 });
 
 export const authorizeReportSchema = z.object({

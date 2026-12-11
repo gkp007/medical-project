@@ -44,6 +44,7 @@ export interface EvaluationRange {
   clinicalContext?: string;
   selectType?: string;
   displayRange?: string; // e.g. "12 - 15", "< 2", "17 - 23"
+  referenceOnly?: boolean;
   criticalLow?: number;
   criticalHigh?: number;
   textualNormal?: string;
@@ -100,6 +101,7 @@ export class BiologicalRangeEvaluator {
   ): RangeEvaluationResult {
     if (ranges.length === 0) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: 'Not specified' };
     const selected = this.matchRange(ranges, patientAge, patientGender, patientAgeUnit, context);
+    if (selected?.referenceOnly) return { flag: 'UNSPECIFIED', isAbnormal: false, isPanicCritical: false, referenceIntervalText: selected.displayRange || 'Not specified' };
     if (selected?.selectType === 'text' || selected?.textualNormal) {
       const reference = selected.textualNormal || selected.displayRange || 'Not specified';
       const actual = String(value ?? '').trim().toLowerCase();

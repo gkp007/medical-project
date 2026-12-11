@@ -723,6 +723,7 @@ export function App() {
         return (
           <EnterResultsPage
             caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
+            onSelectCase={setActiveCaseId}
             onBack={handleReportBack}
             onViewReport={() => setActiveScreen('report_viewer')}
           />
@@ -732,6 +733,7 @@ export function App() {
         return (
           <ReportViewerPage
             caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
+            onSelectCase={setActiveCaseId}
             onBack={handleReportBack}
             onNavigateEditResults={() => setActiveScreen('enter_results')}
           />

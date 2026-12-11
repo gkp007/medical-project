@@ -25,6 +25,12 @@ export async function createReportPdf(report: any): Promise<Buffer> {
     doc.moveDown(0.4).fontSize(10).text(`Bill: ${text(caseInfo.billNumber)}    Patient: ${text(patient.fullName)}`);
     doc.text(`Age / sex: ${text(patient.age)} / ${text(patient.gender)}    Referrer: ${text(report.referringDoctor)}`);
     doc.text(`Status: ${report.isAuthorized ? 'Authorized' : 'Draft - not authorized'}`);
+    const timestamp = (value: unknown) => {
+      if (!value) return '-';
+      const date = new Date(value as string);
+      return Number.isNaN(date.getTime()) ? '-' : `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`;
+    };
+    doc.fontSize(8).text(`Collected: ${timestamp(caseInfo.collectedAt)}    Received: ${timestamp(caseInfo.receivedAt)}    Reported: ${timestamp(caseInfo.reportedAt)}`);
     doc.moveDown(0.7);
     const printSettings = report.printSettings || {};
     const testSettings = printSettings.tests || {};

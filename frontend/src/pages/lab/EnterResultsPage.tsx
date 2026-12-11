@@ -48,43 +48,10 @@ import {
 
 const ALL_INTERPRETATION_LIBRARY = [...PANELS_LIBRARY_DATA, ...TESTS_LIBRARY_DATA];
 
-const resolveDefaultInterpretationHtml = (testNames: string[]): string => {
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-  const matchedHtmls: string[] = [];
-  const seenIds = new Set<string>();
-
-  for (const rawName of testNames) {
-    const n = norm(rawName);
-    if (!n) continue;
-    const exact = ALL_INTERPRETATION_LIBRARY.find((item) => norm(item.name) === n);
-    const aliasMatch =
-      exact ||
-      ALL_INTERPRETATION_LIBRARY.find((item) => {
-        const inorm = norm(item.name);
-        return (
-          n.includes(inorm) ||
-          inorm.includes(n) ||
-          (n.includes('kft') && inorm.includes('kft')) ||
-          (n.includes('kidney function') && inorm.includes('kidney function')) ||
-          (n.includes('lft') && inorm.includes('lft')) ||
-          (n.includes('liver function') && inorm.includes('liver function')) ||
-          (n.includes('cbc') && inorm.includes('cbc')) ||
-          (n.includes('complete blood count') && inorm.includes('complete blood count')) ||
-          (n.includes('lipid') && inorm.includes('lipid')) ||
-          (n.includes('thyroid') && inorm.includes('thyroid'))
-        );
-      });
-    if (aliasMatch && !seenIds.has(aliasMatch.id) && aliasMatch.htmlContent) {
-      seenIds.add(aliasMatch.id);
-      matchedHtmls.push(aliasMatch.htmlContent);
-    }
-  }
-  return matchedHtmls.join('<br/>');
-};
-
 export interface EnterResultsPageProps {
   onBack: () => void;
   onViewReport: () => void;
+  onSelectCase?: (id: string) => void;
   caseId?: string;
 }
 
@@ -313,6 +280,7 @@ const getFallbackParamsForCase = (_cId: string, _bNo: string): TestParam[] => {
 export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   onBack,
   onViewReport,
+  onSelectCase,
   caseId: propCaseId,
 }) => {
   // Case Metadata
@@ -325,13 +293,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   }, [propCaseId]);
   const [customInputParamIds, setCustomInputParamIds] = useState<Record<string, boolean>>({});
   const [groupNotes, setGroupNotes] = useState<Record<string, { showNotes?: boolean; notes?: string; showRemarks?: boolean; remarks?: string; showAdvice?: boolean; advice?: string }>>({});
-  const [regNo, setRegNo] = useState(() => localStorage.getItem('labsmart_active_bill_number') || '995');
-  const [dailyCode, setDailyCode] = useState('L1');
+  const [regNo, setRegNo] = useState(() => localStorage.getItem('labsmart_active_bill_number') || '');
+  const [dailyCode, setDailyCode] = useState('');
   const [patientName, setPatientName] = useState('Patient');
-  const [ageSex, setAgeSex] = useState('30 YRS / M');
-  const [doctor, setDoctor] = useState('Self Referral');
+  const [ageSex, setAgeSex] = useState('Not available');
+  const [doctor, setDoctor] = useState('Not available');
+  const [patientUhid, setPatientUhid] = useState('');
   const [status, setStatus] = useState<'New' | 'In progress' | 'Final' | 'Signed off'>('In progress');
-  const [registeredOn, setRegisteredOn] = useState(() => new Date().toLocaleString());
+  const [registeredOn, setRegisteredOn] = useState('Not available');
 
   // Keep state in sync with props
   useEffect(() => {
@@ -346,30 +315,15 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   }, [propCaseId]);
 
   // Timestamps
-  const [collectedDate, setCollectedDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
-  const [collectedTime, setCollectedTime] = useState(() => {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  });
-  const [receivedDate, setReceivedDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
-  const [receivedTime, setReceivedTime] = useState(() => {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  });
-  const [reportedDate, setReportedDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
-  const [reportedTime, setReportedTime] = useState(() => {
-    const d = new Date();
-    return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  });
+  const [collectedDate, setCollectedDate] = useState('');
+  const [collectedTime, setCollectedTime] = useState('');
+  const [receivedDate, setReceivedDate] = useState('');
+  const [receivedTime, setReceivedTime] = useState('');
+  const [reportedDate, setReportedDate] = useState('');
+  const [reportedTime, setReportedTime] = useState('');
+  const timestampEdits = useRef(new Set<'collectedAt' | 'receivedAt' | 'reportedAt'>());
+  const timestampEditVersion = useRef(0);
+  const markTimestampEdited = (key: 'collectedAt' | 'receivedAt' | 'reportedAt') => { timestampEdits.current.add(key); timestampEditVersion.current++; };
 
   // Report layout settings
   const [printCategoriesFromNewPage, setPrintCategoriesFromNewPage] = useState(true);
@@ -378,6 +332,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const [contextChanged, setContextChanged] = useState(false);
 
   const [params, setParams] = useState<TestParam[]>([]);
+  const [readyCaseId, setReadyCaseId] = useState('');
+  const [worksheetLoadError, setWorksheetLoadError] = useState(false);
   const paramsRef = useRef(params);
   paramsRef.current = params;
   const [missingMembers, setMissingMembers] = useState<string[]>([]);
@@ -402,6 +358,15 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   useEffect(() => {
     if (!caseId) return;
     let active = true;
+    setWorksheetLoadError(false);
+    setPatientUhid('');
+    setAgeSex('Not available');
+    setPatientName('Patient');
+    setDoctor('Not available');
+    setRegisteredOn('Not available');
+    setStatus('In progress');
+    timestampEdits.current.clear();
+    setCollectedDate(''); setCollectedTime(''); setReceivedDate(''); setReceivedTime(''); setReportedDate(''); setReportedTime('');
     const paramsAtLoadStart = paramsRef.current;
     const setLoadedParams = (loaded: TestParam[]) => {
       if (active) setParams(current => current === paramsAtLoadStart ? loaded : current);
@@ -444,6 +409,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           }
 
           if (caseObj) {
+            setPatientUhid(caseObj.uhid || patientObj?.uhid || '');
             if (caseObj.billNumber) setRegNo(caseObj.billNumber);
             if (caseObj.dailyCode) setDailyCode(caseObj.dailyCode);
             if (caseObj.reportStatus) {
@@ -459,15 +425,17 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             if (regDate) {
               const d = new Date(regDate);
               setRegisteredOn(d.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }));
-              const ymd = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-              const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-              setCollectedDate(ymd);
-              setCollectedTime(hm);
-              setReceivedDate(ymd);
-              setReceivedTime(hm);
-              setReportedDate(ymd);
-              setReportedTime(hm);
             }
+            const loadTimestamp = (key: 'collectedAt' | 'receivedAt' | 'reportedAt', setDate: (value: string) => void, setTime: (value: string) => void) => {
+              if (timestampEdits.current.has(key)) return;
+              const d = caseObj[key] ? new Date(caseObj[key]) : null;
+              if (!d || Number.isNaN(d.getTime())) { setDate(''); setTime(''); return; }
+              setDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+              setTime(`${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`);
+            };
+            loadTimestamp('collectedAt', setCollectedDate, setCollectedTime);
+            loadTimestamp('receivedAt', setReceivedDate, setReceivedTime);
+            loadTimestamp('reportedAt', setReportedDate, setReportedTime);
           }
 
           if (patientObj) {
@@ -510,7 +478,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     displayRange: ref,
                     lower: low,
                     upper: up,
-                    hasMatchedRange: Boolean(p.matchedRange) && p.selectType !== 'text',
+                    hasMatchedRange: Boolean(p.matchedRange) && p.selectType !== 'text' && !p.matchedRange?.referenceOnly,
                     lowerOperator: p.matchedRange?.lowerOperator, upperOperator: p.matchedRange?.upperOperator,
                     isCalculated: p.isCalculated,
                     formula: p.formula || null,
@@ -536,18 +504,16 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             setLoadedParams(getFallbackParamsForCase(caseId, regNo));
           }
           const interpText = typeof interpretation === 'string' ? interpretation : interpretation?.text;
-          if (interpText && interpText.trim()) {
-            setMoreDetails(interpText);
-          } else if (Array.isArray(tests) && tests.length > 0) {
-            const matchedHtml = resolveDefaultInterpretationHtml(tests.map((t: any) => t.testName || t.name || ''));
-            if (matchedHtml) setMoreDetails(matchedHtml);
-          }
+          setMoreDetails(typeof interpText === 'string' ? interpText : '');
+          setReadyCaseId(caseId);
         } else {
+          setWorksheetLoadError(true);
           setLoadedParams(getFallbackParamsForCase(caseId, regNo));
         }
 
       } catch (err) {
         if (!active) return;
+        setWorksheetLoadError(true);
         console.error('Failed to load parameters from backend:', err);
         try {
           const cRes = await casesApi.getCaseById(caseId);
@@ -557,15 +523,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             if (c.billNumber) setRegNo(c.billNumber);
             if (c.dailyCode) setDailyCode(c.dailyCode);
             if (c.patient?.fullName) setPatientName(`${c.patient.prefix || ''} ${c.patient.fullName}`.trim());
-            const pAge = c.patient?.ageYears || c.patient?.age || 30;
-            const pGen = c.patient?.gender?.charAt(0) || 'M';
-            setAgeSex(`${pAge} YRS / ${pGen}`);
+            if (c.patient) setAgeSex(`${formatPatientAge(c.patient)} / ${c.patient.gender?.charAt(0) || '—'}`);
             if (c.doctor?.name) setDoctor(c.doctor.name);
             if (Array.isArray(c.items) && c.items.length > 0) {
               const resolved = c.items.flatMap((it: any) => resolveCatalogParamsForItem(it));
               setLoadedParams(resolved);
-              const matchedHtml = resolveDefaultInterpretationHtml(c.items.map((it: any) => it.testName || it.name || ''));
-              if (matchedHtml) setMoreDetails(matchedHtml);
               return;
             }
           }
@@ -582,6 +544,19 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
   // Left Sidebar Drawer State
   const [leftTab, setLeftTab] = useState<'patient' | 'doctor' | 'history' | 'audit' | null>(null);
+  const [caseContext, setCaseContext] = useState<{ priorReports: Array<{ id: string; billNumber: string; createdAt: string; items: Array<{ testName: string }> }>; activities: Array<{ id: string; action: string; timestamp: string; actorName: string }> } | null>(null);
+  const [contextLoadState, setContextLoadState] = useState<'loading' | 'loaded' | 'error'>('loading');
+  useEffect(() => {
+    if (!caseId || (leftTab !== 'history' && leftTab !== 'audit')) return;
+    let active = true;
+    setCaseContext(null); setContextLoadState('loading');
+    pathologyApi.getCaseContext(caseId).then(result => {
+      if (!active) return;
+      if (!result.success || !result.data) { setContextLoadState('error'); return; }
+      setCaseContext(result.data); setContextLoadState('loaded');
+    }).catch(() => { if (active) setContextLoadState('error'); });
+    return () => { active = false; };
+  }, [caseId, leftTab, status]);
 
   // Modals
   const [isSignOffConfirmOpen, setIsSignOffConfirmOpen] = useState(false);
@@ -749,6 +724,25 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     });
   };
 
+  const saveDraftWithTimestamps = async (serializedParams: any[], printSettingsPayload: any) => {
+    const version = timestampEditVersion.current;
+    const fields = {
+      collectedAt: [collectedDate, collectedTime], receivedAt: [receivedDate, receivedTime], reportedAt: [reportedDate, reportedTime],
+    } as const;
+    const timestamps: Record<string, string | null> = {};
+    for (const key of timestampEdits.current) {
+      const [date, time] = fields[key];
+      if (!date && !time) { timestamps[key] = null; continue; }
+      if (!date || !time) throw new Error(`Enter both date and time for ${key.replace('At', '')}, or clear both.`);
+      const parsed = new Date(`${date}T${time}:00`);
+      if (Number.isNaN(parsed.getTime())) throw new Error(`Invalid ${key.replace('At', '')} date or time.`);
+      timestamps[key] = parsed.toISOString();
+    }
+    const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload, Object.keys(timestamps).length ? timestamps : undefined);
+    if (saved.success && version === timestampEditVersion.current) timestampEdits.current.clear();
+    return saved;
+  };
+
   const handleSaveOnly = async () => {
     setIsSavingDraft(true);
     if (caseId) {
@@ -756,7 +750,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         const { serializedParams, printSettingsPayload } = buildSavePayload();
         localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
         localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
-        const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
         if (!saved.success) throw new Error(saved.message || 'Save failed');
         applySavedResults(saved, serializedParams);
         setStatus('In progress');
@@ -777,7 +771,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     if (!caseId) { showToast('Cannot mark final without a case.'); return; }
     try {
       const { serializedParams, printSettingsPayload } = buildSavePayload();
-      const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+      const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
       if (!saved.success) throw new Error(saved.message || 'Save failed');
       applySavedResults(saved, serializedParams);
       const finalized = await pathologyApi.markFinal(caseId);
@@ -794,7 +788,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     if (caseId) {
       try {
         const { serializedParams, printSettingsPayload } = buildSavePayload();
-        const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
         if (!saved.success) throw new Error(saved.message || 'Save failed');
         const signed = await pathologyApi.signoff(caseId, moreDetails);
         if (!signed.success) throw new Error(signed.message || 'Sign-off failed');
@@ -810,15 +804,39 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     }
   };
 
+  const [navigating, setNavigating] = useState(false);
+  const navigateAdjacent = async (direction: 'newer' | 'older') => {
+    if (!caseId || navigating || readyCaseId !== caseId) return;
+    setNavigating(true);
+    try {
+      const adjacent = await pathologyApi.getAdjacentCases(caseId);
+      if (!adjacent.success) throw new Error(adjacent.message || 'Could not find adjacent report');
+      const next = adjacent.data?.[direction];
+      if (!next) { showToast(`No ${direction} report is available.`); return; }
+      if (status !== 'Signed off') {
+        const { serializedParams, printSettingsPayload } = buildSavePayload();
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+        if (!saved.success) throw new Error(saved.message || 'Could not save the current report');
+      }
+      localStorage.setItem('labsmart_active_case_id', next.id);
+      localStorage.setItem('labsmart_active_bill_number', next.billNumber || '');
+      setParams([]); setMoreDetails(''); setTestPrintSettings({}); setGroupNotes({}); setRegNo(next.billNumber || '');
+      setCaseId(next.id);
+      onSelectCase?.(next.id);
+    } catch (error) { showToast(error instanceof Error ? error.message : 'Could not change report.'); }
+    finally { setNavigating(false); }
+  };
+
   return (
     <>
+    {caseId && readyCaseId !== caseId && <div role="status" style={{ padding: 12 }}>{worksheetLoadError ? 'The results worksheet could not be loaded. Reload before editing or navigating.' : 'Loading results worksheet…'}</div>}
     {missingMembers.length > 0 && status !== 'Signed off' && <div role="alert" style={{ padding: 12, background: '#fff7ed', color: '#9a3412' }}>These billed members have no configured parameters: {missingMembers.join(', ')}. Configure them in the test master, then refresh this bill.{' '}
       <button type="button" disabled={refreshingMembers || !caseId} onClick={async () => {
         const originalParams = paramsRef.current;
         setRefreshingMembers(true);
         try {
           const { serializedParams, printSettingsPayload } = buildSavePayload();
-          const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+          const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
           if (!saved.success) throw new Error(saved.message || 'Could not save results');
           const refreshed = await pathologyApi.refreshMissingMembers(caseId);
           if (!refreshed.success) throw new Error(refreshed.message || 'Could not refresh members');
@@ -917,16 +935,18 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             <button
               type="button"
               className="btn-icon"
-              title="Previous report navigation is not available"
-              disabled
+              title="Previous report"
+              disabled={navigating || !caseId || readyCaseId !== caseId}
+              onClick={() => navigateAdjacent('newer')}
             >
               <ChevronLeft size={16} />
             </button>
             <button
               type="button"
               className="btn-icon"
-              title="Next report navigation is not available"
-              disabled
+              title="Next report"
+              disabled={navigating || !caseId || readyCaseId !== caseId}
+              onClick={() => navigateAdjacent('older')}
             >
               <ChevronRight size={16} />
             </button>
@@ -935,13 +955,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
+            disabled={readyCaseId !== caseId}
             onClick={async () => {
-              if (caseId) {
+              if (caseId && status !== 'Signed off') {
                 localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
                 localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
                 try {
                   const { serializedParams, printSettingsPayload } = buildSavePayload();
-                  const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload);
+                  const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
                   if (!saved.success) throw new Error(saved.message || 'Save failed');
                 } catch {
                   showToast('Could not save results. Please try again before viewing the report.');
@@ -1025,30 +1046,32 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 <div>
                   <div style={{ fontWeight: 700, marginBottom: '6px' }}>{patientName}</div>
                   <div style={{ color: '#64748b' }}>Age / Sex: {ageSex}</div>
-                  <div style={{ color: '#64748b' }}>UHID: 35375569</div>
-                  <div style={{ color: '#64748b' }}>Mobile: +91 9876543210</div>
+                  <div style={{ color: '#64748b' }}>UHID: {patientUhid || 'Not available'}</div>
                 </div>
               )}
               {leftTab === 'doctor' && (
                 <div>
                   <div style={{ fontWeight: 700, marginBottom: '6px' }}>{doctor}</div>
-                  <div style={{ color: '#64748b' }}>Speciality: Internal Medicine</div>
-                  <div style={{ color: '#64748b' }}>Incentive Rate: 15%</div>
                 </div>
               )}
               {leftTab === 'history' && (
                 <div>
                   <div style={{ fontWeight: 700, marginBottom: '6px' }}>Prior Reports</div>
-                  <div style={{ color: '#64748b' }}>12/08/2026: CBC (Hb: 13.8 g/dl)</div>
-                  <div style={{ color: '#64748b' }}>15/04/2026: Fasting Glucose (96 mg/dl)</div>
+                  {contextLoadState === 'loading' && <div>Loading prior reports…</div>}
+                  {contextLoadState === 'error' && <div role="alert">Could not load prior reports.</div>}
+                  {contextLoadState === 'loaded' && !caseContext?.priorReports.length && <div style={{ color: '#64748b' }}>No prior signed reports found.</div>}
+                  {caseContext?.priorReports.map(report => <div key={report.id} style={{ color: '#64748b', marginBottom: 6 }}>{new Date(report.createdAt).toLocaleDateString()} · {report.billNumber}<br />{report.items.map(item => item.testName).join(', ') || 'No investigations recorded'}</div>)}
+                  {(caseContext?.priorReports.length || 0) >= 20 && <div>Showing the latest 20 prior reports.</div>}
                 </div>
               )}
               {leftTab === 'audit' && (
                 <div>
-                  <div style={{ fontWeight: 700, marginBottom: '6px' }}>Audit Log</div>
-                  <div style={{ color: '#64748b' }}>18/10 07:26 PM: Bill created</div>
-                  <div style={{ color: '#64748b' }}>18/10 07:35 PM: Results saved</div>
-                  <div style={{ color: '#16a34a', fontWeight: 600 }}>18/10 07:42 PM: Signed off</div>
+                  <div style={{ fontWeight: 700, marginBottom: '6px' }}>Report activities</div>
+                  {contextLoadState === 'loading' && <div>Loading activities…</div>}
+                  {contextLoadState === 'error' && <div role="alert">Could not load report activities.</div>}
+                  {contextLoadState === 'loaded' && !caseContext?.activities.length && <div style={{ color: '#64748b' }}>No recorded report activities found.</div>}
+                  {caseContext?.activities.map(activity => <div key={activity.id} style={{ color: '#64748b', marginBottom: 6 }}>{new Date(activity.timestamp).toLocaleString()} · {activity.action.replaceAll('_', ' ').toLowerCase()} · {activity.actorName}</div>)}
+                  {(caseContext?.activities.length || 0) >= 100 && <div>Showing the latest 100 activities.</div>}
                 </div>
               )}
             </div>
@@ -1123,16 +1146,20 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <input
                     type="date"
+                    aria-label="Collection date"
                     className="input-control"
                     value={collectedDate}
-                    onChange={(e) => setCollectedDate(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('collectedAt'); setCollectedDate(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px' }}
                   />
                   <input
                     type="time"
+                    aria-label="Collection time"
                     className="input-control"
                     value={collectedTime}
-                    onChange={(e) => setCollectedTime(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('collectedAt'); setCollectedTime(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px', width: '90px' }}
                   />
                 </div>
@@ -1145,16 +1172,20 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <input
                     type="date"
+                    aria-label="Received date"
                     className="input-control"
                     value={receivedDate}
-                    onChange={(e) => setReceivedDate(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('receivedAt'); setReceivedDate(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px' }}
                   />
                   <input
                     type="time"
+                    aria-label="Received time"
                     className="input-control"
                     value={receivedTime}
-                    onChange={(e) => setReceivedTime(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('receivedAt'); setReceivedTime(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px', width: '90px' }}
                   />
                 </div>
@@ -1167,16 +1198,20 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 <div style={{ display: 'flex', gap: '6px' }}>
                   <input
                     type="date"
+                    aria-label="Reported date"
                     className="input-control"
                     value={reportedDate}
-                    onChange={(e) => setReportedDate(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('reportedAt'); setReportedDate(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px' }}
                   />
                   <input
                     type="time"
+                    aria-label="Reported time"
                     className="input-control"
                     value={reportedTime}
-                    onChange={(e) => setReportedTime(e.target.value)}
+                    disabled={status === 'Signed off'}
+                    onChange={(e) => { markTimestampEdited('reportedAt'); setReportedTime(e.target.value); }}
                     style={{ height: '30px', fontSize: '12px', width: '90px' }}
                   />
                 </div>
@@ -1352,6 +1387,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   <input
                                     type="checkbox"
                                     checked={p.isIncluded !== false}
+                                    disabled={status === 'Signed off' || readyCaseId !== caseId}
                                     onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
                                     style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
                                   />
@@ -1359,6 +1395,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 </div>
                                 <textarea
                                   className="input-control"
+                                  readOnly={status === 'Signed off' || readyCaseId !== caseId}
                                   rows={7}
                                   value={p.value}
                                   placeholder={`Enter ${p.name} structured report findings...`}
@@ -1375,6 +1412,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 <input
                                   type="checkbox"
                                   checked={p.isIncluded !== false}
+                                  disabled={status === 'Signed off' || readyCaseId !== caseId}
                                   onChange={(e) => toggleParamIncluded(p.id, e.target.checked)}
                                   style={{ width: '13px', height: '13px', accentColor: '#0284c7', cursor: 'pointer' }}
                                 />
@@ -1413,6 +1451,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                 {qualOptions && !useCustomInput ? (
                                   <select
                                     value={p.value || ''}
+                                    disabled={status === 'Signed off' || readyCaseId !== caseId}
                                     onChange={(e) => {
                                       const val = e.target.value;
                                       if (val === '__ADD_NEW__') {
@@ -1447,7 +1486,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   <input
                                     type="text"
                                     value={p.value}
-                                    readOnly={isCalc}
+                                    readOnly={isCalc || status === 'Signed off' || readyCaseId !== caseId}
                                     placeholder={isCalc ? 'Calculated on save' : p.inputType === 'text' ? 'Enter finding...' : '0.00'}
                                     onChange={(e) => handleParamChange(p.id, e.target.value)}
                                     onBlur={() => handleParamBlur(p.id)}
@@ -1698,7 +1737,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               <select
                 aria-label="Clinical interpretation library"
                 defaultValue=""
-                disabled={isLoadingInterpretations}
+                disabled={isLoadingInterpretations || status === 'Signed off' || readyCaseId !== caseId}
                 onFocus={() => { if (interpretationTemplates.length === ALL_INTERPRETATION_LIBRARY.length) loadBackendInterpretations(); }}
                 onChange={(event) => {
                   const template = interpretationTemplates.find((item) => item.id === event.target.value);
@@ -1734,7 +1773,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               }}
             >
               <button type="button" title="Clear formatting" onClick={() => execEditorCmd('removeFormat')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><RemoveFormatting size={14} /></button>
-              <button type="button" title="Save interpretation" onClick={handleSaveOnly} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Save size={14} /></button>
+              <button type="button" title="Save interpretation" disabled={status === 'Signed off' || readyCaseId !== caseId || isSavingDraft} onClick={handleSaveOnly} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Save size={14} /></button>
               <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
               <select
                 aria-label="Font family"
@@ -1789,7 +1828,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
             {/* Editable Rich-Text Area */}
             <div
               ref={editorRef}
-              contentEditable
+              role="textbox"
+              aria-label="Report interpretation"
+              aria-multiline="true"
+              contentEditable={status !== 'Signed off' && readyCaseId === caseId}
               suppressContentEditableWarning
               onInput={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
               onBlur={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
@@ -1838,6 +1880,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
+            disabled={readyCaseId !== caseId || status === 'Signed off' || isSavingDraft}
             onClick={handleSaveOnly}
             style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
@@ -1847,6 +1890,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
+            disabled={readyCaseId !== caseId || status === 'Signed off'}
             onClick={handleMarkFinal}
             style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', color: '#0284c7', borderColor: '#0284c7' }}
           >
@@ -1856,6 +1900,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-primary"
+            disabled={readyCaseId !== caseId || status === 'Signed off'}
             onClick={() => setIsSignOffConfirmOpen(true)}
             style={{
               padding: '8px 22px',

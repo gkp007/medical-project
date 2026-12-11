@@ -360,6 +360,7 @@ export class PathologyService {
           let minAgeUnit: string | undefined;
           let maxAgeUnit: string | undefined;
           let selectType: string | undefined;
+          let referenceOnly: boolean | undefined;
           let lowerOperator: any; let upperOperator: any; let clinicalContext: string | undefined;
           let rawTextual = r.textualNormal;
           if (r.textualNormal && !r.textualNormal.startsWith('{')) selectType = 'text';
@@ -370,6 +371,7 @@ export class PathologyService {
               minAgeUnit = meta.minAgeUnit;
               maxAgeUnit = meta.maxAgeUnit;
               selectType = meta.selectType;
+              referenceOnly = meta.referenceOnly === true;
               lowerOperator = meta.lowerOperator; upperOperator = meta.upperOperator; clinicalContext = meta.clinicalContext;
               rawTextual = meta.textualNormal;
             } catch {}
@@ -388,7 +390,7 @@ export class PathologyService {
             criticalLow: r.panicLower ?? undefined,
             criticalHigh: r.panicUpper ?? undefined,
             textualNormal: rawTextual || undefined,
-            selectType
+            selectType, referenceOnly
           };
         });
 
@@ -479,6 +481,9 @@ export class PathologyService {
         dailyCode: caseRecord.dailyCode,
         uhid: caseRecord.uhid,
         registeredAt: caseRecord.createdAt,
+        collectedAt: caseRecord.collectedAt,
+        receivedAt: caseRecord.receivedAt,
+        reportedAt: caseRecord.reportedAt,
         reportStatus: caseRecord.reportStatus,
         isAuthorized: caseRecord.clinicalResult?.isAuthorized || false,
         authorizedBy: caseRecord.clinicalResult?.authorizedBy,
@@ -505,7 +510,46 @@ export class PathologyService {
     };
   }
 
-  static async saveResults(caseId: string, inputParameters: any[], interpretation?: string, printSettings?: any, actor?: { id: string; username: string }) {
+  static async getAdjacentCases(caseId: string) {
+    const current = await prisma.case.findUnique({ where: { id: caseId }, select: { id: true, createdAt: true, branchId: true, modality: true } });
+    if (!current) throw new NotFoundError('Case not found');
+    const common = { branchId: current.branchId, modality: current.modality, reportStatus: { not: 'Cancelled' } };
+    const select = { id: true, billNumber: true, dailyCode: true };
+    const [newer, older] = await Promise.all([
+      prisma.case.findFirst({ where: { ...common, OR: [{ createdAt: { gt: current.createdAt } }, { createdAt: current.createdAt, id: { gt: current.id } }] }, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }], select }),
+      prisma.case.findFirst({ where: { ...common, OR: [{ createdAt: { lt: current.createdAt } }, { createdAt: current.createdAt, id: { lt: current.id } }] }, orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], select }),
+    ]);
+    return { newer, older };
+  }
+
+  static async getCaseContext(caseId: string) {
+    const current = await prisma.case.findUnique({ where: { id: caseId }, select: { id: true, patientId: true, branchId: true, createdAt: true } });
+    if (!current) throw new NotFoundError('Case not found');
+    const [priorReports, activities] = await Promise.all([
+      prisma.case.findMany({
+        where: { patientId: current.patientId, branchId: current.branchId, id: { not: current.id }, createdAt: { lt: current.createdAt }, reportStatus: 'Signed Off', clinicalResult: { is: { isAuthorized: true } } },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }], take: 20,
+        select: { id: true, billNumber: true, createdAt: true, items: { select: { testName: true } } },
+      }),
+      prisma.auditLog.findMany({
+        where: { entityType: 'Case', entityId: current.id, action: { in: ['CASE_CREATED', 'RESULTS_SAVED', 'RESULTS_FINALIZED', 'RESULTS_AUTHORIZED', 'REPORT_TIMESTAMPS_UPDATED', 'SNAPSHOT_MEMBERS_REFRESHED', 'SNAPSHOT_REFERENCE_UPDATED', 'RESULT_UNIT_REVIEWED'] } },
+        orderBy: [{ timestamp: 'desc' }, { id: 'desc' }], take: 100,
+        select: { id: true, action: true, timestamp: true, actorName: true },
+      }),
+    ]);
+    return { priorReports, activities };
+  }
+
+  static async saveResults(caseId: string, inputParameters: any[], interpretation?: string, printSettings?: any, actor?: { id: string; username: string }, timestamps?: unknown) {
+    const timestampChanges: Partial<Record<'collectedAt' | 'receivedAt' | 'reportedAt', Date | null>> = {};
+    if (timestamps !== undefined) {
+      if (!timestamps || typeof timestamps !== 'object' || Array.isArray(timestamps)) throw new BadRequestError('Invalid report timestamps.');
+      for (const [key, value] of Object.entries(timestamps)) {
+        if (!['collectedAt', 'receivedAt', 'reportedAt'].includes(key)) throw new BadRequestError('Invalid report timestamp field.');
+        if (value !== null && (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value) || Number.isNaN(new Date(value).getTime()) || new Date(value).toISOString() !== value)) throw new BadRequestError(`Invalid ${key} timestamp.`);
+        timestampChanges[key as keyof typeof timestampChanges] = value === null ? null : new Date(value as string);
+      }
+    }
     const worksheet = await this.getResultsWorksheet(caseId);
     const requestedOrder = printSettings?.parameterOrder;
     const { parameterOrder: _parameterOrder, ...otherPrintSettings } = printSettings || {};
@@ -594,6 +638,7 @@ export class PathologyService {
         let minAgeUnit = r.minAgeUnit;
         let maxAgeUnit = r.maxAgeUnit;
         let selectType = r.selectType;
+        let referenceOnly = r.referenceOnly;
         let rawTextual = r.textualNormal;
         if (r.textualNormal && typeof r.textualNormal === 'string' && r.textualNormal.startsWith('{')) {
           try {
@@ -602,6 +647,7 @@ export class PathologyService {
             minAgeUnit = meta.minAgeUnit || minAgeUnit;
             maxAgeUnit = meta.maxAgeUnit || maxAgeUnit;
             selectType = meta.selectType || selectType;
+            referenceOnly = meta.referenceOnly === true;
             rawTextual = meta.textualNormal || rawTextual;
           } catch {}
         }
@@ -618,7 +664,7 @@ export class PathologyService {
           criticalLow: r.panicLower ?? r.criticalLow ?? undefined,
           criticalHigh: r.panicUpper ?? r.criticalHigh ?? undefined,
           textualNormal: rawTextual || undefined,
-          selectType
+          selectType, referenceOnly
         };
       });
 
@@ -751,11 +797,14 @@ export class PathologyService {
       const updatedCase = await tx.case.updateMany({
         where: { id: caseId, reportStatus: { notIn: ['Signed Off', 'Cancelled'] } },
         data: {
-          reportStatus: 'Results Entered'
+          reportStatus: 'Results Entered',
+          ...timestampChanges
         }
       });
       if (updatedCase.count !== 1) throw new BadRequestError('Cannot save results for a signed off or cancelled case.');
       if (actor) {
+        await tx.auditLog.create({ data: { action: 'RESULTS_SAVED', entityType: 'Case', entityId: caseId, actorId: actor.id, actorName: actor.username } });
+        if (Object.keys(timestampChanges).length) await tx.auditLog.create({ data: { action: 'REPORT_TIMESTAMPS_UPDATED', entityType: 'Case', entityId: caseId, actorId: actor.id, actorName: actor.username, changes: JSON.stringify(timestampChanges) } });
         const reviews = allWorksheetParams.filter(p => p.unitConflict).map(p => ({ parameterId: p.id, parameter: p.name, previousUnit: p.unitConflict.savedUnit, currentUnit: p.unit }));
         if (reviews.length) await tx.auditLog.create({ data: { action: 'RESULT_UNIT_REVIEWED', entityType: 'Case', entityId: caseId, actorId: actor.id, actorName: actor.username, changes: JSON.stringify({ reviews }) } });
       }
@@ -767,17 +816,20 @@ export class PathologyService {
     };
   }
 
-  static async markFinal(caseId: string) {
+  static async markFinal(caseId: string, actor?: { id: string; username: string }) {
     const worksheet = await this.getResultsWorksheet(caseId);
     if (worksheet.tests.some(test => test.missingMembers.length)) throw new BadRequestError('Panel or package members are missing parameter definitions; configure them and refresh the bill before finalizing.');
     if (worksheet.tests.some(test => test.snapshotNeedsSave)) throw new BadRequestError('Save the refreshed panel or package results before finalizing.');
     if (worksheet.tests.some(test => test.parameters.some((p: any) => p.unitConflict))) throw new BadRequestError('Review and save changed result units before finalizing.');
     if (worksheet.tests.some(test => test.parameters.some((p: any) => p.interpretationStale))) throw new BadRequestError('Patient information or reference ranges changed. Review and save results again before finalizing.');
-    const changed = await prisma.case.updateMany({
-      where: { id: caseId, reportStatus: { notIn: ['Signed Off', 'Cancelled'] }, clinicalResult: { is: { isAuthorized: false, ...(worksheet.case.resultUpdatedAt ? { updatedAt: worksheet.case.resultUpdatedAt } : {}) } } },
-      data: { reportStatus: 'Finalized' }
+    await prisma.$transaction(async tx => {
+      const changed = await tx.case.updateMany({
+        where: { id: caseId, reportStatus: { notIn: ['Signed Off', 'Cancelled'] }, clinicalResult: { is: { isAuthorized: false, ...(worksheet.case.resultUpdatedAt ? { updatedAt: worksheet.case.resultUpdatedAt } : {}) } } },
+        data: { reportStatus: 'Finalized' }
+      });
+      if (changed.count !== 1) throw new BadRequestError('A saved, unsigned report is required to mark this case final.');
+      if (actor) await tx.auditLog.create({ data: { action: 'RESULTS_FINALIZED', entityType: 'Case', entityId: caseId, actorId: actor.id, actorName: actor.username } });
     });
-    if (changed.count !== 1) throw new BadRequestError('A saved, unsigned report is required to mark this case final.');
     return { reportStatus: 'Finalized' };
   }
 
@@ -864,7 +916,7 @@ export class PathologyService {
         where: { id: caseId, reportStatus: { notIn: ['Cancelled', 'Signed Off'] } },
         data: {
           reportStatus: 'Signed Off',
-          reportedAt: new Date(),
+          reportedAt: caseRecord.reportedAt || new Date(),
           signedOffBy: authorizedBy
         }
       });
@@ -971,6 +1023,8 @@ export class PathologyService {
         dailyCode: caseRecord.dailyCode,
         uhid: caseRecord.uhid,
         registeredAt: caseRecord.createdAt,
+        collectedAt: caseRecord.collectedAt,
+        receivedAt: caseRecord.receivedAt,
         reportedAt: caseRecord.reportedAt,
         reportStatus: caseRecord.reportStatus,
         modality: caseRecord.modality

@@ -41,6 +41,9 @@ const mappings = [
   { test: '6228912', field: '9446677', name: 'Dengue IgG', oldUnit: 'Index', labsmartUnit: '', unit: '', kind: 'text', rows: [['Serology & Infection', 10, 'Any', 'any']] },
   { test: '6228872', field: '9446623', name: 'HIV - 1', oldUnit: 'Index', labsmartUnit: '', unit: '', kind: 'text', rows: [['Serology & Infection', 4, 'Any', 'any']] },
   { test: '6228872', field: '9446624', name: 'HIV - 2', oldUnit: 'Index', labsmartUnit: '', unit: '', kind: 'text', rows: [['Serology & Infection', 4, 'Any', 'any']] },
+  { test: '6228809', field: '9446538', name: 'A/G Ratio', oldUnit: 'mg/dL', labsmartUnit: '', unit: 'Ratio', rows: [['Liver Function', 12, 'Any', 'any']] },
+  { test: '6228801', field: '9446526', name: 'iCalcium', oldUnit: 'mg/dL', labsmartUnit: 'mmol/l', unit: 'mmol/L', rows: [['Kidney & Electrolytes', 14, 'Any', 'any']] },
+  { test: '6228797', field: '9446518', name: 'BUN / Creatinine Ratio', oldUnit: 'mg/dL', labsmartUnit: '', unit: 'Ratio', rows: [['Kidney & Electrolytes', 17, 'Any', 'any']] },
 ] as const;
 
 export function buildCatalogUnitPlan(workbook: any, catalog: any) {

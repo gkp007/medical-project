@@ -234,13 +234,15 @@ export const pathologyApi = {
   },
 
   getParams: (caseId: string) => request<any>(`/pathology/cases/${caseId}/params`),
+  getAdjacentCases: (caseId: string) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/adjacent`),
+  getCaseContext: (caseId: string) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/context`),
   updateSnapshotNormalValues: (caseId: string, parameterId: string, data: any) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/snapshot-normal-values/${encodeURIComponent(parameterId)}`, { method: 'PUT', body: JSON.stringify(data) }),
   refreshMissingMembers: (caseId: string) => request<any>(`/pathology/cases/${encodeURIComponent(caseId)}/refresh-missing-members`, { method: 'POST' }),
 
-  saveDraft: (caseId: string, parameters: any[], interpretation?: string, printSettings?: any) =>
+  saveDraft: (caseId: string, parameters: any[], interpretation?: string, printSettings?: any, timestamps?: Record<string, string | null>) =>
     request<any>(`/pathology/cases/${caseId}/draft`, {
       method: 'POST',
-      body: JSON.stringify({ parameters, interpretation, printSettings }),
+      body: JSON.stringify({ parameters, interpretation, printSettings, timestamps }),
     }),
 
   markFinal: (caseId: string) => request<any>(`/pathology/cases/${caseId}/final`, { method: 'POST' }),
