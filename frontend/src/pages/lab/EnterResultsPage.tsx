@@ -1497,6 +1497,30 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                             {/* Value Input + Qualitative Dropdown + Formula Badge + Plus button */}
                             <td>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                                {formulaSpec && (
+                                  <span
+                                    title={`Auto-calculated formula: ${formulaSpec.label}`}
+                                    style={{
+                                      display: 'inline-flex',
+                                      alignItems: 'center',
+                                      justifyContent: 'center',
+                                      width: '20px',
+                                      height: '20px',
+                                      borderRadius: '4px',
+                                      border: '1px solid #cbd5e1',
+                                      backgroundColor: '#f8fafc',
+                                      color: '#475569',
+                                      fontSize: '12px',
+                                      fontWeight: 700,
+                                      fontStyle: 'italic',
+                                      fontFamily: 'Georgia, serif',
+                                      cursor: 'help',
+                                      flexShrink: 0,
+                                    }}
+                                  >
+                                    f
+                                  </span>
+                                )}
                                 {qualOptions && !useCustomInput ? (
                                   <select
                                     value={p.value || ''}
@@ -1536,7 +1560,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                     type="text"
                                     value={p.value}
                                     readOnly={isCalc || status === 'Signed off' || readyCaseId !== caseId}
-                                    placeholder={isCalc ? 'Calculated on save' : p.inputType === 'text' ? 'Enter finding...' : '0.00'}
+                                    placeholder={isCalc ? 'Auto' : p.inputType === 'text' ? 'Enter finding...' : '0.00'}
                                     onChange={(e) => handleParamChange(p.id, e.target.value)}
                                     onBlur={() => handleParamBlur(p.id)}
                                     className="input-control"
@@ -1550,29 +1574,6 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                       backgroundColor: isOutOfRange ? '#fef2f2' : isCalc ? '#fffbeb' : '#ffffff',
                                     }}
                                   />
-                                )}
-                                {formulaSpec && (
-                                  <span
-                                    title={`Formula: ${formulaSpec.label}`}
-                                    style={{
-                                      display: 'inline-flex',
-                                      alignItems: 'center',
-                                      justifyContent: 'center',
-                                      width: '20px',
-                                      height: '20px',
-                                      borderRadius: '4px',
-                                      backgroundColor: '#e0f2fe',
-                                      color: '#0284c7',
-                                      fontSize: '12px',
-                                      fontWeight: 800,
-                                      fontStyle: 'italic',
-                                      fontFamily: 'Georgia, serif',
-                                      cursor: 'help',
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    f
-                                  </span>
                                 )}
                                 <button
                                   type="button"
