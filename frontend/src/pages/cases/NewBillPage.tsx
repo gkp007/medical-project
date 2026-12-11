@@ -369,24 +369,42 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     else if (MALE_PREFIXES.has(val)) setGender('Male');
   };
 
-  const handleSearchPatientByMobile = async () => {
-    const query = mobile.trim() || firstName.trim();
-    if (!query) {
-      showToast('Enter mobile number or name to search existing patients');
+  const lastAutoLoadedMobileRef = useRef('');
+
+  useEffect(() => {
+    const digits = mobile.replace(/\D/g, '').trim();
+    if (digits.length < 5) {
+      lastAutoLoadedMobileRef.current = '';
+      setPatientMatches([]);
       return;
     }
-    setIsSearchingPatients(true);
-    try {
-      const res = await patientApi.listPatients({ search: query, limit: 8 });
-      const rows = res?.data?.patients || [];
-      setPatientMatches(rows);
-      if (rows.length === 0) showToast('No matching returning patient found');
-    } catch {
-      showToast('Unable to search patients right now');
-    } finally {
-      setIsSearchingPatients(false);
+    if (digits === lastAutoLoadedMobileRef.current) {
+      return;
     }
-  };
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setIsSearchingPatients(true);
+      try {
+        const res = await patientApi.listPatients({ search: digits, limit: 8 });
+        if (cancelled) return;
+        const rows = res?.data?.patients || [];
+        if (digits.length === 10 && rows.length === 1) {
+          lastAutoLoadedMobileRef.current = digits;
+          applySelectedPatient(rows[0]);
+        } else {
+          setPatientMatches(rows);
+        }
+      } catch {
+        if (!cancelled) setPatientMatches([]);
+      } finally {
+        if (!cancelled) setIsSearchingPatients(false);
+      }
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [mobile]);
 
   const isEntryForModality = (item: CatalogEntry, activeModality: string) => {
     if (item.itemType === 'panel' || item.itemType === 'package') {
@@ -703,39 +721,25 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 <span style={{ padding: '8px 10px', backgroundColor: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '13px', fontWeight: 600, color: '#475569' }}>
                   +91
                 </span>
-                <input
-                  type="tel"
-                  inputMode="numeric"
-                  maxLength={10}
-                  className="input-control"
-                  value={mobile}
-                  onChange={(e) => setMobile(e.target.value)}
-                  placeholder="10-digit mobile (search or enter new)"
-                  style={{ flex: 1 }}
-                />
-                <button
-                  type="button"
-                  onClick={handleSearchPatientByMobile}
-                  disabled={isSearchingPatients}
-                  title="Search returning patient"
-                  style={{
-                    height: '38px',
-                    padding: '0 14px',
-                    borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    backgroundColor: '#f8fafc',
-                    color: '#0284c7',
-                    cursor: 'pointer',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '6px',
-                    fontSize: '12px',
-                    fontWeight: 600,
-                  }}
-                >
-                  {isSearchingPatients ? <Loader2 size={15} style={{ animation: 'spin 1s linear infinite' }} /> : <Search size={15} />}
-                  <span>Lookup</span>
-                </button>
+                <div style={{ position: 'relative', flex: 1 }}>
+                  <input
+                    type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    className="input-control"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value)}
+                    placeholder="10-digit mobile (auto-fills returning patient)"
+                    style={{ width: '100%', paddingRight: isSearchingPatients ? '32px' : undefined }}
+                  />
+                  {isSearchingPatients && (
+                    <Loader2
+                      size={15}
+                      color="#0284c7"
+                      style={{ position: 'absolute', right: '10px', top: '50%', transform: 'translateY(-50%)', animation: 'spin 1s linear infinite' }}
+                    />
+                  )}
+                </div>
               </div>
               {patientMatches.length > 0 && (
                 <div style={{ position: 'absolute', left: 0, right: 0, top: '100%', zIndex: 40, backgroundColor: '#ffffff', border: '1px solid #cbd5e1', borderRadius: '8px', boxShadow: '0 10px 20px rgba(15,23,42,0.12)', marginTop: '4px', maxHeight: '220px', overflowY: 'auto' }}>
