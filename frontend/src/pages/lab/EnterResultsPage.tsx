@@ -572,14 +572,61 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  const evaluateFormulaSafely = (formula: string, context: Record<string, number>): string | null => {
+    if (!/^[a-zA-Z0-9_+\-*/().\s]+$/.test(formula)) return null;
+    const tokens = formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+    let expr = formula;
+    for (const token of tokens) {
+      const val = context[token];
+      if (val === undefined || Number.isNaN(val)) return null;
+      expr = expr.replace(new RegExp(`\\b${token}\\b`, 'g'), String(val));
+    }
+    try {
+      // eslint-disable-next-line no-new-func
+      const res = new Function(`return (${expr});`)();
+      if (typeof res === 'number' && Number.isFinite(res)) {
+        return String(Math.round(res * 100) / 100);
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  };
+
+  const recomputeFormulaValues = (rows: TestParam[]): TestParam[] => {
+    const presentCodes = new Set(rows.map((r) => r.code).filter(Boolean));
+    let next = rows;
+    for (let pass = 0; pass < 4; pass++) {
+      const ctx: Record<string, number> = {};
+      for (const r of next) {
+        if (!r.code) continue;
+        const parsed = parseFloat(String(r.value ?? '').replace(/,/g, '').trim());
+        if (!Number.isNaN(parsed) && Number.isFinite(parsed)) {
+          ctx[r.code] = parsed;
+        }
+      }
+      let changed = false;
+      next = next.map((p) => {
+        if (!p.isCalculated || !p.formula) return p;
+        const deps = p.formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || [];
+        if (deps.length === 0 || !deps.every((d) => presentCodes.has(d))) return p;
+        const computed = evaluateFormulaSafely(p.formula, ctx) ?? '';
+        if (computed !== p.value) {
+          changed = true;
+          return { ...p, value: computed };
+        }
+        return p;
+      });
+      if (!changed) break;
+    }
+    return next;
+  };
+
   const handleParamChange = (id: string, newVal: string) => {
     setParams((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          return { ...p, value: newVal, unitConfirmed: false };
-        }
-        return p.isCalculated && p.formula ? { ...p, value: '' } : p;
-      })
+      recomputeFormulaValues(
+        prev.map((p) => (p.id === id ? { ...p, value: newVal, unitConfirmed: false } : p))
+      )
     );
   };
 
@@ -1368,8 +1415,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                         }
                         const qualOptions = p.inputType === 'text' ? getQualitativeOptionsForParam(p.name) : null;
                         const useCustomInput = Boolean(customInputParamIds[p.id]);
-                        const formulaSpec = p.isCalculated && p.formula ? { label: p.formula } : null;
-                        const isCalc = Boolean(p.isCalculated && p.formula);
+                        const formulaDeps = p.formula ? (p.formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || []) : [];
+                        const hasAllFormulaDeps = formulaDeps.length > 0 && formulaDeps.every((d) => params.some((x) => x.code === d));
+                        const formulaSpec = p.isCalculated && p.formula && hasAllFormulaDeps ? { label: p.formula } : null;
+                        const isCalc = Boolean(formulaSpec);
                         const magnitudeWarning = getMagnitudeWarning(p);
                         return (
                           <React.Fragment key={p.id}>
