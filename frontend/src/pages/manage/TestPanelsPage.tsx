@@ -9,6 +9,7 @@ import {
   HelpCircle,
   Search,
   CheckCircle2,
+  AlertCircle,
   Edit2,
   Eye,
   Sparkles,
@@ -45,9 +46,15 @@ export interface TestPanelItem {
 export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toastType, setToastType] = useState<'success' | 'error'>('success');
 
   const [panels, setPanels] = useState<TestPanelItem[]>([]);
   const [testOptions, setTestOptions] = useState<MultiSelectOption[]>([]);
+  const [categoryOptions, setCategoryOptions] = useState<string[]>([]);
+  const [testNameByRef, setTestNameByRef] = useState<Record<string, string>>({});
+  const [testCodeByRef, setTestCodeByRef] = useState<Record<string, string>>({});
+  const [dragPanelIdx, setDragPanelIdx] = useState<number | null>(null);
+  const [dragTestIdx, setDragTestIdx] = useState<number | null>(null);
 
   // Modal State
   const [modalMode, setModalMode] = useState<'create' | 'edit' | 'view' | null>(null);
@@ -71,14 +78,41 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
   const [pickerSearch, setPickerSearch] = useState('');
   const [previewLibraryItem, setPreviewLibraryItem] = useState<LibraryItem | null>(null);
 
-  // Fetch panels from backend API on mount
+  // Fetch panels, tests, and categories from backend API on mount
   useEffect(() => {
     const fetchBackendPanels = async () => {
       try {
-        const res = await mastersApi.listPanels();
-        const testsResponse = await mastersApi.listTests();
+        const [res, testsResponse, categoriesResponse] = await Promise.all([
+          mastersApi.listPanels(),
+          mastersApi.listTests(),
+          mastersApi.listCategories().catch(() => ({ success: false, data: [] })),
+        ]);
+        if (categoriesResponse?.success && Array.isArray(categoriesResponse.data) && categoriesResponse.data.length > 0) {
+          setCategoryOptions(categoriesResponse.data.map((c: any) => c.name).filter(Boolean));
+        }
         if (testsResponse.success && Array.isArray(testsResponse.data)) {
-          setTestOptions(testsResponse.data.map((test: any) => ({ label: test.name, value: test.name, category: test.department })));
+          const nameMap: Record<string, string> = {};
+          const codeMap: Record<string, string> = {};
+          const opts: MultiSelectOption[] = [];
+          for (const test of testsResponse.data) {
+            const val = test.code || test.id;
+            if (test.id) {
+              nameMap[test.id] = test.name;
+              codeMap[test.id] = val;
+            }
+            if (test.code) {
+              nameMap[test.code] = test.name;
+              codeMap[test.code] = val;
+            }
+            if (test.name) {
+              nameMap[test.name] = test.name;
+              codeMap[test.name.trim().toLowerCase()] = val;
+            }
+            opts.push({ label: test.name, value: val, category: test.department });
+          }
+          setTestNameByRef(nameMap);
+          setTestCodeByRef(codeMap);
+          setTestOptions(opts);
         }
         if (res?.data && Array.isArray(res.data)) {
           const backendPanels: TestPanelItem[] = res.data.map((bp: any, idx: number) => {
@@ -132,14 +166,18 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
     );
   }, [pickerTab, pickerSearch]);
 
-  const showToast = (msg: string) => {
+  const resolveTestName = (ref: string) => testNameByRef[ref] || ref;
+  const normalizeToTestCode = (ref: string) => testCodeByRef[ref] || testCodeByRef[ref.trim().toLowerCase()] || ref;
+
+  const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
+    setToastType(type);
     setToastMessage(msg);
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const handleOpenCreate = () => {
     setFormName('');
-    setFormCategory('');
+    setFormCategory(categoryOptions[0] || 'Haematology');
     setFormPrice(0);
     setFormHideInterpretation(true);
     setFormHideMethod(false);
@@ -152,11 +190,11 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
   const handleOpenEdit = (panel: TestPanelItem) => {
     setSelectedPanel(panel);
     setFormName(panel.name);
-    setFormCategory(panel.category);
+    setFormCategory(panel.category || categoryOptions[0] || 'Haematology');
     setFormPrice(panel.price || 350);
     setFormHideInterpretation(panel.hideInterpretation ?? true);
     setFormHideMethod(panel.hideMethodInstrument ?? false);
-    setFormSelectedTests(panel.tests);
+    setFormSelectedTests(panel.tests.map(normalizeToTestCode));
     setFormRatelist(panel.ratelistSummary || panel.ratelistEntries.map((r) => r.name).join(', '));
     setFormInterpretation(panel.noteHtml || panel.interpretation || '');
     setModalMode('edit');
@@ -221,7 +259,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
         setPanels((prev) => [...prev, newPanel]);
         showToast(`Test panel "${newPanel.name}" added successfully.`);
       } catch (err: any) {
-        showToast(err?.message || 'Unable to save panel to server.');
+        showToast(err?.message || 'Unable to save panel to server.', 'error');
         return;
       }
     } else if (modalMode === 'edit' && selectedPanel) {
@@ -268,12 +306,62 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
         );
         showToast(`Test panel "${formName}" updated.`);
       } catch (err: any) {
-        showToast(err?.message || 'Unable to update panel on server.');
+        showToast(err?.message || 'Unable to update panel on server.', 'error');
         return;
       }
     }
 
     setModalMode(null);
+  };
+
+  const handleReorderPanels = async (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const reordered = [...panels];
+    const [moved] = reordered.splice(fromIdx, 1);
+    reordered.splice(toIdx, 0, moved);
+    const updated = reordered.map((p, idx) => ({ ...p, order: idx + 1 }));
+    setPanels(updated);
+    try {
+      await Promise.all(
+        updated.map((p) =>
+          mastersApi.updatePanel(p.id, {
+            subheadings: JSON.stringify({
+              order: p.order,
+              hideInterpretation: p.hideInterpretation,
+              hideMethodInstrument: p.hideMethodInstrument,
+              noteHtml: p.noteHtml,
+              ratelistEntries: p.ratelistEntries,
+            }),
+          })
+        )
+      );
+      showToast('Panel display order updated.');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to persist panel order.', 'error');
+    }
+  };
+
+  const handleReorderSelectedPanelTests = async (fromIdx: number, toIdx: number) => {
+    if (!selectedPanel || fromIdx === toIdx || fromIdx < 0 || toIdx < 0) return;
+    const nextTests = [...selectedPanel.tests];
+    const [moved] = nextTests.splice(fromIdx, 1);
+    nextTests.splice(toIdx, 0, moved);
+    const updatedPanel: TestPanelItem = {
+      ...selectedPanel,
+      tests: nextTests,
+      testsCount: nextTests.length,
+    };
+    setSelectedPanel(updatedPanel);
+    setPanels((prev) => prev.map((p) => (p.id === updatedPanel.id ? updatedPanel : p)));
+    try {
+      await mastersApi.updatePanel(updatedPanel.id, {
+        testIds: JSON.stringify(nextTests.map(normalizeToTestCode)),
+        testCount: nextTests.length,
+      });
+      showToast(`Updated test order in "${updatedPanel.name}".`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to save test order.', 'error');
+    }
   };
 
   const filteredPanels = panels.filter((p) => {
@@ -282,7 +370,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
     return (
       p.name.toLowerCase().includes(q) ||
       p.category.toLowerCase().includes(q) ||
-      p.tests.some((t) => t.toLowerCase().includes(q)) ||
+      p.tests.some((t) => resolveTestName(t).toLowerCase().includes(q) || t.toLowerCase().includes(q)) ||
       (p.ratelistSummary && p.ratelistSummary.toLowerCase().includes(q))
     );
   });
@@ -306,7 +394,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
             position: 'fixed',
             top: '20px',
             right: '24px',
-            backgroundColor: '#0f172a',
+            backgroundColor: toastType === 'error' ? '#7f1d1d' : '#0f172a',
             color: '#ffffff',
             padding: '10px 18px',
             borderRadius: '6px',
@@ -319,7 +407,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
             fontWeight: 500,
           }}
         >
-          <CheckCircle2 size={16} color="#4ade80" />
+          {toastType === 'error' ? <AlertCircle size={16} color="#fca5a5" /> : <CheckCircle2 size={16} color="#4ade80" />}
           <span>{toastMessage}</span>
         </div>
       )}
@@ -471,9 +559,21 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
               filteredPanels.map((p, idx) => (
                 <tr
                   key={p.id}
+                  draggable={!searchQuery.trim()}
+                  onDragStart={() => setDragPanelIdx(idx)}
+                  onDragOver={(e) => {
+                    if (!searchQuery.trim()) e.preventDefault();
+                  }}
+                  onDrop={() => {
+                    if (!searchQuery.trim() && dragPanelIdx !== null) {
+                      handleReorderPanels(dragPanelIdx, idx);
+                    }
+                    setDragPanelIdx(null);
+                  }}
+                  onDragEnd={() => setDragPanelIdx(null)}
                   style={{
                     borderBottom: '1px solid #f1f5f9',
-                    backgroundColor: idx % 2 === 0 ? '#ffffff' : '#fafafa',
+                    backgroundColor: dragPanelIdx === idx ? '#eff6ff' : idx % 2 === 0 ? '#ffffff' : '#fafafa',
                   }}
                   onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f8fafc')}
                   onMouseLeave={(e) =>
@@ -501,7 +601,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                   {/* TESTS */}
                   <td style={{ padding: '12px 14px', color: '#334155', lineHeight: 1.5 }}>
                     <div style={{ fontSize: '12px', color: '#475569', marginBottom: '2px' }}>
-                      {p.tests.slice(0, 5).join(', ')}
+                      {p.tests.slice(0, 5).map(resolveTestName).join(', ')}
                       {p.tests.length > 5 ? '...' : ''}
                     </div>
                     <button
@@ -744,8 +844,24 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                       </tr>
                     </thead>
                     <tbody>
-                      {selectedPanel.tests.map((testName, i) => (
-                        <tr key={i} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                      {selectedPanel.tests.map((testRef, i) => (
+                        <tr
+                          key={`${testRef}-${i}`}
+                          draggable
+                          onDragStart={() => setDragTestIdx(i)}
+                          onDragOver={(e) => e.preventDefault()}
+                          onDrop={() => {
+                            if (dragTestIdx !== null) {
+                              handleReorderSelectedPanelTests(dragTestIdx, i);
+                            }
+                            setDragTestIdx(null);
+                          }}
+                          onDragEnd={() => setDragTestIdx(null)}
+                          style={{
+                            borderBottom: '1px solid #f1f5f9',
+                            backgroundColor: dragTestIdx === i ? '#eff6ff' : '#ffffff',
+                          }}
+                        >
                           <td style={{ padding: '8px 12px', color: '#64748b' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <ArrowUpDown size={12} color="#94a3b8" style={{ cursor: 'grab' }} />
@@ -753,7 +869,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                             </div>
                           </td>
                           <td style={{ padding: '8px 12px', color: '#0f172a', fontWeight: 500 }}>
-                            {testName}
+                            {resolveTestName(testRef)}
                           </td>
                         </tr>
                       ))}
@@ -1054,14 +1170,12 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                     backgroundColor: '#ffffff',
                   }}
                 >
-                  <option value="Haematology">Haematology</option>
-                  <option value="Biochemistry">Biochemistry</option>
-                  <option value="Serology & Immunology">Serology & Immunology</option>
-                  <option value="Clinical Pathology">Clinical Pathology</option>
-                  <option value="Cytology">Cytology</option>
-                  <option value="Microbiology">Microbiology</option>
-                  <option value="Endocrinology">Endocrinology</option>
-                  <option value="Histopathology">Histopathology</option>
+                  {(categoryOptions.length > 0
+                    ? categoryOptions
+                    : ['Haematology', 'Biochemistry', 'Serology & Immunology', 'Clinical Pathology', 'Cytology', 'Microbiology', 'Endocrinology', 'Histopathology']
+                  ).map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
                 </select>
               </div>
 
@@ -1096,7 +1210,7 @@ export const TestPanelsPage: React.FC<TestPanelsPageProps> = ({ onNavigate }) =>
                   options={testOptions}
                   selectedValues={formSelectedTests}
                   onChange={setFormSelectedTests}
-                  helpText="ⓘ Search from all 252 clinical tests."
+                  helpText={`ⓘ Search from all ${testOptions.length} clinical tests.`}
                 />
               </div>
 
