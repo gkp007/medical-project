@@ -285,6 +285,26 @@ export class PathologyService {
     const worksheetPatient = authorizedDemographics?.patient || caseRecord.patient;
     const patientContext = ['pregnant', 'non_pregnant'].includes(parsedPrintSettings?.pregnancyContext) ? parsedPrintSettings.pregnancyContext : undefined;
 
+    // Hydrate formula/code metadata from live TestParameter master for unsigned panel snapshots
+    const liveSnapshotParamMap = new Map<string, { code: string; isCalculated: boolean; formula: string | null }>();
+    if (!caseRecord.clinicalResult?.isAuthorized && parsedPrintSettings?.orderedPanels) {
+      const snapIds: string[] = [];
+      for (const panel of Object.values(parsedPrintSettings.orderedPanels) as any[]) {
+        for (const member of (Array.isArray(panel?.members) ? panel.members : [])) {
+          for (const p of (Array.isArray(member?.parameters) ? member.parameters : [])) {
+            if (p?.id) snapIds.push(String(p.id));
+          }
+        }
+      }
+      if (snapIds.length > 0) {
+        const liveRows = await prisma.testParameter.findMany({
+          where: { id: { in: [...new Set(snapIds)] } },
+          select: { id: true, code: true, isCalculated: true, formula: true },
+        });
+        for (const r of liveRows) liveSnapshotParamMap.set(r.id, { code: r.code, isCalculated: r.isCalculated, formula: r.formula });
+      }
+    }
+
     // Structure tests with parameters, ranges and 90-day delta check
     const structuredTests = caseRecord.items.map(originalItem => {
       const panel = parsedPrintSettings?.orderedPanels?.[originalItem.id];
@@ -292,7 +312,13 @@ export class PathologyService {
       const missingMembers: string[] = panelMembers.filter((m: any) => !Array.isArray(m.parameters) || m.parameters.length === 0).map((m: any) => String(m.name || m.code || m.id));
       const canExpand = panelMembers.some((m: any) => Array.isArray(m.parameters) && m.parameters.length > 0);
       const prefix = `P${originalItem.id.replace(/[^a-zA-Z0-9]/g, '')}_`;
-      const panelParameters = canExpand ? panelMembers.flatMap((member: any) => (member.parameters || []).map((p: any) => ({ ...p, id: `${originalItem.id}:${p.id}`, code: `${prefix}${p.code}`, formula: p.formula ? String(p.formula).replace(/[a-zA-Z_][a-zA-Z0-9_]*/g, (token: string) => `${prefix}${token}`) : null, groupBy: p.groupBy || (member.parameters.length > 1 ? member.name : null) }))) : [];
+      const panelParameters = canExpand ? panelMembers.flatMap((member: any) => (member.parameters || []).map((p: any) => {
+        const live = liveSnapshotParamMap.get(String(p.id));
+        const baseCode = live?.code || p.code;
+        const baseIsCalc = live !== undefined ? live.isCalculated : Boolean(p.isCalculated);
+        const baseFormula = live !== undefined ? live.formula : p.formula;
+        return { ...p, id: `${originalItem.id}:${p.id}`, code: `${prefix}${baseCode}`, isCalculated: baseIsCalc, formula: baseFormula ? String(baseFormula).replace(/[a-zA-Z_][a-zA-Z0-9_]*/g, (token: string) => `${prefix}${token}`) : null, groupBy: p.groupBy || (member.parameters.length > 1 ? member.name : null) };
+      })) : [];
       const item = canExpand ? { ...originalItem, test: { id: originalItem.id, code: originalItem.testCode, name: originalItem.testName, department: originalItem.department, specimen: originalItem.specimen, parameters: panelParameters } } : originalItem;
       const belongsToItem = (p: any) => p.testId ? (p.testId === item.testId || p.testId === item.testCode || p.testId === item.id) : Boolean(p.testName && p.testName.toLowerCase() === item.testName.toLowerCase());
       const hasAuthorizedSnapshot = Boolean(caseRecord.clinicalResult?.isAuthorized && savedParams.some(belongsToItem));
