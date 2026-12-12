@@ -794,7 +794,9 @@ export const DailyBusinessPage: React.FC = () => {
                   <th style={{ padding: '12px 16px' }}>REFERRED BY</th>
                   <th style={{ padding: '12px 16px' }}>DATE</th>
                   <th style={{ padding: '12px 16px' }}>TIME</th>
-                  <th style={{ padding: '12px 16px' }}>DCN</th>
+                  <th style={{ padding: '12px 16px' }} title="Daily Case Number (resets daily per modality, e.g. L1, L2...)">
+                    DCN <span style={{ fontSize: '11px', color: '#94a3b8', cursor: 'help' }}>ⓘ</span>
+                  </th>
                   <th style={{ padding: '12px 16px' }}>CC</th>
                   <th style={{ padding: '12px 16px', textAlign: 'right' }}>AMOUNT</th>
                   <th style={{ padding: '12px 16px' }}>METHOD</th>

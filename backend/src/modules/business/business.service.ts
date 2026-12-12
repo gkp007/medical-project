@@ -64,29 +64,37 @@ export class BusinessService {
     };
   }
 
+  private static getIstDayBounds(dateString?: string) {
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    let year: number;
+    let month: number;
+    let day: number;
+
+    if (dateString && dateString.includes('-')) {
+      const parts = dateString.split('T')[0].split('-');
+      year = parseInt(parts[0], 10);
+      month = parseInt(parts[1], 10) - 1;
+      day = parseInt(parts[2], 10);
+    } else {
+      const target = dateString ? new Date(dateString) : new Date();
+      const ist = new Date(target.getTime() + istOffsetMs);
+      year = ist.getUTCFullYear();
+      month = ist.getUTCMonth();
+      day = ist.getUTCDate();
+    }
+
+    const startOfDay = new Date(Date.UTC(year, month, day, 0, 0, 0, 0) - istOffsetMs);
+    const endOfDay = new Date(Date.UTC(year, month, day, 23, 59, 59, 999) - istOffsetMs);
+    const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+    return { startOfDay, endOfDay, dateStr };
+  }
+
   /**
    * Day-End Financial Summary with Net Income formula:
    * Net Income = Total Income + Total Collection Charge - Expenses
    */
   static async getDailyBusiness(dateString?: string) {
-    let startOfDay: Date;
-    let endOfDay: Date;
-    let dateStr: string;
-
-    if (dateString && dateString.includes('-')) {
-      const parts = dateString.split('T')[0].split('-');
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      startOfDay = new Date(year, month, day, 0, 0, 0, 0);
-      endOfDay = new Date(year, month, day, 23, 59, 59, 999);
-      dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-    } else {
-      const targetDate = dateString ? new Date(dateString) : new Date();
-      startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
-      endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
-      dateStr = `${startOfDay.getFullYear()}-${String(startOfDay.getMonth() + 1).padStart(2, '0')}-${String(startOfDay.getDate()).padStart(2, '0')}`;
-    }
+    const { startOfDay, endOfDay, dateStr } = this.getIstDayBounds(dateString);
 
     const [cases, payments, expenses, collectionAgents] = await Promise.all([
       prisma.case.findMany({
@@ -177,21 +185,7 @@ export class BusinessService {
    */
   static async getDailyReport(dateString?: string) {
     const summary = await this.getDailyBusiness(dateString);
-    let startOfDay: Date;
-    let endOfDay: Date;
-
-    if (dateString && dateString.includes('-')) {
-      const parts = dateString.split('T')[0].split('-');
-      const year = parseInt(parts[0], 10);
-      const month = parseInt(parts[1], 10) - 1;
-      const day = parseInt(parts[2], 10);
-      startOfDay = new Date(year, month, day, 0, 0, 0, 0);
-      endOfDay = new Date(year, month, day, 23, 59, 59, 999);
-    } else {
-      const targetDate = dateString ? new Date(dateString) : new Date();
-      startOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 0, 0, 0, 0);
-      endOfDay = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), 23, 59, 59, 999);
-    }
+    const { startOfDay, endOfDay } = this.getIstDayBounds(dateString);
 
     const [clinic, expensesList, recentPayments, dailyCases] = await Promise.all([
       prisma.clinicSetting.findUnique({ where: { id: 'clinic_default' } }),
