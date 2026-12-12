@@ -174,6 +174,7 @@ const screenToPath: Record<string, string> = {
   employee_login: '/manage/employees',
   doctor_access: '/manage/doctor-access',
   printable_bill: '/cases/bill-print',
+  modify_bill: '/cases/modify-bill',
   report_viewer: '/lab/report-view',
   enter_results: '/lab/enter-results',
   settings: '/settings',

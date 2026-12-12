@@ -233,18 +233,27 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         if (c.notes) setRemarks(c.notes);
         if (Array.isArray(c.items)) {
           setSelectedTests(
-            c.items.map((item: any) => ({
-              testId: item.testId || item.testCode || item.testName,
-              itemType: item.testId ? 'test' : (item.specimen === 'Multiple Specimens' ? 'package' : item.specimen === 'Blood / Panel' ? 'panel' : 'test'),
-              code: item.testCode || '',
-              name: item.testName || '',
-              department: item.department || 'Pathology',
-              rate: Number(item.rate) || 0,
-              discount: Number(item.discount) || 0,
-              netRate: Number(item.netAmount) ?? Math.max(0, (Number(item.rate) || 0) - (Number(item.discount) || 0)),
-              specimen: item.specimen || '',
-              deliveryTime: item.deliveryTime || '',
-            }))
+            c.items.map((item: any) => {
+              const itemType = item.testId
+                ? 'test'
+                : item.specimen === 'Multiple Specimens'
+                  ? 'package'
+                  : item.specimen === 'Blood / Panel'
+                    ? 'panel'
+                    : 'test';
+              return {
+                testId: item.testId || item.testName || item.testCode,
+                itemType,
+                code: item.testCode || '',
+                name: item.testName || '',
+                department: item.department || 'Pathology',
+                rate: Number(item.rate) || 0,
+                discount: Number(item.discount) || 0,
+                netRate: Number(item.netAmount) ?? Math.max(0, (Number(item.rate) || 0) - (Number(item.discount) || 0)),
+                specimen: item.specimen || '',
+                deliveryTime: item.deliveryTime || '',
+              };
+            })
           );
         }
         const totalItemDisc = Array.isArray(c.items) ? c.items.reduce((s: number, it: any) => s + (Number(it.discount) || 0), 0) : 0;

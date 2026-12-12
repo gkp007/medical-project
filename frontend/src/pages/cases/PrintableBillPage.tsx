@@ -959,6 +959,9 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
               <button
                 type="button"
                 onClick={() => {
+                  if (activeCaseId) {
+                    localStorage.setItem('labsmart_active_case_id', activeCaseId);
+                  }
                   if (onNavigateModifyBill) {
                     onNavigateModifyBill();
                   } else {
