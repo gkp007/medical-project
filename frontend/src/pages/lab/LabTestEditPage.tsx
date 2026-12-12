@@ -8,6 +8,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { mastersApi } from '../../services/api';
+import { NumericInput } from '../../components/atoms/Input';
 import { ALL_LABSMART_TESTS, LabTestDetail, TestSubParameter } from '../manage/allLabsmartTestsData';
 import { RichInterpretationEditor } from './RichInterpretationEditor';
 
@@ -536,7 +537,7 @@ export const LabTestEditPage: React.FC<LabTestEditPageProps> = ({
                       <label style={{ display: 'block', fontSize: '12px', color: '#475569', marginBottom: '4px' }}>
                         <span style={{ color: '#ef4444' }}>* </span>Order
                       </label>
-                      <input
+                      <NumericInput
                         type="number"
                         value={param.order}
                         onChange={(e) => updateParam({ order: Number(e.target.value) })}

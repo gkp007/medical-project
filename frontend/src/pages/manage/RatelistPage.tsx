@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Card } from '../../components/atoms/Card';
 import { Button } from '../../components/atoms/Button';
+import { NumericInput } from '../../components/atoms/Input';
 import { Badge } from '../../components/atoms/Badge';
 import { Modal } from '../../components/atoms/Modal';
 import {
@@ -566,7 +567,7 @@ export const RatelistPage: React.FC = () => {
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ color: '#64748b', fontSize: '12px' }}>₹</span>
-                    <input
+                    <NumericInput
                       type="number"
                       value={row.fee}
                       onChange={(e) => handleUpdateFee(row.id, Number(e.target.value))}
@@ -588,7 +589,7 @@ export const RatelistPage: React.FC = () => {
                 <td style={{ padding: '10px 16px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <span style={{ color: '#64748b', fontSize: '12px' }}>₹</span>
-                    <input
+                    <NumericInput
                       type="number"
                       value={row.revenueShare}
                       onChange={(e) => handleUpdateRevenueShare(row.id, Number(e.target.value))}
@@ -716,7 +717,7 @@ export const RatelistPage: React.FC = () => {
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                 Fee (₹) *
               </label>
-              <input
+              <NumericInput
                 type="number"
                 value={newFee}
                 onChange={(e) => setNewFee(Number(e.target.value))}
@@ -728,7 +729,7 @@ export const RatelistPage: React.FC = () => {
               <label style={{ fontSize: '12px', fontWeight: 600, color: '#334155', display: 'block', marginBottom: '4px' }}>
                 Doctor Revenue Share (₹)
               </label>
-              <input
+              <NumericInput
                 type="number"
                 value={newRevShare}
                 onChange={(e) => setNewRevShare(Number(e.target.value))}

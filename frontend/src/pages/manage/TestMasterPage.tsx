@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import { Card } from '../../components/atoms/Card';
+import { NumericInput } from '../../components/atoms/Input';
 import { Modal } from '../../components/atoms/Modal';
 import { ConfirmationModal } from '../../components/organisms/modals/ConfirmationModal';
 import { mastersApi } from '../../services/api';
@@ -1442,7 +1443,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                         {/* Min Age (Number + Unit) */}
                         <td style={{ padding: '6px' }}>
                           <div style={{ display: 'flex', alignItems: 'center' }}>
-                            <input
+                            <NumericInput
                               type="number"
                               min="0"
                               value={row.minAge}
@@ -1466,7 +1467,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                         {/* Max Age (Number + Unit) */}
                         <td style={{ padding: '6px' }}>
                           <div style={{ display: 'flex', alignItems: 'center' }}>
-                            <input
+                            <NumericInput
                               type="number"
                               min="0"
                               value={row.maxAge}
@@ -1489,7 +1490,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
 
                         {/* Lower value */}
                         <td style={{ padding: '6px' }}>
-                          <input
+                          <NumericInput
                             type="number"
                             step="any"
                             value={row.lowerValue}
@@ -1501,7 +1502,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
 
                         {/* Upper value */}
                         <td style={{ padding: '6px' }}>
-                          <input
+                          <NumericInput
                             type="number"
                             step="any"
                             value={row.upperValue}
@@ -2229,7 +2230,7 @@ export const TestMasterPage: React.FC<TestMasterPageProps> = ({ onNavigate }) =>
                         <label style={{ fontSize: '11px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '3px' }}>
                           <span style={{ color: '#ef4444' }}>* </span>Order
                         </label>
-                        <input
+                        <NumericInput
                           type="number"
                           value={fp.order}
                           onChange={(e) => setFormParameters((prev) => prev.map((item, i) => (i === idx ? { ...item, order: Number(e.target.value) } : item)))}

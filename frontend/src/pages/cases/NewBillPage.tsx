@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Card } from '../../components/atoms/Card';
-import { Input } from '../../components/atoms/Input';
+import { Input, NumericInput } from '../../components/atoms/Input';
 import { Select } from '../../components/atoms/Select';
 import { Button } from '../../components/atoms/Button';
 import { PillGroup } from '../../components/atoms/PillGroup';
@@ -1373,7 +1373,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                       onChange={(t) => setDiscountType(t)}
                       options={[{ label: '₹', value: '₹' }, { label: '%', value: '%' }]}
                     />
-                    <input
+                    <NumericInput
                       type="number"
                       min={0}
                       className="input-control"
@@ -1398,7 +1398,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               {/* Collection Charge */}
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                 <span className="text-muted">Collection Charge (₹):</span>
-                <input
+                <NumericInput
                   type="number"
                   min={0}
                   className="input-control"
@@ -1429,7 +1429,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                     </button>
                   )}
                 </div>
-                <input
+                <NumericInput
                   type="number"
                   min={0}
                   className="input-control"
