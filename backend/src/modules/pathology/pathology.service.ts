@@ -286,7 +286,7 @@ export class PathologyService {
     const patientContext = ['pregnant', 'non_pregnant'].includes(parsedPrintSettings?.pregnancyContext) ? parsedPrintSettings.pregnancyContext : undefined;
 
     // Hydrate formula/code/optional/defaultResult metadata from live TestParameter master for unsigned panel snapshots
-    const liveSnapshotParamMap = new Map<string, { code: string; isCalculated: boolean; formula: string | null; isOptional: boolean; defaultResult: string | null }>();
+    const liveSnapshotParamMap = new Map<string, { code: string; inputType: string | null; isCalculated: boolean; formula: string | null; isOptional: boolean; defaultResult: string | null }>();
     if (!caseRecord.clinicalResult?.isAuthorized && parsedPrintSettings?.orderedPanels) {
       const snapIds: string[] = [];
       for (const panel of Object.values(parsedPrintSettings.orderedPanels) as any[]) {
@@ -299,9 +299,9 @@ export class PathologyService {
       if (snapIds.length > 0) {
         const liveRows = await prisma.testParameter.findMany({
           where: { id: { in: [...new Set(snapIds)] } },
-          select: { id: true, code: true, isCalculated: true, formula: true, isOptional: true, defaultResult: true },
+          select: { id: true, code: true, inputType: true, isCalculated: true, formula: true, isOptional: true, defaultResult: true },
         });
-        for (const r of liveRows) liveSnapshotParamMap.set(r.id, { code: r.code, isCalculated: r.isCalculated, formula: r.formula, isOptional: r.isOptional, defaultResult: r.defaultResult });
+        for (const r of liveRows) liveSnapshotParamMap.set(r.id, { code: r.code, inputType: r.inputType, isCalculated: r.isCalculated, formula: r.formula, isOptional: r.isOptional, defaultResult: r.defaultResult });
       }
     }
 
@@ -315,11 +315,12 @@ export class PathologyService {
       const panelParameters = canExpand ? panelMembers.flatMap((member: any) => (member.parameters || []).map((p: any) => {
         const live = liveSnapshotParamMap.get(String(p.id));
         const baseCode = live?.code || p.code;
+        const baseInputType = live?.inputType || p.inputType || 'Single Line';
         const baseIsCalc = live !== undefined ? live.isCalculated : Boolean(p.isCalculated);
         const baseFormula = live !== undefined ? live.formula : p.formula;
         const baseIsOptional = live !== undefined ? live.isOptional : Boolean(p.isOptional);
         const baseDefaultResult = live !== undefined ? live.defaultResult : (p.defaultResult || null);
-        return { ...p, id: `${originalItem.id}:${p.id}`, code: `${prefix}${baseCode}`, isCalculated: baseIsCalc, isOptional: baseIsOptional, defaultResult: baseDefaultResult, formula: baseFormula ? String(baseFormula).replace(/[a-zA-Z_][a-zA-Z0-9_]*/g, (token: string) => `${prefix}${token}`) : null, groupBy: p.groupBy || (member.parameters.length > 1 ? member.name : null) };
+        return { ...p, id: `${originalItem.id}:${p.id}`, code: `${prefix}${baseCode}`, inputType: baseInputType, isCalculated: baseIsCalc, isOptional: baseIsOptional, defaultResult: baseDefaultResult, formula: baseFormula ? String(baseFormula).replace(/[a-zA-Z_][a-zA-Z0-9_]*/g, (token: string) => `${prefix}${token}`) : null, groupBy: p.groupBy || (member.parameters.length > 1 ? member.name : null) };
       })) : [];
       const item = canExpand ? { ...originalItem, test: { id: originalItem.id, code: originalItem.testCode, name: originalItem.testName, department: originalItem.department, specimen: originalItem.specimen, parameters: panelParameters } } : originalItem;
       const belongsToItem = (p: any) => p.testId ? (p.testId === item.testId || p.testId === item.testCode || p.testId === item.id) : Boolean(p.testName && p.testName.toLowerCase() === item.testName.toLowerCase());

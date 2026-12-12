@@ -215,6 +215,7 @@ export class BusinessService {
       transactions: recentPayments.map(p => ({
         receiptNumber: p.receiptNumber,
         billNumber: p.case?.billNumber || 'BL-001',
+        dailyCode: p.case?.dailyCode || '',
         patientName: p.case?.patient?.fullName || 'Walk-in Patient',
         referredBy: p.case?.doctor?.name || 'Self Referral',
         amount: p.amount,
@@ -225,6 +226,7 @@ export class BusinessService {
       cases: dailyCases.map(c => ({
         id: c.id,
         regNo: c.billNumber,
+        dailyCode: c.dailyCode || '',
         date: c.createdAt,
         patient: `${c.patient.prefix || 'Mr.'} ${c.patient.fullName}`,
         referredBy: c.doctor?.name || 'Self Referral',

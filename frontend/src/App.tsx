@@ -247,6 +247,7 @@ export function App() {
   });
 
   const [activeCaseId, setActiveCaseId] = useState<string>(() => localStorage.getItem('labsmart_active_case_id') || '');
+  const [editingBillCaseId, setEditingBillCaseId] = useState<string>('');
 
   const setActiveScreen = (screen: string) => {
     if (screen === 'enter_results' || screen === 'report_viewer' || screen === 'printable_bill') {
@@ -433,6 +434,25 @@ export function App() {
             onSaveAndPrintBill={() => {
               const latestId = localStorage.getItem('labsmart_active_case_id') || '';
               if (latestId) setActiveCaseId(latestId);
+              setActiveScreen('printable_bill');
+            }}
+          />
+        );
+
+      case 'modify_bill':
+        return (
+          <NewBillPage
+            editCaseId={editingBillCaseId || activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
+            onSaveAndEnterResults={() => {
+              const latestId = localStorage.getItem('labsmart_active_case_id') || '';
+              if (latestId) setActiveCaseId(latestId);
+              setEditingBillCaseId('');
+              setActiveScreen('enter_results');
+            }}
+            onSaveAndPrintBill={() => {
+              const latestId = localStorage.getItem('labsmart_active_case_id') || '';
+              if (latestId) setActiveCaseId(latestId);
+              setEditingBillCaseId('');
               setActiveScreen('printable_bill');
             }}
           />
@@ -702,7 +722,11 @@ export function App() {
           <PrintableBillPage
             caseId={activeCaseId || localStorage.getItem('labsmart_active_case_id') || ''}
             onBack={() => setActiveScreen('new_bill')}
-            onNavigateModifyBill={() => setActiveScreen('new_bill')}
+            onNavigateModifyBill={() => {
+              const id = activeCaseId || localStorage.getItem('labsmart_active_case_id') || '';
+              setEditingBillCaseId(id);
+              setActiveScreen('modify_bill');
+            }}
             onNavigateEnterResults={() => setActiveScreen('enter_results')}
             onNavigateViewLabReport={() => setActiveScreen('report_viewer')}
           />

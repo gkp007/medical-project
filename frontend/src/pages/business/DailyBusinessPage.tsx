@@ -213,7 +213,7 @@ export const DailyBusinessPage: React.FC = () => {
                 referredBy: t.referredBy || t.case?.doctor?.name || 'Self Referral',
                 date: new Date(txDate).toLocaleDateString(),
                 time: new Date(txDate).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-                dcn: t.dailyCode || t.case?.dailyCode || 'L1',
+                dcn: t.dailyCode || t.case?.dailyCode || '-',
                 cc: 'MAIN',
                 amount: t.amount,
                 method: t.mode === 'Card' ? 'Card' : t.mode === 'UPI' ? 'UPI' : 'Cash',

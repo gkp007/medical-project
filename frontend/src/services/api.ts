@@ -467,6 +467,18 @@ export const mastersApi = {
       method: 'PUT',
       body: JSON.stringify(data),
     }),
+  updateParameterDefaultResult: (parameterId: string, defaultResult: string | null) =>
+    request<any>(`/masters/parameters/${encodeURIComponent(parameterId)}/default-result`, {
+      method: 'PATCH',
+      body: JSON.stringify({ defaultResult }),
+    }),
+  listParameterTemplates: (parameterId: string) =>
+    request<any>(`/masters/parameters/${encodeURIComponent(parameterId)}/templates`),
+  createParameterTemplate: (parameterId: string, title: string, content: string) =>
+    request<any>(`/masters/parameters/${encodeURIComponent(parameterId)}/templates`, {
+      method: 'POST',
+      body: JSON.stringify({ title, content }),
+    }),
   deleteTest: (id: string) =>
     request<any>(`/masters/tests/${id}`, {
       method: 'DELETE',

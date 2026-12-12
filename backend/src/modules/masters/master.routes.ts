@@ -22,6 +22,9 @@ router.post('/tests/import-library', MasterController.importLibraryTest);
 router.post('/tests', MasterController.createTest);
 router.put('/tests/:id', MasterController.updateTest);
 router.delete('/tests/:id', MasterController.deleteTest);
+router.patch('/parameters/:id/default-result', MasterController.updateParameterDefaultResult);
+router.get('/parameters/:id/templates', MasterController.listParameterTemplates);
+router.post('/parameters/:id/templates', MasterController.createParameterTemplate);
 
 // Packages
 router.get('/packages', MasterController.listPackages);

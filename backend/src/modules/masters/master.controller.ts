@@ -265,4 +265,35 @@ export class MasterController {
       next(err);
     }
   }
+
+  static async updateParameterDefaultResult(req: Request, res: Response, next: NextFunction) {
+    try {
+      const updated = await MasterService.updateParameterDefaultResult(req.params.id as string, req.body?.defaultResult ?? null);
+      res.status(200).json({ success: true, data: updated, message: 'Default result updated' });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async listParameterTemplates(req: Request, res: Response, next: NextFunction) {
+    try {
+      const templates = await MasterService.listParameterTemplates(req.params.id as string);
+      res.status(200).json({ success: true, data: templates });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async createParameterTemplate(req: Request, res: Response, next: NextFunction) {
+    try {
+      const created = await MasterService.createParameterTemplate(
+        req.params.id as string,
+        String(req.body?.title || 'Template'),
+        String(req.body?.content || '')
+      );
+      res.status(201).json({ success: true, data: created, message: 'Template saved' });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

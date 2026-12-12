@@ -638,4 +638,36 @@ export class MasterService {
       data
     });
   }
+
+  // --- Parameter Defaults & Templates ---
+  static async updateParameterDefaultResult(parameterId: string, defaultResult: string | null) {
+    const cleanId = parameterId.includes(':') ? parameterId.split(':').pop()! : parameterId;
+    const param = await prisma.testParameter.findUnique({ where: { id: cleanId } });
+    if (!param) throw new NotFoundError('Test parameter not found');
+    return prisma.testParameter.update({
+      where: { id: cleanId },
+      data: { defaultResult: defaultResult ?? null }
+    });
+  }
+
+  static async listParameterTemplates(parameterId: string) {
+    const cleanId = parameterId.includes(':') ? parameterId.split(':').pop()! : parameterId;
+    return prisma.radiologyTemplate.findMany({
+      where: { modality: 'LAB_PARAM', organType: cleanId },
+      orderBy: { createdAt: 'desc' }
+    });
+  }
+
+  static async createParameterTemplate(parameterId: string, title: string, content: string) {
+    const cleanId = parameterId.includes(':') ? parameterId.split(':').pop()! : parameterId;
+    return prisma.radiologyTemplate.create({
+      data: {
+        title: title.trim() || 'Result Template',
+        modality: 'LAB_PARAM',
+        organType: cleanId,
+        content,
+        isNormal: true
+      }
+    });
+  }
 }

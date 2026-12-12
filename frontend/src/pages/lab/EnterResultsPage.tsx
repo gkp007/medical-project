@@ -35,8 +35,9 @@ import {
   RemoveFormatting,
   ExternalLink,
   Trash2,
+  RotateCcw,
 } from 'lucide-react';
-import { casesApi, pathologyApi } from '../../services/api';
+import { casesApi, mastersApi, pathologyApi } from '../../services/api';
 import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
 import { ALL_LABSMART_PANELS } from '../manage/allLabsmartPanelsData';
 import { findCatalogPanel } from './catalogPanelMatch';
@@ -81,6 +82,9 @@ interface TestParam {
   remark?: string;
   showRemark?: boolean;
   inputType?: 'number' | 'text';
+  isMultiLine?: boolean;
+  defaultResult?: string;
+  originalDefaultResult?: string;
   unitConflict?: { savedUnit: string; currentUnit: string } | null;
   unitConfirmed?: boolean;
 }
@@ -175,6 +179,314 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
     ];
   }
   return null;
+};
+
+interface MultiLineEditorProps {
+  paramId: string;
+  value: string;
+  defaultResult?: string;
+  originalDefaultResult?: string;
+  readOnly: boolean;
+  showRemark?: boolean;
+  onChange: (val: string) => void;
+  onToggleRemark: () => void;
+  onDefaultSaved: (newDefault: string) => void;
+  onNotify: (msg: string) => void;
+}
+
+const MultiLineResultEditor: React.FC<MultiLineEditorProps> = ({
+  paramId,
+  value,
+  defaultResult = '',
+  originalDefaultResult = '',
+  readOnly,
+  showRemark,
+  onChange,
+  onToggleRemark,
+  onDefaultSaved,
+  onNotify,
+}) => {
+  const editorRef = useRef<HTMLDivElement | null>(null);
+  const [templates, setTemplates] = useState<Array<{ id: string; title: string; content: string }>>([]);
+  const [templatesOpen, setTemplatesOpen] = useState(false);
+  const [savingDefault, setSavingDefault] = useState(false);
+
+  useEffect(() => {
+    const el = editorRef.current;
+    if (!el) return;
+    if (document.activeElement !== el && el.innerHTML !== value && el.innerText !== value) {
+      if (/<[a-z][\s\S]*>/i.test(value)) {
+        el.innerHTML = DOMPurify.sanitize(value);
+      } else {
+        el.innerText = value;
+      }
+    }
+  }, [value]);
+
+  const emitChange = () => {
+    const el = editorRef.current;
+    if (!el) return;
+    const html = el.innerHTML;
+    const hasFormatting = /<(b|strong|i|em|u|ul|ol|li|br|p|div)[\s>]/i.test(html);
+    onChange(hasFormatting ? DOMPurify.sanitize(html) : (el.innerText || '').replace(/\n$/, ''));
+  };
+
+  const handleLoadTemplates = async () => {
+    try {
+      const res = await mastersApi.listParameterTemplates(paramId);
+      if (res?.success && Array.isArray(res.data)) {
+        setTemplates(res.data);
+      }
+    } catch {}
+  };
+
+  const handleAddTemplate = async () => {
+    await handleLoadTemplates();
+    setTemplatesOpen((prev) => !prev);
+  };
+
+  const handleSaveNewTemplate = async () => {
+    const content = value.trim();
+    if (!content) {
+      onNotify('Enter text in the box before saving a template.');
+      return;
+    }
+    const title = window.prompt('Enter template name:');
+    if (!title || !title.trim()) return;
+    try {
+      const res = await mastersApi.createParameterTemplate(paramId, title.trim(), content);
+      if (res?.success && res.data) {
+        setTemplates((prev) => [res.data, ...prev]);
+        onNotify(`Template "${title.trim()}" saved.`);
+      }
+    } catch {
+      onNotify('Failed to save template.');
+    }
+  };
+
+  const handleSaveAsDefault = async () => {
+    if (savingDefault) return;
+    setSavingDefault(true);
+    try {
+      const res = await mastersApi.updateParameterDefaultResult(paramId, value);
+      if (res?.success) {
+        onDefaultSaved(value);
+        onNotify('Saved as default result.');
+      } else {
+        onNotify('Failed to save default result.');
+      }
+    } catch {
+      onNotify('Failed to save default result.');
+    } finally {
+      setSavingDefault(false);
+    }
+  };
+
+  const linkBtnStyle: React.CSSProperties = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    background: 'none',
+    border: 'none',
+    padding: 0,
+    fontSize: '12px',
+    fontWeight: 600,
+    color: '#2563eb',
+    cursor: readOnly ? 'not-allowed' : 'pointer',
+    opacity: readOnly ? 0.5 : 1,
+  };
+
+  return (
+    <div style={{ width: '100%', maxWidth: '560px' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+        <div
+          style={{
+            flex: 1,
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: readOnly ? '#f8fafc' : '#ffffff',
+            overflow: 'hidden',
+          }}
+        >
+          {/* Compact Rich Text Toolbar */}
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+              padding: '4px 8px',
+              borderBottom: '1px solid #e2e8f0',
+              backgroundColor: '#f8fafc',
+            }}
+          >
+            <button
+              type="button"
+              tabIndex={-1}
+              disabled={readOnly}
+              onMouseDown={(e) => {
+                e.preventDefault();
+                if (readOnly) return;
+                editorRef.current?.focus();
+                document.execCommand('bold');
+                emitChange();
+              }}
+              title="Bold"
+              style={{
+                width: '26px',
+                height: '24px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                border: '1px solid transparent',
+                borderRadius: '4px',
+                background: 'transparent',
+                color: '#334155',
+                fontWeight: 800,
+                fontSize: '13px',
+                cursor: readOnly ? 'not-allowed' : 'pointer',
+              }}
+            >
+              B
+            </button>
+          </div>
+          {/* Editable Multi-Line Content */}
+          <div
+            ref={editorRef}
+            contentEditable={!readOnly}
+            suppressContentEditableWarning
+            onInput={emitChange}
+            onBlur={emitChange}
+            style={{
+              minHeight: '72px',
+              padding: '8px 10px',
+              fontSize: '13px',
+              lineHeight: 1.5,
+              color: '#0f172a',
+              outline: 'none',
+              whiteSpace: 'pre-wrap',
+            }}
+          />
+        </div>
+        <button
+          type="button"
+          tabIndex={-1}
+          onClick={onToggleRemark}
+          style={{
+            border: '1px solid #cbd5e1',
+            borderRadius: '4px',
+            backgroundColor: showRemark ? '#e0f2fe' : '#f8fafc',
+            color: '#0284c7',
+            width: '24px',
+            height: '24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            padding: 0,
+            marginTop: '4px',
+            flexShrink: 0,
+          }}
+          title="Add Remarks (optional)"
+        >
+          <Plus size={13} />
+        </button>
+      </div>
+
+      {/* Action links below Multi-Line box (matches Labsmart) */}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px', marginTop: '6px' }}>
+        <button type="button" tabIndex={-1} disabled={readOnly} onClick={handleAddTemplate} style={linkBtnStyle}>
+          <Plus size={13} />
+          <span>Add template</span>
+        </button>
+        <button type="button" tabIndex={-1} disabled={readOnly || savingDefault} onClick={handleSaveAsDefault} style={linkBtnStyle}>
+          <Save size={12} />
+          <span>{savingDefault ? 'Saving...' : 'Save as default'}</span>
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={readOnly}
+          onClick={() => !readOnly && onChange(defaultResult || '')}
+          style={linkBtnStyle}
+        >
+          <RotateCcw size={12} />
+          <span>Restore default</span>
+        </button>
+        <button
+          type="button"
+          tabIndex={-1}
+          disabled={readOnly}
+          onClick={() => !readOnly && onChange(originalDefaultResult || defaultResult || '')}
+          style={linkBtnStyle}
+        >
+          <RotateCcw size={12} />
+          <span>Restore original default</span>
+        </button>
+      </div>
+
+      {templatesOpen && !readOnly && (
+        <div
+          style={{
+            marginTop: '6px',
+            padding: '8px 10px',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            backgroundColor: '#f8fafc',
+            fontSize: '12px',
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+            <strong style={{ color: '#334155' }}>Saved Templates</strong>
+            <button
+              type="button"
+              tabIndex={-1}
+              onClick={handleSaveNewTemplate}
+              style={{
+                border: '1px solid #93c5fd',
+                borderRadius: '4px',
+                backgroundColor: '#eff6ff',
+                color: '#1d4ed8',
+                padding: '2px 8px',
+                fontSize: '11px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              + Save current as template
+            </button>
+          </div>
+          {templates.length === 0 ? (
+            <div style={{ color: '#64748b' }}>No templates saved for this field yet.</div>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+              {templates.map((tpl) => (
+                <button
+                  key={tpl.id}
+                  type="button"
+                  tabIndex={-1}
+                  onClick={() => {
+                    onChange(tpl.content);
+                    setTemplatesOpen(false);
+                  }}
+                  style={{
+                    border: '1px solid #cbd5e1',
+                    borderRadius: '4px',
+                    backgroundColor: '#ffffff',
+                    color: '#0f172a',
+                    padding: '3px 8px',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  {tpl.title}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
 };
 
 const resolveCatalogParamsForItem = (t: any): TestParam[] => {
@@ -477,7 +789,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                   const up = p.matchedRange?.upperBound ?? 0;
                   const ref = p.displayRange || p.referenceInterval || 'Not specified';
                   const inputType = String(p.inputType || '').toLowerCase();
-                  const isText = p.selectType === 'text' || ['text', 'string', 'multi line', 'multiline'].includes(inputType) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
+                  const isMultiLine = /multi\s*line|multiline|paragraph/i.test(inputType);
+                  const isText = p.selectType === 'text' || isMultiLine || ['text', 'string'].includes(inputType) || ['U_QTY', 'U_COL', 'U_TRAN', 'U_LEUK', 'U_BLD', 'U_PROT', 'U_SUG', 'U_KET'].includes(p.code?.toUpperCase());
 
                   allParams.push({
                     id: p.id,
@@ -488,6 +801,9 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                     code: p.code,
                     name: p.name,
                     value: p.value !== undefined && p.value !== null ? String(p.value) : p.currentValue || p.defaultValue || '',
+                    defaultResult: p.defaultResult || '',
+                    originalDefaultResult: p.defaultResult || '',
+                    isMultiLine,
                     unit: p.unit || '',
                     unitConflict: p.unitConflict || null,
                     reference: ref,
@@ -1517,8 +1833,22 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                               )}
                             </td>
 
-                            {/* Value Input + Qualitative Dropdown + Formula Badge + Plus button */}
+                            {/* Value Input + MultiLine Rich Editor + Qualitative Dropdown + Formula Badge + Plus button */}
                             <td>
+                              {p.isMultiLine ? (
+                                <MultiLineResultEditor
+                                  paramId={p.id}
+                                  value={p.value}
+                                  defaultResult={p.defaultResult}
+                                  originalDefaultResult={p.originalDefaultResult}
+                                  readOnly={status === 'Signed off' || readyCaseId !== caseId}
+                                  showRemark={p.showRemark}
+                                  onChange={(val) => handleParamChange(p.id, val)}
+                                  onToggleRemark={() => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, showRemark: !item.showRemark } : item))}
+                                  onDefaultSaved={(newDefault) => setParams((prev) => prev.map((item) => item.id === p.id ? { ...item, defaultResult: newDefault } : item))}
+                                  onNotify={(msg) => showToast(msg)}
+                                />
+                              ) : (
                               <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 {formulaSpec && (
                                   <span
@@ -1621,6 +1951,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   <Plus size={13} />
                                 </button>
                               </div>
+                              )}
                               {magnitudeWarning && (
                                 <div style={{ fontSize: '11px', color: '#dc2626', marginTop: '3px', fontWeight: 500 }}>
                                   {magnitudeWarning}

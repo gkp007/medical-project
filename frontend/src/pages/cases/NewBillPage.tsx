@@ -25,6 +25,7 @@ import { SelectedInvestigation } from '../../types/test.types';
 import { casesApi, mastersApi, doctorApi, patientApi } from '../../services/api';
 
 export interface NewBillPageProps {
+  editCaseId?: string;
   onSaveAndEnterResults: () => void;
   onSaveAndPrintBill: () => void;
 }
@@ -74,11 +75,13 @@ const MODALITIES = [
 ];
 
 export const NewBillPage: React.FC<NewBillPageProps> = ({
+  editCaseId,
   onSaveAndEnterResults,
   onSaveAndPrintBill,
 }) => {
   // Top bar metadata
   const [lastRegNo, setLastRegNo] = useState<string>('');
+  const [editingBillNumber, setEditingBillNumber] = useState<string>('');
 
   // Patient Demographics State
   const [selectedPatientId, setSelectedPatientId] = useState<string | undefined>(undefined);
@@ -211,6 +214,56 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       console.error('Failed to parse preselected patient', e);
     }
   }, []);
+
+  // Load existing case when modifying a bill
+  useEffect(() => {
+    if (!editCaseId) return;
+    let cancelled = false;
+    const loadExistingBill = async () => {
+      try {
+        const res = await casesApi.getCaseById(editCaseId);
+        if (cancelled || !res?.success || !res.data) return;
+        const c = res.data;
+        setEditingBillNumber(c.billNumber || '');
+        if (c.patient) applySelectedPatient(c.patient);
+        if (c.doctorId) setDoctorId(c.doctorId);
+        if (c.agentId) setCollectionAgent(c.agentId);
+        if (c.modality) setModality(c.modality);
+        setIsUrgent(Boolean(c.isUrgent));
+        if (c.notes) setRemarks(c.notes);
+        if (Array.isArray(c.items)) {
+          setSelectedTests(
+            c.items.map((item: any) => ({
+              testId: item.testId || item.testCode || item.testName,
+              itemType: item.testId ? 'test' : (item.specimen === 'Multiple Specimens' ? 'package' : item.specimen === 'Blood / Panel' ? 'panel' : 'test'),
+              code: item.testCode || '',
+              name: item.testName || '',
+              department: item.department || 'Pathology',
+              rate: Number(item.rate) || 0,
+              discount: Number(item.discount) || 0,
+              netRate: Number(item.netAmount) ?? Math.max(0, (Number(item.rate) || 0) - (Number(item.discount) || 0)),
+              specimen: item.specimen || '',
+              deliveryTime: item.deliveryTime || '',
+            }))
+          );
+        }
+        const totalItemDisc = Array.isArray(c.items) ? c.items.reduce((s: number, it: any) => s + (Number(it.discount) || 0), 0) : 0;
+        const overallDisc = Math.max(0, (Number(c.discountAmount) || 0) - totalItemDisc);
+        setDiscountType('₹');
+        setDiscountValue(overallDisc);
+        setPaidAmount(Number(c.paidAmount) || 0);
+        setIsPaidManuallyEdited(true);
+        if ((Number(c.balanceDue) || 0) > 0) setAllowDue(true);
+      } catch (err) {
+        console.error('Failed to load bill for modification:', err);
+        showToast('Could not load bill details for modification.', 'error');
+      }
+    };
+    loadExistingBill();
+    return () => {
+      cancelled = true;
+    };
+  }, [editCaseId]);
 
   const applySelectedPatient = (p: any) => {
     if (p.id) setSelectedPatientId(p.id);
@@ -566,13 +619,19 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
         notes: remarks.trim() || undefined,
       };
 
-      const res = await casesApi.createCase(payload);
+      const res = editCaseId
+        ? await casesApi.updateCase(editCaseId, payload)
+        : await casesApi.createCase(payload);
       if (res.success && res.data) {
         const created = res.data;
-        localStorage.setItem('labsmart_active_case_id', created.id);
-        localStorage.setItem('labsmart_active_bill_number', created.billNumber);
-        setLastRegNo(created.billNumber);
-        showToast(`Bill #${created.billNumber} created! Daily Code: ${created.dailyCode}`);
+        localStorage.setItem('labsmart_active_case_id', created.id || editCaseId || '');
+        localStorage.setItem('labsmart_active_bill_number', created.billNumber || editingBillNumber || '');
+        setLastRegNo(created.billNumber || editingBillNumber || '');
+        showToast(
+          editCaseId
+            ? `Bill #${created.billNumber || editingBillNumber} updated!`
+            : `Bill #${created.billNumber} created! Daily Code: ${created.dailyCode}`
+        );
         setTimeout(() => {
           if (nextAction === 'enter_results') onSaveAndEnterResults();
           else onSaveAndPrintBill();
@@ -683,9 +742,11 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       {/* Top Sub-Header Bar */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 'var(--space-3)', flexWrap: 'wrap', gap: '12px' }}>
         <div>
-          <h2 className="h1-title">+ New bill</h2>
+          <h2 className="h1-title">{editCaseId ? `Modify Bill${editingBillNumber ? ` (#${editingBillNumber})` : ''}` : '+ New bill'}</h2>
           <p className="text-muted" style={{ marginTop: '2px' }}>
-            Register a patient, add tests/panels/packages, and collect payment in one workflow.
+            {editCaseId
+              ? 'Update patient demographics, referring doctor, investigations, or payment details.'
+              : 'Register a patient, add tests/panels/packages, and collect payment in one workflow.'}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
@@ -1451,7 +1512,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 onClick={() => handleSaveCase('enter_results')}
                 disabled={selectedTests.length === 0 || (balanceDue > 0 && !allowDue) || isSaving}
               >
-                {isSaving ? 'Registering Case...' : 'Save & Enter Results (F2)'}
+                {isSaving ? (editCaseId ? 'Updating...' : 'Registering Case...') : (editCaseId ? 'Update & Enter Results (F2)' : 'Save & Enter Results (F2)')}
               </Button>
               <Button
                 variant="secondary"
@@ -1460,7 +1521,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 onClick={() => handleSaveCase('printable_bill')}
                 disabled={selectedTests.length === 0 || (balanceDue > 0 && !allowDue) || isSaving}
               >
-                {isSaving ? 'Processing...' : 'Save & Print Bill Receipt (F3)'}
+                {isSaving ? 'Processing...' : (editCaseId ? 'Update & Print Bill Receipt (F3)' : 'Save & Print Bill Receipt (F3)')}
               </Button>
               <button
                 type="button"

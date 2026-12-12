@@ -40,9 +40,11 @@ export class CaseService {
    * Generates Daily Sequential Code (L1, U1, X1, etc.) per modality per day
    */
   static async generateDailyCode(modality: string): Promise<string> {
-    const today = new Date();
-    const startOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 0, 0, 0, 0);
-    const endOfDay = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 23, 59, 59, 999);
+    // Use IST (UTC+05:30) day boundaries so daily DCN resets at Indian midnight
+    const istOffsetMs = 5.5 * 60 * 60 * 1000;
+    const nowIst = new Date(Date.now() + istOffsetMs);
+    const startOfDay = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate(), 0, 0, 0, 0) - istOffsetMs);
+    const endOfDay = new Date(Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate(), 23, 59, 59, 999) - istOffsetMs);
 
     let prefix = 'L';
     const modUpper = (modality || '').toUpperCase();
@@ -56,19 +58,29 @@ export class CaseService {
       prefix = 'E';
     }
 
-    const count = await prisma.case.count({
+    const existing = await prisma.case.findMany({
       where: {
         createdAt: { gte: startOfDay, lte: endOfDay },
         dailyCode: { startsWith: prefix }
-      }
+      },
+      select: { dailyCode: true }
     });
 
-    return `${prefix}${count + 1}`;
+    let maxNum = 0;
+    const prefixRegex = new RegExp(`^${prefix}(\\d+)$`);
+    for (const row of existing) {
+      const m = row.dailyCode?.match(prefixRegex);
+      if (m) {
+        const n = parseInt(m[1], 10);
+        if (n > maxNum) maxNum = n;
+      }
+    }
+
+    return `${prefix}${maxNum + 1}`;
   }
 
-  static async createCase(data: any, receivedBy: string = 'Front Desk', currentUser?: AuthUserPayload) {
-    // 2. Fetch Investigations, Panels, and Packages to calculate gross and line items
-    const testIds = data.investigations.map((i: any) => i.testId).filter(Boolean);
+  private static async buildCaseItems(investigations: any[], modality: string) {
+    const testIds = investigations.map((i: any) => i.testId).filter(Boolean);
     const [tests, panels, packages] = await Promise.all([
       prisma.investigation.findMany({
         where: {
@@ -109,7 +121,7 @@ export class CaseService {
     const orderedPanels: Record<string, { panelId?: string; packageId?: string; members: any[] }> = {};
     const selectedIdentities = new Set<string>();
 
-    for (const selectedInfo of data.investigations) {
+    for (const selectedInfo of investigations) {
       const itemType = selectedInfo.itemType || 'test';
       const identifier = selectedInfo.testId;
       const matchedTest = itemType === 'test' ? (tests.find(t => t.id === identifier) || tests.find(t => t.code === identifier) || tests.find(t => t.name === identifier)) : undefined;
@@ -117,7 +129,7 @@ export class CaseService {
         const key = `test:${matchedTest.id}`;
         if (selectedIdentities.has(key)) throw new BadRequestError(`${matchedTest.name} is already selected.`);
         selectedIdentities.add(key);
-        const rate = data.modality === 'OUTSOURCE LAB' && matchedTest.b2bRate !== null
+        const rate = modality === 'OUTSOURCE LAB' && matchedTest.b2bRate !== null
           ? matchedTest.b2bRate
           : matchedTest.rate;
         const discount = selectedInfo.discount || 0;
@@ -233,6 +245,13 @@ export class CaseService {
     if (caseItemsData.length === 0) {
       throw new BadRequestError('No valid investigations found for the provided test IDs');
     }
+
+    return { grossAmount, caseItemsData, orderedPanels, tests };
+  }
+
+  static async createCase(data: any, receivedBy: string = 'Front Desk', currentUser?: AuthUserPayload) {
+    // 2. Fetch Investigations, Panels, and Packages to calculate gross and line items
+    let { grossAmount, caseItemsData, orderedPanels, tests } = await this.buildCaseItems(data.investigations || [], data.modality || 'LAB');
 
     // 3. Resolve Doctor ID safely
     let doctorId = data.doctorId;
@@ -620,7 +639,60 @@ export class CaseService {
         }
       }
 
-      // 3. Update Case fields
+      // 3. Update Investigations & Financial Totals if investigations provided
+      let financialUpdate: Record<string, any> = {};
+      if (Array.isArray(data.investigations) && data.investigations.length > 0) {
+        const built = await this.buildCaseItems(data.investigations, data.modality || caseRecord.modality || 'LAB');
+        const grossAmount = Math.round(built.grossAmount * 100) / 100;
+        const itemDiscount = Math.round(built.caseItemsData.reduce((sum, item) => sum + item.discount, 0) * 100) / 100;
+        const afterItemDiscount = Math.round((grossAmount - itemDiscount) * 100) / 100;
+        let overallDiscount = 0;
+        if (data.discountType === 'percentage') {
+          if ((data.discountValue || 0) > 100) throw new BadRequestError('Percentage discount cannot exceed 100%.');
+          overallDiscount = Math.round(afterItemDiscount * (data.discountValue || 0)) / 100;
+        } else {
+          overallDiscount = Number(data.discountValue) || 0;
+        }
+        if (overallDiscount > afterItemDiscount) throw new BadRequestError('Overall discount exceeds the remaining investigation amount.');
+        const discountAmount = Math.round((itemDiscount + overallDiscount) * 100) / 100;
+        const collectionCharge = Math.max(0, Number(data.collectionCharge) || 0);
+        const netPayable = Math.round(Math.max(0, grossAmount - discountAmount + collectionCharge) * 100) / 100;
+        const paidAmount = data.paidAmount !== undefined ? Math.max(0, Number(data.paidAmount) || 0) : caseRecord.paidAmount;
+        if (paidAmount > netPayable) throw new BadRequestError('Amount received cannot exceed the amount payable.');
+        const balanceDue = Math.round(Math.max(0, netPayable - paidAmount) * 100) / 100;
+        let paymentStatus: 'Pending' | 'Partial' | 'Paid' = 'Pending';
+        if (balanceDue === 0) paymentStatus = 'Paid';
+        else if (paidAmount > 0) paymentStatus = 'Partial';
+
+        await tx.caseItem.deleteMany({ where: { caseId: id } });
+        for (const item of built.caseItemsData) {
+          await tx.caseItem.create({ data: { ...item, caseId: id } });
+        }
+
+        if (Object.keys(built.orderedPanels).length > 0) {
+          const existingRes = await tx.clinicalResult.findUnique({ where: { caseId: id } });
+          let existingSettings: any = {};
+          try { existingSettings = existingRes?.printSettings ? JSON.parse(existingRes.printSettings) : {}; } catch {}
+          existingSettings.orderedPanels = built.orderedPanels;
+          if (existingRes) {
+            await tx.clinicalResult.update({ where: { caseId: id }, data: { printSettings: JSON.stringify(existingSettings) } });
+          } else {
+            await tx.clinicalResult.create({ data: { caseId: id, parameterValues: '[]', printSettings: JSON.stringify(existingSettings) } });
+          }
+        }
+
+        financialUpdate = {
+          grossAmount,
+          discountAmount,
+          discountReason: discountAmount > 0 ? (data.discountReason?.trim() || 'Centre Discount') : null,
+          netPayable,
+          paidAmount,
+          balanceDue,
+          paymentStatus,
+        };
+      }
+
+      // 4. Update Case fields
       const updatedCase = await tx.case.update({
         where: { id },
         data: {
@@ -628,6 +700,7 @@ export class CaseService {
           agentId: data.agentId !== undefined ? data.agentId : undefined,
           isUrgent: data.isUrgent !== undefined ? Boolean(data.isUrgent) : undefined,
           notes: data.notes !== undefined ? data.notes : undefined,
+          ...financialUpdate,
         },
         include: {
           patient: true,
