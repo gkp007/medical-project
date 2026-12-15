@@ -454,6 +454,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
 
       {/* Main 3-Column Layout: Left (Bill Preview), Center (Transactions/Activities), Right (Sidebar) */}
       <div
+        className="print-grid-single"
         style={{
           display: 'grid',
           gridTemplateColumns: isSidebarCollapsed
@@ -467,6 +468,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {/* Controls Bar above Bill */}
           <div
+            className="no-print"
             style={{
               display: 'flex',
               alignItems: 'center',
@@ -600,8 +602,9 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
 
                 {/* Logo Box */}
                 <div
+                  className={!clinicLogo ? 'no-print' : undefined}
                   style={{
-                    border: '1px dashed #cbd5e1',
+                    border: clinicLogo ? 'none' : '1px dashed #cbd5e1',
                     borderRadius: '6px',
                     padding: '8px 12px',
                     textAlign: 'center',
@@ -1207,7 +1210,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
         </div>
 
         {/* ===================== COLUMN 2: TRANSACTIONS & ACTIVITIES ===================== */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+        <div className="no-print" style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {/* Card 1: Transaction History */}
           <div
             style={{
@@ -1436,6 +1439,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
 
         {/* ===================== COLUMN 3: RIGHT SIDEBAR ===================== */}
         <div
+          className="no-print"
           style={{
             backgroundColor: '#ffffff',
             border: '1px solid #e2e8f0',

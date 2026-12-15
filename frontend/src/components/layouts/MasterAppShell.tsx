@@ -214,6 +214,7 @@ export const MasterAppShell: React.FC<MasterAppShellProps> = ({
 
       {/* Bottom Right Floating Widget: Raise Ticket */}
       <div
+        className="no-print"
         style={{
           position: 'fixed',
           bottom: '24px',

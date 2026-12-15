@@ -1,2 +1,51 @@
 /* Import Design System Root */
 @import './styles/base/global.css';
+
+@media print {
+  @page {
+    margin: 8mm;
+  }
+
+  .no-print,
+  .app-topbar,
+  .app-sidebar,
+  header,
+  aside,
+  nav {
+    display: none !important;
+  }
+
+  html,
+  body {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .app-container {
+    display: block !important;
+    min-height: auto !important;
+  }
+
+  .app-main {
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    background: #ffffff !important;
+  }
+
+  .print-grid-single {
+    display: block !important;
+  }
+
+  #official-lab-report,
+  #printable-receipt {
+    border: none !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    margin: 0 auto !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    padding: 0 !important;
+  }
+}
