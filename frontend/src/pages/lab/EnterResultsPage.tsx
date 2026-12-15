@@ -124,6 +124,41 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
   const n = name.toLowerCase().trim();
   const t = testName.toLowerCase().trim();
   const u = unit.toLowerCase().trim();
+  if (/semen/.test(t)) {
+    if (/colour|color/.test(n)) {
+      return [
+        { label: 'Whitish' }, { label: 'Greyish White' },
+        { label: 'Yellowish', abnormal: true }, { label: 'Reddish', abnormal: true },
+      ];
+    }
+    if (/^ph$/.test(n)) {
+      return [
+        { label: 'Alkaline' }, { label: 'Neutral' }, { label: 'Acidic', abnormal: true },
+      ];
+    }
+    if (/collection\s*at/.test(n)) {
+      return [{ label: 'Lab' }, { label: 'Home' }, { label: 'Hospital' }];
+    }
+    if (/liquefaction/.test(n)) {
+      return [
+        { label: '< 30' }, { label: '30' }, { label: '45' },
+        { label: '60', abnormal: true }, { label: '> 60', abnormal: true },
+      ];
+    }
+    if (/viscosity/.test(n)) {
+      return [
+        { label: 'Normal' }, { label: 'Abnormal', abnormal: true },
+        { label: 'Thick', abnormal: true }, { label: 'Watery', abnormal: true },
+      ];
+    }
+    if (/rapid\s*progressive|sluggish\s*progressive|non\s*progressive|immotile/.test(n)) {
+      return [
+        { label: '0' }, { label: '5' }, { label: '10' }, { label: '15' },
+        { label: '20' }, { label: '25' }, { label: '30' }, { label: '35' },
+        { label: '40' }, { label: '50' }, { label: '60' }, { label: '70' }, { label: '80' },
+      ];
+    }
+  }
   if (/mg\/dl|g\/dl|iu\/l|u\/l|%|fl|pg|cumm|mmol|meq|ng\/ml|pg\/ml|µ|ug/.test(u)) {
     return null;
   }
@@ -449,80 +484,56 @@ const QualitativeDropdown: React.FC<QualitativeDropdownProps> = ({
           </div>
 
           {/* + Add new footer */}
-          <div style={{ borderTop: '1px solid #e2e8f0', padding: '8px 10px', backgroundColor: '#f8fafc' }}>
+          <div style={{ borderTop: '1px solid #e2e8f0', padding: '10px 12px', backgroundColor: '#ffffff' }}>
             {isAdding ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <input
                   type="text"
-                  placeholder="Enter new value..."
+                  placeholder="Enter value..."
                   value={newLabel}
                   onChange={(e) => setNewLabel(e.target.value)}
                   className="input-control"
-                  style={{ height: '28px', fontSize: '12px', padding: '2px 8px' }}
+                  style={{ height: '32px', fontSize: '13px', padding: '4px 10px' }}
                   autoFocus
                 />
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <div style={{ display: 'inline-flex', borderRadius: '4px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
-                    <button
-                      type="button"
-                      onClick={() => setNewAbnormal(false)}
-                      style={{
-                        border: 'none',
-                        padding: '2px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        backgroundColor: !newAbnormal ? '#16a34a' : '#ffffff',
-                        color: !newAbnormal ? '#ffffff' : '#475569',
-                      }}
-                    >
-                      Normal
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setNewAbnormal(true)}
-                      style={{
-                        border: 'none',
-                        padding: '2px 8px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        backgroundColor: newAbnormal ? '#dc2626' : '#ffffff',
-                        color: newAbnormal ? '#ffffff' : '#475569',
-                      }}
-                    >
-                      Abnormal
-                    </button>
-                  </div>
-                  <div style={{ display: 'flex', gap: '4px' }}>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        const trimmed = newLabel.trim();
-                        if (!trimmed) return;
-                        const next = [...options, { label: trimmed, abnormal: newAbnormal }];
-                        await persistOptions(next);
-                        onChange(trimmed);
-                        setNewLabel('');
-                        setNewAbnormal(false);
-                        setIsAdding(false);
-                        setIsOpen(false);
-                      }}
-                      style={{ border: 'none', background: '#2563eb', color: '#fff', borderRadius: '4px', padding: '3px 10px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
-                    >
-                      Add
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setIsAdding(false);
-                        setNewLabel('');
-                      }}
-                      style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#475569', borderRadius: '4px', padding: '3px 8px', fontSize: '11px', cursor: 'pointer' }}
-                    >
-                      Cancel
-                    </button>
-                  </div>
+                <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#334155', cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={newAbnormal}
+                    onChange={(e) => setNewAbnormal(e.target.checked)}
+                    style={{ width: '14px', height: '14px', cursor: 'pointer' }}
+                  />
+                  <span>Abnormal</span>
+                </label>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const trimmed = newLabel.trim();
+                      if (!trimmed) return;
+                      const next = [...options, { label: trimmed, abnormal: newAbnormal }];
+                      await persistOptions(next);
+                      onChange(trimmed);
+                      setNewLabel('');
+                      setNewAbnormal(false);
+                      setIsAdding(false);
+                      setIsOpen(false);
+                    }}
+                    style={{ border: 'none', background: '#2563eb', color: '#fff', borderRadius: '5px', padding: '5px 14px', fontSize: '12px', fontWeight: 600, cursor: 'pointer' }}
+                  >
+                    Save
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsAdding(false);
+                      setNewLabel('');
+                      setNewAbnormal(false);
+                    }}
+                    style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#334155', borderRadius: '5px', padding: '5px 12px', fontSize: '12px', fontWeight: 500, cursor: 'pointer' }}
+                  >
+                    Cancel
+                  </button>
                 </div>
               </div>
             ) : (
