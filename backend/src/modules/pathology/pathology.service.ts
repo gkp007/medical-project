@@ -539,10 +539,32 @@ export class PathologyService {
       }
     }
 
-    const enrichedStructuredTests = structuredTests.map((t: any) => ({
-      ...t,
-      defaultInterpretation: defaultPanelNotesByItemId.get(t.testId) || '',
-    }));
+    const categories = await prisma.testCategory.findMany({
+      orderBy: [{ displayOrder: 'asc' }, { name: 'asc' }],
+      select: { name: true, department: true, displayOrder: true },
+    });
+    const categoryOrderMap = new Map<string, number>();
+    categories.forEach((cat, idx) => {
+      const orderVal = cat.displayOrder > 0 ? cat.displayOrder : idx + 1;
+      const n1 = String(cat.name || '').trim().toLowerCase();
+      const n2 = String(cat.department || '').trim().toLowerCase();
+      if (n1 && !categoryOrderMap.has(n1)) categoryOrderMap.set(n1, orderVal);
+      if (n2 && !categoryOrderMap.has(n2)) categoryOrderMap.set(n2, orderVal);
+    });
+
+    const enrichedStructuredTests = structuredTests
+      .map((t: any, originalIndex: number) => ({
+        ...t,
+        defaultInterpretation: defaultPanelNotesByItemId.get(t.testId) || '',
+        _originalIndex: originalIndex,
+      }))
+      .sort((a: any, b: any) => {
+        const orderA = categoryOrderMap.get(String(a.department || '').trim().toLowerCase()) ?? 9999;
+        const orderB = categoryOrderMap.get(String(b.department || '').trim().toLowerCase()) ?? 9999;
+        if (orderA !== orderB) return orderA - orderB;
+        return a._originalIndex - b._originalIndex;
+      })
+      .map(({ _originalIndex, ...rest }: any) => rest);
 
     return {
       case: {
