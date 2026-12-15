@@ -171,6 +171,14 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
       ];
     }
   }
+  if (/widal|salmonella|paratyphi|typhi\s*\(?[ohab]\)?|\"o\"\s*antigen|\"h\"\s*antigen/.test(n) || /widal/.test(t)) {
+    return [
+      { label: '1:80', abnormal: true },
+      { label: '1:160', abnormal: true },
+      { label: '1:320', abnormal: true },
+      { label: 'Negative' },
+    ];
+  }
   if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid|sickling|occult|plasmodium|anti-hav|anti-hev/.test(n) || /card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|sickling|occult|anti-hav|anti-hev/.test(t)) {
     return [
       { label: 'Negative' },
@@ -180,6 +188,370 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
     ];
   }
   return null;
+};
+
+interface QualOption {
+  label: string;
+  abnormal?: boolean;
+}
+
+interface QualitativeDropdownProps {
+  paramId: string;
+  value: string;
+  defaultOptions: QualOption[];
+  disabled: boolean;
+  onChange: (val: string) => void;
+  onNotify: (msg: string) => void;
+}
+
+const QualitativeDropdown: React.FC<QualitativeDropdownProps> = ({
+  paramId,
+  value,
+  defaultOptions,
+  disabled,
+  onChange,
+  onNotify,
+}) => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [options, setOptions] = useState<QualOption[]>(defaultOptions);
+  const [loadedFromBackend, setLoadedFromBackend] = useState(false);
+  const [isAdding, setIsAdding] = useState(false);
+  const [newLabel, setNewLabel] = useState('');
+  const [newAbnormal, setNewAbnormal] = useState(false);
+  const [editingIdx, setEditingIdx] = useState<number | null>(null);
+  const [editLabel, setEditLabel] = useState('');
+  const [editAbnormal, setEditAbnormal] = useState(false);
+  const [deleteConfirmIdx, setDeleteConfirmIdx] = useState<number | null>(null);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const handleOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+        setIsAdding(false);
+        setEditingIdx(null);
+        setDeleteConfirmIdx(null);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  const ensureLoaded = async () => {
+    if (loadedFromBackend) return;
+    setLoadedFromBackend(true);
+    try {
+      const res = await mastersApi.getParameterQualOptions(paramId);
+      if (res?.success && Array.isArray(res.data) && res.data.length > 0) {
+        setOptions(res.data);
+      }
+    } catch {}
+  };
+
+  const persistOptions = async (next: QualOption[]) => {
+    setOptions(next);
+    try {
+      await mastersApi.saveParameterQualOptions(paramId, next);
+    } catch {
+      onNotify('Failed to save option changes to backend.');
+    }
+  };
+
+  const selectedOpt = options.find((o) => o.label === value);
+  const isSelectedAbnormal = Boolean(selectedOpt?.abnormal);
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative', width: '180px' }}>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => {
+          if (disabled) return;
+          if (!isOpen) ensureLoaded();
+          setIsOpen((prev) => !prev);
+        }}
+        className="select-control"
+        style={{
+          width: '100%',
+          height: '30px',
+          fontSize: '13px',
+          fontWeight: isSelectedAbnormal ? 700 : 500,
+          color: isSelectedAbnormal ? '#dc2626' : value ? '#0f172a' : '#64748b',
+          borderColor: isSelectedAbnormal ? '#f87171' : '#cbd5e1',
+          backgroundColor: isSelectedAbnormal ? '#fef2f2' : '#ffffff',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          padding: '0 8px',
+          cursor: disabled ? 'not-allowed' : 'pointer',
+          textAlign: 'left',
+        }}
+      >
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          {value || 'Select result…'}
+        </span>
+        <span style={{ fontSize: '10px', color: '#64748b', marginLeft: '6px' }}>▾</span>
+      </button>
+
+      {isOpen && !disabled && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            marginTop: '3px',
+            width: '260px',
+            backgroundColor: '#ffffff',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            boxShadow: '0 10px 25px rgba(15, 23, 42, 0.14)',
+            zIndex: 60,
+            overflow: 'hidden',
+          }}
+        >
+          <div style={{ maxHeight: '220px', overflowY: 'auto' }}>
+            {options.map((opt, idx) => (
+              <div
+                key={`${opt.label}-${idx}`}
+                style={{
+                  borderBottom: '1px solid #f1f5f9',
+                  padding: '6px 10px',
+                  backgroundColor: value === opt.label ? '#f8fafc' : '#ffffff',
+                }}
+              >
+                {editingIdx === idx ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <input
+                      type="text"
+                      value={editLabel}
+                      onChange={(e) => setEditLabel(e.target.value)}
+                      className="input-control"
+                      style={{ height: '26px', fontSize: '12px', padding: '2px 6px' }}
+                      autoFocus
+                    />
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: editAbnormal ? '#dc2626' : '#475569', fontWeight: 600, cursor: 'pointer' }}>
+                        <input type="checkbox" checked={editAbnormal} onChange={(e) => setEditAbnormal(e.target.checked)} />
+                        Abnormal
+                      </label>
+                      <div style={{ display: 'flex', gap: '4px' }}>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const trimmed = editLabel.trim();
+                            if (!trimmed) return;
+                            const next = options.map((o, i) => (i === idx ? { label: trimmed, abnormal: editAbnormal } : o));
+                            await persistOptions(next);
+                            if (value === opt.label) onChange(trimmed);
+                            setEditingIdx(null);
+                          }}
+                          style={{ border: 'none', background: '#2563eb', color: '#fff', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                        >
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingIdx(null)}
+                          style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#475569', borderRadius: '4px', padding: '2px 6px', fontSize: '11px', cursor: 'pointer' }}
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ) : deleteConfirmIdx === idx ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', fontSize: '11px' }}>
+                    <span style={{ color: '#991b1b', fontWeight: 600 }}>Delete &quot;{opt.label}&quot;?</span>
+                    <div style={{ display: 'flex', gap: '4px' }}>
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const next = options.filter((_, i) => i !== idx);
+                          await persistOptions(next);
+                          if (value === opt.label) onChange('');
+                          setDeleteConfirmIdx(null);
+                        }}
+                        style={{ border: 'none', background: '#dc2626', color: '#fff', borderRadius: '4px', padding: '2px 8px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                      >
+                        Delete
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDeleteConfirmIdx(null)}
+                        style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#475569', borderRadius: '4px', padding: '2px 6px', fontSize: '11px', cursor: 'pointer' }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChange(opt.label);
+                        setIsOpen(false);
+                      }}
+                      style={{
+                        flex: 1,
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        border: 'none',
+                        background: 'none',
+                        padding: '2px 0',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        color: '#1e293b',
+                        fontWeight: value === opt.label ? 700 : 500,
+                      }}
+                    >
+                      <span>{opt.label}</span>
+                      {opt.abnormal && (
+                        <span style={{ fontSize: '11px', color: '#dc2626', fontWeight: 600 }}>
+                          Abnormal
+                        </span>
+                      )}
+                    </button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                      <button
+                        type="button"
+                        title="Edit option"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingIdx(idx);
+                          setEditLabel(opt.label);
+                          setEditAbnormal(Boolean(opt.abnormal));
+                          setDeleteConfirmIdx(null);
+                        }}
+                        style={{ border: 'none', background: 'none', padding: '2px', color: '#64748b', cursor: 'pointer', display: 'inline-flex' }}
+                      >
+                        <Edit2 size={12} />
+                      </button>
+                      <button
+                        type="button"
+                        title="Delete option"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setDeleteConfirmIdx(idx);
+                          setEditingIdx(null);
+                        }}
+                        style={{ border: 'none', background: 'none', padding: '2px', color: '#64748b', cursor: 'pointer', display: 'inline-flex' }}
+                      >
+                        <Trash2 size={12} />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+
+          {/* + Add new footer */}
+          <div style={{ borderTop: '1px solid #e2e8f0', padding: '8px 10px', backgroundColor: '#f8fafc' }}>
+            {isAdding ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                <input
+                  type="text"
+                  placeholder="Enter new value..."
+                  value={newLabel}
+                  onChange={(e) => setNewLabel(e.target.value)}
+                  className="input-control"
+                  style={{ height: '28px', fontSize: '12px', padding: '2px 8px' }}
+                  autoFocus
+                />
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div style={{ display: 'inline-flex', borderRadius: '4px', overflow: 'hidden', border: '1px solid #cbd5e1' }}>
+                    <button
+                      type="button"
+                      onClick={() => setNewAbnormal(false)}
+                      style={{
+                        border: 'none',
+                        padding: '2px 8px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        backgroundColor: !newAbnormal ? '#16a34a' : '#ffffff',
+                        color: !newAbnormal ? '#ffffff' : '#475569',
+                      }}
+                    >
+                      Normal
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setNewAbnormal(true)}
+                      style={{
+                        border: 'none',
+                        padding: '2px 8px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        backgroundColor: newAbnormal ? '#dc2626' : '#ffffff',
+                        color: newAbnormal ? '#ffffff' : '#475569',
+                      }}
+                    >
+                      Abnormal
+                    </button>
+                  </div>
+                  <div style={{ display: 'flex', gap: '4px' }}>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        const trimmed = newLabel.trim();
+                        if (!trimmed) return;
+                        const next = [...options, { label: trimmed, abnormal: newAbnormal }];
+                        await persistOptions(next);
+                        onChange(trimmed);
+                        setNewLabel('');
+                        setNewAbnormal(false);
+                        setIsAdding(false);
+                        setIsOpen(false);
+                      }}
+                      style={{ border: 'none', background: '#2563eb', color: '#fff', borderRadius: '4px', padding: '3px 10px', fontSize: '11px', fontWeight: 600, cursor: 'pointer' }}
+                    >
+                      Add
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsAdding(false);
+                        setNewLabel('');
+                      }}
+                      style={{ border: '1px solid #cbd5e1', background: '#fff', color: '#475569', borderRadius: '4px', padding: '3px 8px', fontSize: '11px', cursor: 'pointer' }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setIsAdding(true)}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  border: 'none',
+                  background: 'none',
+                  padding: '2px 0',
+                  color: '#2563eb',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <Plus size={13} />
+                <span>Add new</span>
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
 
 interface MultiLineEditorProps {
@@ -1902,39 +2274,14 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                                   </span>
                                 )}
                                 {qualOptions && !useCustomInput ? (
-                                  <select
+                                  <QualitativeDropdown
+                                    paramId={p.id}
                                     value={p.value || ''}
+                                    defaultOptions={qualOptions}
                                     disabled={status === 'Signed off' || readyCaseId !== caseId}
-                                    onChange={(e) => {
-                                      const val = e.target.value;
-                                      if (val === '__ADD_NEW__') {
-                                        setCustomInputParamIds((prev) => ({ ...prev, [p.id]: true }));
-                                        return;
-                                      }
-                                      handleParamChange(p.id, val);
-                                    }}
-                                    className="select-control"
-                                    style={{
-                                      width: '180px',
-                                      height: '30px',
-                                      fontSize: '13px',
-                                      fontWeight: isOutOfRange ? 700 : 500,
-                                      color: isOutOfRange ? (flag === 'L' ? '#2563eb' : '#dc2626') : '#0f172a',
-                                      borderColor: isOutOfRange ? (flag === 'L' ? '#60a5fa' : '#f87171') : '#cbd5e1',
-                                      backgroundColor: isOutOfRange ? (flag === 'L' ? '#eff6ff' : '#fef2f2') : '#ffffff',
-                                    }}
-                                  >
-                                    <option value="">Select result…</option>
-                                    {qualOptions.map((opt) => (
-                                      <option key={opt.label} value={opt.label}>
-                                        {opt.label}{opt.abnormal ? ' (Abnormal)' : ''}
-                                      </option>
-                                    ))}
-                                    {p.value && !qualOptions.some((o) => o.label === p.value) && (
-                                      <option value={p.value}>{p.value}</option>
-                                    )}
-                                    <option value="__ADD_NEW__">+ Add new / custom…</option>
-                                  </select>
+                                    onChange={(val) => handleParamChange(p.id, val)}
+                                    onNotify={(msg) => showToast(msg)}
+                                  />
                                 ) : (
                                   <input
                                     type="text"

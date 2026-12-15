@@ -3,9 +3,10 @@ import { z } from 'zod';
 export const createDoctorSchema = z.object({
   name: z.string().min(2, 'Doctor name must be at least 2 characters'),
   degree: z.string().optional().or(z.literal('')),
-  specialty: z.string().min(2, 'Specialty is required'),
-  mobile: z.string().min(10, 'Mobile must be at least 10 digits'),
+  specialty: z.string().optional().or(z.literal('')),
+  mobile: z.string().optional().or(z.literal('')),
   email: z.string().email().optional().or(z.literal('')),
+  address: z.string().optional().or(z.literal('')),
   commissionPct: z.number().min(0).max(100).default(0.0)
 });
 

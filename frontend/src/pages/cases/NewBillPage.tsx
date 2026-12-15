@@ -674,17 +674,19 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   const handleSaveDoctor = async (doc: DoctorData) => {
     try {
       const res = await doctorApi.createDoctor({
-        name: doc.name,
-        degree: doc.qualification || 'MBBS',
-        specialty: doc.speciality || 'General Medicine',
-        mobile: doc.phone || `9${Math.floor(100000000 + Math.random() * 900000000)}`,
+        name: doc.name.trim(),
+        degree: doc.qualification.trim(),
+        specialty: doc.speciality.trim(),
+        mobile: doc.phone.trim(),
         email: '',
-        commissionPct: Number(doc.incentivePercent) || 15,
+        address: doc.address.trim(),
+        commissionPct: Number(doc.incentivePercent) || 0,
       });
       if (res.success && res.data) {
         const created = res.data;
+        const details = [created.degree, created.specialty].filter(Boolean).join(', ');
         const newEntry = {
-          label: `${created.name}${created.degree ? `, ${created.degree}` : ''} (${created.specialty})`,
+          label: `${created.name}${details ? ` (${details})` : ''}`,
           value: created.id,
         };
         setDoctorsList((prev) => [newEntry, ...prev]);

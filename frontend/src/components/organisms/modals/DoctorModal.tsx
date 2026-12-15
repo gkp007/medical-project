@@ -28,11 +28,11 @@ export const DoctorModal: React.FC<DoctorModalProps> = ({
 }) => {
   const [formData, setFormData] = useState<DoctorData>({
     name: '',
-    qualification: 'MBBS, MD',
-    speciality: 'General Medicine',
+    qualification: '',
+    speciality: '',
     phone: '',
     address: '',
-    incentivePercent: '15',
+    incentivePercent: '',
   });
 
   useEffect(() => {
@@ -41,17 +41,18 @@ export const DoctorModal: React.FC<DoctorModalProps> = ({
     } else {
       setFormData({
         name: '',
-        qualification: 'MBBS, MD',
-        speciality: 'General Medicine',
+        qualification: '',
+        speciality: '',
         phone: '',
         address: '',
-        incentivePercent: '15',
+        incentivePercent: '',
       });
     }
   }, [initialData, isOpen]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!formData.name.trim()) return;
     onSave(formData);
     onClose();
   };

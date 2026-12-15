@@ -670,4 +670,48 @@ export class MasterService {
       }
     });
   }
+
+  static async getParameterQualOptions(parameterId: string) {
+    const cleanId = parameterId.includes(':') ? parameterId.split(':').pop()! : parameterId;
+    const row = await prisma.radiologyTemplate.findFirst({
+      where: { modality: 'LAB_QUAL_OPTIONS', organType: cleanId },
+      orderBy: { updatedAt: 'desc' }
+    });
+    if (!row) return null;
+    try {
+      const parsed = JSON.parse(row.content);
+      return Array.isArray(parsed) ? parsed : null;
+    } catch {
+      return null;
+    }
+  }
+
+  static async saveParameterQualOptions(parameterId: string, options: Array<{ label: string; abnormal?: boolean }>) {
+    const cleanId = parameterId.includes(':') ? parameterId.split(':').pop()! : parameterId;
+    const serialized = JSON.stringify(
+      options
+        .filter((o) => o && typeof o.label === 'string' && o.label.trim().length > 0)
+        .map((o) => ({ label: o.label.trim(), abnormal: Boolean(o.abnormal) }))
+    );
+    const existing = await prisma.radiologyTemplate.findFirst({
+      where: { modality: 'LAB_QUAL_OPTIONS', organType: cleanId }
+    });
+    if (existing) {
+      await prisma.radiologyTemplate.update({
+        where: { id: existing.id },
+        data: { content: serialized }
+      });
+    } else {
+      await prisma.radiologyTemplate.create({
+        data: {
+          title: 'Qualitative Options',
+          modality: 'LAB_QUAL_OPTIONS',
+          organType: cleanId,
+          content: serialized,
+          isNormal: true
+        }
+      });
+    }
+    return JSON.parse(serialized);
+  }
 }

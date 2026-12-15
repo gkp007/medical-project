@@ -296,4 +296,25 @@ export class MasterController {
       next(err);
     }
   }
+
+  static async getParameterQualOptions(req: Request, res: Response, next: NextFunction) {
+    try {
+      const options = await MasterService.getParameterQualOptions(req.params.id as string);
+      res.status(200).json({ success: true, data: options });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  static async saveParameterQualOptions(req: Request, res: Response, next: NextFunction) {
+    try {
+      const saved = await MasterService.saveParameterQualOptions(
+        req.params.id as string,
+        Array.isArray(req.body?.options) ? req.body.options : []
+      );
+      res.status(200).json({ success: true, data: saved, message: 'Qualitative options updated' });
+    } catch (err) {
+      next(err);
+    }
+  }
 }

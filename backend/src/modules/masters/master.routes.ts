@@ -25,6 +25,8 @@ router.delete('/tests/:id', MasterController.deleteTest);
 router.patch('/parameters/:id/default-result', MasterController.updateParameterDefaultResult);
 router.get('/parameters/:id/templates', MasterController.listParameterTemplates);
 router.post('/parameters/:id/templates', MasterController.createParameterTemplate);
+router.get('/parameters/:id/qualitative-options', MasterController.getParameterQualOptions);
+router.put('/parameters/:id/qualitative-options', MasterController.saveParameterQualOptions);
 
 // Packages
 router.get('/packages', MasterController.listPackages);

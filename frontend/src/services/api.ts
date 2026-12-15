@@ -479,6 +479,13 @@ export const mastersApi = {
       method: 'POST',
       body: JSON.stringify({ title, content }),
     }),
+  getParameterQualOptions: (parameterId: string) =>
+    request<any>(`/masters/parameters/${encodeURIComponent(parameterId)}/qualitative-options`),
+  saveParameterQualOptions: (parameterId: string, options: Array<{ label: string; abnormal?: boolean }>) =>
+    request<any>(`/masters/parameters/${encodeURIComponent(parameterId)}/qualitative-options`, {
+      method: 'PUT',
+      body: JSON.stringify({ options }),
+    }),
   deleteTest: (id: string) =>
     request<any>(`/masters/tests/${id}`, {
       method: 'DELETE',

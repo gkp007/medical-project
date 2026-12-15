@@ -67,11 +67,12 @@ export class DoctorService {
     return prisma.doctor.create({
       data: {
         name: data.name,
-        degree: data.degree || null,
-        specialty: data.specialty,
-        mobile: data.mobile,
-        email: data.email || null,
-        commissionPct: data.commissionPct || 0.0,
+        degree: data.degree?.trim() || null,
+        specialty: data.specialty?.trim() || '',
+        mobile: data.mobile?.trim() || '',
+        email: data.email?.trim() || null,
+        address: data.address?.trim() || null,
+        commissionPct: Number(data.commissionPct) || 0.0,
         isActive: true
       }
     });
