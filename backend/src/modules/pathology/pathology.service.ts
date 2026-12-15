@@ -506,27 +506,43 @@ export class PathologyService {
     });
 
     let defaultPanelInterpretation = '';
-    if (!caseRecord.clinicalResult?.interpretation && !caseRecord.clinicalResult?.isAuthorized && parsedPrintSettings?.orderedPanels) {
-      const panelIds = Object.values(parsedPrintSettings.orderedPanels)
-        .map((p: any) => p?.panelId)
-        .filter((id: unknown): id is string => typeof id === 'string' && id.length > 0);
+    const defaultPanelNotesByItemId = new Map<string, string>();
+    if (!caseRecord.clinicalResult?.isAuthorized && parsedPrintSettings?.orderedPanels) {
+      const panelEntries = Object.entries(parsedPrintSettings.orderedPanels)
+        .filter(([, p]: [string, any]) => typeof p?.panelId === 'string' && p.panelId.length > 0);
+      const panelIds = panelEntries.map(([, p]: [string, any]) => p.panelId as string);
       if (panelIds.length > 0) {
         const panelRows = await prisma.testPanel.findMany({
           where: { id: { in: [...new Set(panelIds)] } },
           select: { id: true, subheadings: true },
         });
-        const notes: string[] = [];
+        const noteByPanelId = new Map<string, string>();
         for (const row of panelRows) {
           try {
             const meta = row.subheadings ? JSON.parse(row.subheadings) : {};
             if (typeof meta?.noteHtml === 'string' && meta.noteHtml.trim()) {
-              notes.push(meta.noteHtml.trim());
+              noteByPanelId.set(row.id, meta.noteHtml.trim());
             }
           } catch {}
         }
-        defaultPanelInterpretation = notes.join('<br/>');
+        const notes: string[] = [];
+        for (const [caseItemId, panelObj] of panelEntries as Array<[string, any]>) {
+          const note = noteByPanelId.get(panelObj.panelId);
+          if (note) {
+            defaultPanelNotesByItemId.set(caseItemId, note);
+            notes.push(note);
+          }
+        }
+        if (!caseRecord.clinicalResult?.interpretation) {
+          defaultPanelInterpretation = notes.join('<br/>');
+        }
       }
     }
+
+    const enrichedStructuredTests = structuredTests.map((t: any) => ({
+      ...t,
+      defaultInterpretation: defaultPanelNotesByItemId.get(t.testId) || '',
+    }));
 
     return {
       case: {
@@ -560,7 +576,7 @@ export class PathologyService {
         gender: worksheetPatient.gender || ''
       },
       doctor: authorizedDemographics?.doctorName || caseRecord.doctor.name,
-      tests: structuredTests
+      tests: enrichedStructuredTests
     };
   }
 

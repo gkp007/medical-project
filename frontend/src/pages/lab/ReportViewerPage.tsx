@@ -33,6 +33,7 @@ interface ReportPanel {
   testId?: string;
   panelName: string;
   department: string;
+  defaultInterpretation?: string;
   parameters: ReportTestParam[];
 }
 
@@ -107,7 +108,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
       skipInterpretation: boolean;
     }>;
     groupNotes?: Record<string, { notes?: string; remarks?: string; advice?: string }>;
-  }>({ printCategoriesFromNewPage: true, tests: {}, groupNotes: {} });
+    testInterpretations?: Record<string, string>;
+  }>({ printCategoriesFromNewPage: true, tests: {}, groupNotes: {}, testInterpretations: {} });
 
   // Load dynamic data for active case
   useEffect(() => {
@@ -168,6 +170,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             printCategoriesFromNewPage: resolvedPrintSettings.printCategoriesFromNewPage ?? true,
             tests: resolvedPrintSettings.tests || {},
             groupNotes: resolvedPrintSettings.groupNotes || {},
+            testInterpretations: resolvedPrintSettings.testInterpretations || {},
           });
 
           if (pData.tests && pData.tests.length > 0) {
@@ -202,6 +205,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 testId: t.testId || t.id || t.testCode,
                 panelName: t.testName?.toUpperCase() || t.name?.toUpperCase() || 'INVESTIGATION REPORT',
                 department: t.department?.toUpperCase() || 'HAEMATOLOGY',
+                defaultInterpretation: t.defaultInterpretation || '',
                 parameters: mappedParams,
               };
             });
@@ -968,7 +972,11 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                               );
                             }
 
-                            const isHighOrLow = param.flag === 'H' || param.flag === 'L';
+                            const isLow = param.flag === 'L';
+                            const isHigh = param.flag === 'H';
+                            const isHighOrLow = isLow || isHigh;
+                            const flagColor = isLow ? '#2563eb' : isHigh ? '#dc2626' : '#1e293b';
+                            const flagArrow = isLow ? '↓' : isHigh ? '↑' : '';
 
                             if (reportVersion === 'Version 1') {
                               return (
@@ -981,8 +989,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                                       </div>
                                     )}
                                   </td>
-                                  <td style={{ padding: '5px 8px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? '#dc2626' : '#1e293b', borderRight: '1px solid #e2e8f0' }}>
-                                    {param.observed} {isHighOrLow ? `(${param.flag})` : ''}
+                                  <td style={{ padding: '5px 8px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? flagColor : '#1e293b', borderRight: '1px solid #e2e8f0' }}>
+                                    {param.observed} {isHighOrLow ? `${flagArrow} (${param.flag})` : ''}
                                   </td>
                                   <td style={{ padding: '5px 8px', color: '#475569', borderRight: '1px solid #e2e8f0' }}>
                                     {param.unit}
@@ -1012,13 +1020,13 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                                   )}
                                 </td>
 
-                                {/* FLAG (L or H in red) */}
-                                <td style={{ padding: '4px 6px', textAlign: 'center', fontWeight: 800, color: isHighOrLow ? '#dc2626' : 'transparent' }}>
-                                  {param.flag || ''}
+                                {/* FLAG (L blue ↓, H red ↑) */}
+                                <td style={{ padding: '4px 6px', textAlign: 'center', fontWeight: 800, color: isHighOrLow ? flagColor : 'transparent' }}>
+                                  {isHighOrLow ? `${param.flag} ${flagArrow}` : ''}
                                 </td>
 
                                 {/* Observed Value */}
-                                <td style={{ padding: '4px 6px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? '#dc2626' : '#1e293b' }}>
+                                <td style={{ padding: '4px 6px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? flagColor : '#1e293b' }}>
                                   {param.observed}
                                 </td>
 
@@ -1036,6 +1044,29 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                           })}
                         </tbody>
                       </table>
+
+                      {/* Per-Test Clinical Interpretation at the bottom of its own test section */}
+                      {(() => {
+                        if (ts?.skipInterpretation) return null;
+                        const hasPerTestMap = Object.keys(printLayoutSettings.testInterpretations || {}).length > 0;
+                        const rawPanelInterp =
+                          (panel.testId && printLayoutSettings.testInterpretations?.[panel.testId]) ||
+                          panel.defaultInterpretation ||
+                          (!hasPerTestMap && visiblePanels.length === 1 ? interpretation : '');
+                        const plain = String(rawPanelInterp || '').replace(/<[^>]*>/g, '').trim();
+                        if (!plain) return null;
+                        return (
+                          <div style={{ marginTop: '8px', padding: '8px 10px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
+                            <strong style={{ display: 'block', marginBottom: '3px', color: '#0f172a', fontWeight: 800 }}>
+                              Clinical Interpretation:
+                            </strong>
+                            <div
+                              className="report-interpretation-body"
+                              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(rawPanelInterp) }}
+                            />
+                          </div>
+                        );
+                      })()}
                     </div>
                   );
                 })
@@ -1057,8 +1088,12 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 );
               })()}
 
-              {/* Clinical Interpretation / Pathology Remarks */}
-              {interpretation && !shouldSkipInterpretation && (
+              {/* Legacy fallback Clinical Interpretation (only for multi-test reports saved before per-test interpretations) */}
+              {Object.keys(printLayoutSettings.testInterpretations || {}).length === 0 &&
+                visiblePanels.length > 1 &&
+                visiblePanels.every((p) => !p.defaultInterpretation) &&
+                interpretation &&
+                !shouldSkipInterpretation && (
                 <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
                   <strong style={{ display: 'block', marginBottom: '4px', color: '#0f172a', fontWeight: 800 }}>
                     Clinical Interpretation:

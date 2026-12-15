@@ -1,4 +1,5 @@
 import { NormalValuesEditor } from './NormalValuesEditor';
+import { RichInterpretationEditor } from './RichInterpretationEditor';
 import DOMPurify from 'dompurify';
 import { formatPatientAge } from '../../utils/formatPatientAge';
 import { parseClinicalNumber } from '../../utils/parseClinicalNumber';
@@ -670,6 +671,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
 
   // Clinical Notes & Remarks (HTML rich text)
   const [moreDetails, setMoreDetails] = useState('');
+  const [testInterpretations, setTestInterpretations] = useState<Record<string, string>>({});
+  const [showTestInterpretation, setShowTestInterpretation] = useState<Record<string, boolean>>({});
   const editorRef = useRef<HTMLDivElement | null>(null);
   const [interpretationTemplates, setInterpretationTemplates] = useState<any[]>(ALL_INTERPRETATION_LIBRARY);
   const [isLoadingInterpretations, setIsLoadingInterpretations] = useState(false);
@@ -837,6 +840,24 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           }
           const interpText = typeof interpretation === 'string' ? interpretation : interpretation?.text;
           setMoreDetails(typeof interpText === 'string' ? interpText : '');
+          if (remotePrintSettings?.testInterpretations && typeof remotePrintSettings.testInterpretations === 'object') {
+            setTestInterpretations(remotePrintSettings.testInterpretations);
+          } else {
+            const initMap: Record<string, string> = {};
+            if (Array.isArray(tests)) {
+              tests.forEach((t: any) => {
+                const key = String(t.testId || t.id || t.testCode || '');
+                if (key && typeof t.defaultInterpretation === 'string' && t.defaultInterpretation.trim()) {
+                  initMap[key] = t.defaultInterpretation.trim();
+                }
+              });
+              if (Object.keys(initMap).length === 0 && typeof interpText === 'string' && interpText.trim() && tests[0]) {
+                const firstKey = String(tests[0].testId || tests[0].id || tests[0].testCode || '');
+                if (firstKey) initMap[firstKey] = interpText.trim();
+              }
+            }
+            setTestInterpretations(initMap);
+          }
           setReadyCaseId(caseId);
         } else {
           setWorksheetLoadError(true);
@@ -1077,14 +1098,20 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         groupBy: p.groupBy || '',
       };
     });
+    const combinedInterpretation = testGroups
+      .filter((group) => !testPrintSettings[group.id]?.skipInterpretation)
+      .map((group) => testInterpretations[group.id] || '')
+      .filter((html) => html.replace(/<[^>]*>/g, '').trim().length > 0)
+      .join('<br/>');
     const printSettingsPayload = {
       printCategoriesFromNewPage,
       tests: testPrintSettings,
       groupNotes,
+      testInterpretations,
       pregnancyContext,
       ...(Object.keys(reorderedTests).length ? { parameterOrder: Object.fromEntries(testGroups.filter(group => reorderedTests[group.id]).map(group => [group.id, group.parameters.map(p => p.id)])) } : {}),
     };
-    return { serializedParams, printSettingsPayload };
+    return { serializedParams, printSettingsPayload, combinedInterpretation };
   };
 
   const applySavedResults = (saved: any, submitted: Array<{ parameterId: string; value: unknown }>) => {
@@ -1103,7 +1130,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     });
   };
 
-  const saveDraftWithTimestamps = async (serializedParams: any[], printSettingsPayload: any) => {
+  const saveDraftWithTimestamps = async (serializedParams: any[], printSettingsPayload: any, combinedInterpretation: string) => {
     const version = timestampEditVersion.current;
     const fields = {
       collectedAt: [collectedDate, collectedTime], receivedAt: [receivedDate, receivedTime], reportedAt: [reportedDate, reportedTime],
@@ -1117,7 +1144,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       if (Number.isNaN(parsed.getTime())) throw new Error(`Invalid ${key.replace('At', '')} date or time.`);
       timestamps[key] = parsed.toISOString();
     }
-    const saved = await pathologyApi.saveDraft(caseId, serializedParams, moreDetails, printSettingsPayload, Object.keys(timestamps).length ? timestamps : undefined);
+    const saved = await pathologyApi.saveDraft(caseId, serializedParams, combinedInterpretation, printSettingsPayload, Object.keys(timestamps).length ? timestamps : undefined);
     if (saved.success && version === timestampEditVersion.current) timestampEdits.current.clear();
     return saved;
   };
@@ -1126,10 +1153,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     setIsSavingDraft(true);
     if (caseId) {
       try {
-        const { serializedParams, printSettingsPayload } = buildSavePayload();
+        const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
         localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
         localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
-        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
         if (!saved.success) throw new Error(saved.message || 'Save failed');
         applySavedResults(saved, serializedParams);
         setStatus('In progress');
@@ -1149,8 +1176,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const handleMarkFinal = async () => {
     if (!caseId) { showToast('Cannot mark final without a case.'); return; }
     try {
-      const { serializedParams, printSettingsPayload } = buildSavePayload();
-      const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+      const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+      const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
       if (!saved.success) throw new Error(saved.message || 'Save failed');
       applySavedResults(saved, serializedParams);
       const finalized = await pathologyApi.markFinal(caseId);
@@ -1166,10 +1193,10 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   const handleConfirmSignOff = async () => {
     if (caseId) {
       try {
-        const { serializedParams, printSettingsPayload } = buildSavePayload();
-        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+        const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
         if (!saved.success) throw new Error(saved.message || 'Save failed');
-        const signed = await pathologyApi.signoff(caseId, moreDetails);
+        const signed = await pathologyApi.signoff(caseId, combinedInterpretation);
         if (!signed.success) throw new Error(signed.message || 'Sign-off failed');
         setStatus('Signed off');
         setIsSignOffConfirmOpen(false);
@@ -1193,13 +1220,13 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       const next = adjacent.data?.[direction];
       if (!next) { showToast(`No ${direction} report is available.`); return; }
       if (status !== 'Signed off') {
-        const { serializedParams, printSettingsPayload } = buildSavePayload();
-        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+        const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
         if (!saved.success) throw new Error(saved.message || 'Could not save the current report');
       }
       localStorage.setItem('labsmart_active_case_id', next.id);
       localStorage.setItem('labsmart_active_bill_number', next.billNumber || '');
-      setParams([]); setMoreDetails(''); setTestPrintSettings({}); setGroupNotes({}); setRegNo(next.billNumber || '');
+      setParams([]); setMoreDetails(''); setTestInterpretations({}); setShowTestInterpretation({}); setTestPrintSettings({}); setGroupNotes({}); setRegNo(next.billNumber || '');
       setCaseId(next.id);
       onSelectCase?.(next.id);
     } catch (error) { showToast(error instanceof Error ? error.message : 'Could not change report.'); }
@@ -1214,8 +1241,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
         const originalParams = paramsRef.current;
         setRefreshingMembers(true);
         try {
-          const { serializedParams, printSettingsPayload } = buildSavePayload();
-          const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+          const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+          const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
           if (!saved.success) throw new Error(saved.message || 'Could not save results');
           const refreshed = await pathologyApi.refreshMissingMembers(caseId);
           if (!refreshed.success) throw new Error(refreshed.message || 'Could not refresh members');
@@ -1340,8 +1367,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 localStorage.setItem(`labsmart_report_layout_${caseId}`, JSON.stringify(testPrintSettings));
                 localStorage.setItem(`labsmart_report_category_layout_${caseId}`, String(printCategoriesFromNewPage));
                 try {
-                  const { serializedParams, printSettingsPayload } = buildSavePayload();
-                  const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload);
+                  const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+                  const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
                   if (!saved.success) throw new Error(saved.message || 'Save failed');
                 } catch {
                   showToast('Could not save results. Please try again before viewing the report.');
@@ -2052,6 +2079,76 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                       })}
                     </tbody>
                   </table>
+
+                  {/* Per-Test Interpretation Section (belongs to this specific test only) */}
+                  <div style={{ marginTop: '10px', marginBottom: '18px' }}>
+                    {!printSettings.skipInterpretation && !(showTestInterpretation[group.id] || Boolean((testInterpretations[group.id] || '').replace(/<[^>]*>/g, '').trim())) && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ fontSize: '12px', padding: '4px 10px' }}
+                        onClick={() => setShowTestInterpretation((prev) => ({ ...prev, [group.id]: true }))}
+                      >
+                        + Add interpretation ({group.name})
+                      </button>
+                    )}
+                    {!printSettings.skipInterpretation && (showTestInterpretation[group.id] || Boolean((testInterpretations[group.id] || '').replace(/<[^>]*>/g, '').trim())) && (
+                      <div
+                        style={{
+                          marginTop: '6px',
+                          padding: '12px',
+                          backgroundColor: '#f8fafc',
+                          borderRadius: '6px',
+                          border: '1px solid #e2e8f0',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                          <strong style={{ fontSize: '13px', color: '#0f172a' }}>
+                            Interpretation — {group.name}
+                          </strong>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                            <select
+                              aria-label={`Clinical interpretation library for ${group.name}`}
+                              defaultValue=""
+                              disabled={isLoadingInterpretations || status === 'Signed off' || readyCaseId !== caseId}
+                              onFocus={() => { if (interpretationTemplates.length === ALL_INTERPRETATION_LIBRARY.length) loadBackendInterpretations(); }}
+                              onChange={(event) => {
+                                const template = interpretationTemplates.find((item) => item.id === event.target.value);
+                                if (template) {
+                                  const html = template.htmlContent || template.content || template.text || template.interpretation || '';
+                                  setTestInterpretations((prev) => ({ ...prev, [group.id]: html }));
+                                  showToast(`Applied ${template.title || template.name || 'clinical interpretation'} to ${group.name}.`);
+                                }
+                              }}
+                              className="select-control"
+                              style={{ maxWidth: '240px', fontSize: '12px', height: '28px' }}
+                            >
+                              <option value="">{isLoadingInterpretations ? 'Loading library…' : 'Copy from Library…'}</option>
+                              {interpretationTemplates.map((template) => (
+                                <option key={template.id} value={template.id}>{template.title || template.name || 'Clinical interpretation'}</option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              className="btn btn-secondary"
+                              style={{ fontSize: '11px', padding: '4px 8px' }}
+                              onClick={() => updateTestPrintSetting(group.id, 'skipInterpretation', true)}
+                              title="Hide interpretation for this test from entry & print"
+                            >
+                              Hide / Skip
+                            </button>
+                          </div>
+                        </div>
+                        <RichInterpretationEditor
+                          key={`${caseId}:${group.id}`}
+                          initialValue={testInterpretations[group.id] || ''}
+                          onChange={(html) => setTestInterpretations((prev) => ({ ...prev, [group.id]: html }))}
+                          minHeight="130px"
+                          placeholder={`Enter clinical interpretation for ${group.name}...`}
+                        />
+                      </div>
+                    )}
+                  </div>
                 </React.Fragment>
               );
             })}
@@ -2131,147 +2228,6 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                 </div>
               );
             })()}
-          </div>
-
-          {/* Interpretations Section (Inline Labsmart Rich-Text Editor) */}
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-              padding: '16px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
-              <h3 style={{ fontSize: '14px', fontWeight: 700, margin: 0, color: '#0f172a' }}>
-                Interpretation
-              </h3>
-              <span style={{ fontSize: '11px', color: '#64748b' }}>
-                Use <kbd style={{ padding: '1px 5px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Shift</kbd> + <kbd style={{ padding: '1px 5px', border: '1px solid #cbd5e1', borderRadius: '3px', background: '#f8fafc', fontSize: '10px' }}>Enter</kbd> key to go to new line.
-              </span>
-            </div>
-
-            {/* Library Banner + Selector */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '8px 12px', marginBottom: '10px', borderRadius: '6px', background: '#fdf2f8', border: '1px solid #fbcfe8', color: '#475569', fontSize: '12px', flexWrap: 'wrap' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>You can now copy interpretations from <strong style={{ color: '#2563eb' }}>Library</strong> <ExternalLink size={12} style={{ display: 'inline', verticalAlign: 'middle', color: '#2563eb' }} /> to update.</span>
-                <span style={{ padding: '2px 7px', borderRadius: '999px', background: '#fbcfe8', color: '#db2777', fontWeight: 700, fontSize: '10px' }}>NEW</span>
-              </div>
-              <select
-                aria-label="Clinical interpretation library"
-                defaultValue=""
-                disabled={isLoadingInterpretations || status === 'Signed off' || readyCaseId !== caseId}
-                onFocus={() => { if (interpretationTemplates.length === ALL_INTERPRETATION_LIBRARY.length) loadBackendInterpretations(); }}
-                onChange={(event) => {
-                  const template = interpretationTemplates.find((item) => item.id === event.target.value);
-                  if (template) {
-                    const html = template.htmlContent || template.content || template.text || template.interpretation || '';
-                    setMoreDetails(html);
-                    showToast(`Applied ${template.title || template.name || 'clinical interpretation'} template.`);
-                  }
-                }}
-                className="select-control"
-                style={{ maxWidth: '300px', fontSize: '12px', height: '30px' }}
-              >
-                <option value="">{isLoadingInterpretations ? 'Loading library…' : 'Copy from Library…'}</option>
-                {interpretationTemplates.map((template) => (
-                  <option key={template.id} value={template.id}>{template.title || template.name || 'Clinical interpretation'}</option>
-                ))}
-              </select>
-            </div>
-
-            {/* Rich Text Toolbar */}
-            <div
-              style={{
-                border: '1px solid #cbd5e1',
-                borderBottom: 'none',
-                borderTopLeftRadius: '6px',
-                borderTopRightRadius: '6px',
-                backgroundColor: '#f8fafc',
-                padding: '6px 8px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <button type="button" title="Clear formatting" onClick={() => execEditorCmd('removeFormat')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><RemoveFormatting size={14} /></button>
-              <button type="button" title="Save interpretation" disabled={status === 'Signed off' || readyCaseId !== caseId || isSavingDraft} onClick={handleSaveOnly} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Save size={14} /></button>
-              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
-              <select
-                aria-label="Font family"
-                defaultValue=""
-                onChange={(e) => { if (e.target.value) execEditorCmd('fontName', e.target.value); }}
-                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
-              >
-                <option value="">System Font</option>
-                <option value="Arial">Arial</option>
-                <option value="Georgia">Georgia</option>
-                <option value="Times New Roman">Times New Roman</option>
-              </select>
-              <select
-                aria-label="Block format"
-                defaultValue="p"
-                onChange={(e) => execEditorCmd('formatBlock', e.target.value)}
-                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
-              >
-                <option value="p">Paragraph</option>
-                <option value="h3">Heading 3</option>
-                <option value="h4">Heading 4</option>
-              </select>
-              <select
-                aria-label="Font size"
-                defaultValue="3"
-                onChange={(e) => execEditorCmd('fontSize', e.target.value)}
-                style={{ fontSize: '12px', border: '1px solid #cbd5e1', borderRadius: '4px', padding: '2px 6px', background: '#fff', color: '#334155', height: '26px' }}
-              >
-                <option value="2">10pt</option>
-                <option value="3">12pt</option>
-                <option value="4">14pt</option>
-                <option value="5">16pt</option>
-              </select>
-              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
-              <button type="button" title="Undo" onClick={() => execEditorCmd('undo')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Undo2 size={14} /></button>
-              <button type="button" title="Redo" onClick={() => execEditorCmd('redo')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Redo2 size={14} /></button>
-              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
-              <button type="button" title="Bold" onClick={() => execEditorCmd('bold')} style={{ padding: '4px 6px', border: '1px solid #cbd5e1', borderRadius: '4px', background: '#ffffff', cursor: 'pointer', color: '#0f172a', fontWeight: 700 }}><Bold size={14} /></button>
-              <button type="button" title="Italic" onClick={() => execEditorCmd('italic')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Italic size={14} /></button>
-              <button type="button" title="Underline" onClick={() => execEditorCmd('underline')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Underline size={14} /></button>
-              <button type="button" title="Insert table" onClick={insertInterpretationTable} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><Table size={14} /></button>
-              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
-              <button type="button" title="Align left" onClick={() => execEditorCmd('justifyLeft')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignLeft size={14} /></button>
-              <button type="button" title="Align center" onClick={() => execEditorCmd('justifyCenter')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignCenter size={14} /></button>
-              <button type="button" title="Align right" onClick={() => execEditorCmd('justifyRight')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignRight size={14} /></button>
-              <button type="button" title="Justify" onClick={() => execEditorCmd('justifyFull')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><AlignJustify size={14} /></button>
-              <span style={{ width: '1px', height: '18px', background: '#cbd5e1', margin: '0 4px' }} />
-              <button type="button" title="Bullet list" onClick={() => execEditorCmd('insertUnorderedList')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><List size={14} /></button>
-              <button type="button" title="Numbered list" onClick={() => execEditorCmd('insertOrderedList')} style={{ padding: '4px 6px', border: '1px solid transparent', borderRadius: '4px', background: 'transparent', cursor: 'pointer', color: '#334155' }}><ListOrdered size={14} /></button>
-            </div>
-
-            {/* Editable Rich-Text Area */}
-            <div
-              ref={editorRef}
-              role="textbox"
-              aria-label="Report interpretation"
-              aria-multiline="true"
-              contentEditable={status !== 'Signed off' && readyCaseId === caseId}
-              suppressContentEditableWarning
-              onInput={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
-              onBlur={(e) => setMoreDetails((e.currentTarget as HTMLDivElement).innerHTML)}
-              style={{
-                minHeight: '220px',
-                border: '1px solid #cbd5e1',
-                borderBottomLeftRadius: '6px',
-                borderBottomRightRadius: '6px',
-                padding: '14px 16px',
-                fontSize: '13px',
-                lineHeight: 1.6,
-                color: '#1e293b',
-                backgroundColor: '#ffffff',
-                outline: 'none',
-                overflowX: 'auto',
-              }}
-            />
           </div>
         </div>
       </div>
