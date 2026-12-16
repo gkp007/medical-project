@@ -96,6 +96,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [pageSize, setPageSize] = useState<'A5' | 'A4' | 'Thermal'>('A5');
   const [orientation, setOrientation] = useState<'Portrait' | 'Landscape'>('Portrait');
   const [clinicLogo, setClinicLogo] = useState<string | null>(null);
+  const [regNoAlias, setRegNoAlias] = useState('BPC');
   const [prePrintedLetterhead, setPrePrintedLetterhead] = useState(false);
   const [letterheadMargins, setLetterheadMargins] = useState({
     headerCm: 3.6,
@@ -192,6 +193,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
             address: settingsRes.data.address || 'Main Laboratory Branch',
             phone: settingsRes.data.phone || '',
           });
+          setRegNoAlias(settingsRes.data.regNoAlias || 'BPC');
           let lhCfg: Record<string, unknown> = {};
           try {
             lhCfg = settingsRes.data.letterheadConfig ? JSON.parse(settingsRes.data.letterheadConfig) : {};
@@ -668,8 +670,24 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                 </div>
               )}
 
-              {/* Header: Clinic Info & Logo Upload Box */}
+              {/* Header: Version 1 (Centered, no logo box) vs Version 2 (Left clinic info + Logo box) */}
               {!prePrintedLetterhead && (
+              <>
+              {billVersion === 'Version 1' ? (
+                <div style={{ textAlign: 'center', paddingBottom: '12px', borderBottom: '1px solid #cbd5e1', marginBottom: '12px' }}>
+                  <h1 style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a', margin: '0 0 4px 0' }}>
+                    {clinicInfo.name}
+                  </h1>
+                  <p style={{ fontSize: '12px', color: '#334155', margin: '0 0 2px 0' }}>
+                    {clinicInfo.address}
+                  </p>
+                  {clinicInfo.phone && (
+                    <p style={{ fontSize: '12px', color: '#334155', margin: 0 }}>
+                      Phone no.: {clinicInfo.phone}
+                    </p>
+                  )}
+                </div>
+              ) : (
               <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px' }}>
                 <div>
@@ -755,116 +773,231 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
               <div style={{ borderTop: '1px solid #cbd5e1', margin: '8px 0 16px 0' }} />
               </>
               )}
+              </>
+              )}
 
-              {/* Barcode & Reg No */}
-              <div style={{ marginBottom: '16px' }}>
-                <BarcodeSvg value={billNumber || activeCaseId || '0000'} width={220} height={36} />
-                <div style={{ fontSize: '12px', fontWeight: 700, color: '#1e293b', marginTop: '4px' }}>
-                  Bill / Reg. No. {billNumber}
-                </div>
-              </div>
+              {billVersion === 'Version 1' ? (
+                <>
+                  {/* Version 1: Right-aligned compact barcode + Centered Bill no. */}
+                  <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '4px' }}>
+                    <BarcodeSvg value={billNumber || activeCaseId || '0000'} width={120} height={32} />
+                  </div>
+                  <div style={{ textAlign: 'center', fontSize: '12px', fontWeight: 700, color: '#0f172a', marginBottom: '12px' }}>
+                    Bill no. {billNumber}
+                  </div>
 
-              {/* Patient & Doctor 2-Column Info Grid */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1.1fr 1fr',
-                  gap: '16px',
-                  fontSize: '12px',
-                  marginBottom: '20px',
-                  lineHeight: '1.6',
-                }}
-              >
-                <div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Name : </strong>
-                    <span>{patientFullName}</span>
-                  </div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Age / Sex : </strong>
-                    <span>{patient.ageYears} YRS / {sexDisplay}</span>
-                  </div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Mobile number : </strong>
-                    <span>{patient.mobile || 'Not available'}</span>
-                  </div>
-                </div>
+                  {/* Version 1: 2-Column Info Grid (Left: Alias + Name + Age/Sex; Right: Referred by + Date + Received by) */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1fr 1fr',
+                      gap: '16px',
+                      fontSize: '12px',
+                      marginBottom: '14px',
+                      lineHeight: '1.6',
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, color: '#0f172a' }}>
+                        {regNoAlias ? `${regNoAlias} ${billNumber}` : billNumber}
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Name: </strong>
+                        <span>{patientFullName}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Age / Sex: </strong>
+                        <span>{patient.ageYears} YRS / {sexDisplay}</span>
+                      </div>
+                    </div>
 
-                <div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Referred by : </strong>
-                    <span>{doctorFullName} ({doctor.degree || 'Pharmacist'})</span>
+                    <div style={{ textAlign: 'right' }}>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Referred by: </strong>
+                        <span>{doctorFullName}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Date: </strong>
+                        <span>{billDate}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Received by: </strong>
+                        <span>{transaction.receivedBy}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Date : </strong>
-                    <span>{billDate}</span>
-                  </div>
-                  <div>
-                    <strong style={{ color: '#0f172a' }}>Received by : </strong>
-                    <span>{transaction.receivedBy}</span>
-                  </div>
-                </div>
-              </div>
 
-              {/* Itemized Investigations Table */}
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '16px' }}>
-                <thead>
-                  <tr style={{ borderTop: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8', textAlign: 'left' }}>
-                    <th style={{ padding: '6px 4px', fontWeight: 700, width: '48px' }}>S. NO.</th>
-                    <th style={{ padding: '6px 8px', fontWeight: 700 }}>INVESTIGATIONS</th>
-                    <th style={{ padding: '6px 4px', fontWeight: 700, textAlign: 'right', width: '90px' }}>AMOUNT</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {billItems.map((item, idx) => (
-                    <tr key={item.id || idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                      <td style={{ padding: '8px 4px' }}>{idx + 1}.</td>
-                      <td style={{ padding: '8px 8px' }}>{item.name}</td>
-                      <td style={{ padding: '8px 4px', textAlign: 'right' }}>Rs.{item.rate.toFixed(2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                  {/* Version 1: Centered Case Details Heading + 2-Col Table */}
+                  <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '12px', color: '#0f172a', marginBottom: '6px' }}>
+                    Case Details:
+                  </div>
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '14px' }}>
+                    <thead>
+                      <tr style={{ borderTop: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8' }}>
+                        <th style={{ padding: '5px 4px', fontWeight: 700, textAlign: 'left' }}>Lab Investigations</th>
+                        <th style={{ padding: '5px 4px', fontWeight: 700, textAlign: 'right', width: '90px' }}>Fee</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {billItems.map((item, idx) => (
+                        <tr key={item.id || idx} style={{ borderBottom: '1px solid #f1f5f9' }}>
+                          <td style={{ padding: '5px 4px' }}>{item.name}</td>
+                          <td style={{ padding: '5px 4px', textAlign: 'right' }}>Rs.{item.rate.toFixed(2).replace(/\.00$/, '')}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
 
-              {/* Totals Section */}
-              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', fontSize: '12px', paddingRight: '4px', marginBottom: '24px' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
-                  <span style={{ fontWeight: 600 }}>Total amount</span>
-                  <span>Rs.{billFinancials.gross.toFixed(2)}</span>
-                </div>
-                {billFinancials.discount > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', color: '#16a34a' }}>
-                    <span style={{ fontWeight: 600 }}>Discount</span>
-                    <span>- Rs.{billFinancials.discount.toFixed(2)}</span>
+                  {/* Version 1: Centered Payment Details Heading + Full-width Left/Right Rows */}
+                  <div style={{ textAlign: 'center', fontWeight: 700, fontSize: '12px', color: '#0f172a', marginBottom: '8px' }}>
+                    Payment Details:
                   </div>
-                )}
-                {billFinancials.collectionCharge > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
-                    <span style={{ fontWeight: 600 }}>Collection charge</span>
-                    <span>Rs.{billFinancials.collectionCharge.toFixed(2)}</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '12px', marginBottom: '20px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Total Fees:</span>
+                      <span>Rs.{billFinancials.gross.toFixed(2).replace(/\.00$/, '')}</span>
+                    </div>
+                    {billFinancials.discount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#16a34a' }}>
+                        <span>Discount:</span>
+                        <span>- Rs.{billFinancials.discount.toFixed(2).replace(/\.00$/, '')}</span>
+                      </div>
+                    )}
+                    {billFinancials.collectionCharge > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                        <span>Collection Charge:</span>
+                        <span>Rs.{billFinancials.collectionCharge.toFixed(2).replace(/\.00$/, '')}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <span>Amount Paid:</span>
+                      <strong>Rs.{billFinancials.paid.toFixed(2).replace(/\.00$/, '')}</strong>
+                    </div>
+                    {billFinancials.due > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', color: '#dc2626' }}>
+                        <span>Balance Due:</span>
+                        <strong>Rs.{billFinancials.due.toFixed(2).replace(/\.00$/, '')}</strong>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '2px' }}>
+                      <span>Amount Paid (in words):</span>
+                      <span style={{ textAlign: 'right' }}>{amountToIndianWords(billFinancials.paid)}</span>
+                    </div>
                   </div>
-                )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
-                  <span style={{ fontWeight: 600 }}>Net payable</span>
-                  <span>Rs.{billFinancials.net.toFixed(2)}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
-                  <span style={{ fontWeight: 600 }}>Amount paid</span>
-                  <span>Rs.{billFinancials.paid.toFixed(2)}</span>
-                </div>
-                {billFinancials.due > 0 && (
-                  <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', color: '#dc2626' }}>
-                    <span style={{ fontWeight: 700 }}>Balance due</span>
-                    <span style={{ fontWeight: 700 }}>Rs.{billFinancials.due.toFixed(2)}</span>
+                </>
+              ) : (
+                <>
+                  {/* Barcode & Reg No */}
+                  <div style={{ marginBottom: '16px' }}>
+                    <BarcodeSvg value={billNumber || activeCaseId || '0000'} width={220} height={36} />
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#1e293b', marginTop: '4px' }}>
+                      Bill / Reg. No. {billNumber}
+                    </div>
                   </div>
-                )}
-                <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', textAlign: 'right' }}>
-                  <strong>Payment Mode: </strong> {transaction.mode}
-                </div>
-                <div style={{ fontSize: '11px', color: '#334155', marginTop: '6px', textAlign: 'right', maxWidth: '300px' }}>
-                  <strong>Amount Paid (in words): </strong> {amountToIndianWords(billFinancials.paid)}
-                </div>
-              </div>
+
+                  {/* Patient & Doctor 2-Column Info Grid */}
+                  <div
+                    style={{
+                      display: 'grid',
+                      gridTemplateColumns: '1.1fr 1fr',
+                      gap: '16px',
+                      fontSize: '12px',
+                      marginBottom: '20px',
+                      lineHeight: '1.6',
+                    }}
+                  >
+                    <div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Name : </strong>
+                        <span>{patientFullName}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Age / Sex : </strong>
+                        <span>{patient.ageYears} YRS / {sexDisplay}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Mobile number : </strong>
+                        <span>{patient.mobile || 'Not available'}</span>
+                      </div>
+                    </div>
+
+                    <div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Referred by : </strong>
+                        <span>{doctorFullName} ({doctor.degree || 'Pharmacist'})</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Date : </strong>
+                        <span>{billDate}</span>
+                      </div>
+                      <div>
+                        <strong style={{ color: '#0f172a' }}>Received by : </strong>
+                        <span>{transaction.receivedBy}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Itemized Investigations Table */}
+                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12px', marginBottom: '16px' }}>
+                    <thead>
+                      <tr style={{ borderTop: '1px solid #94a3b8', borderBottom: '1px solid #94a3b8', textAlign: 'left' }}>
+                        <th style={{ padding: '6px 4px', fontWeight: 700, width: '48px' }}>S. NO.</th>
+                        <th style={{ padding: '6px 8px', fontWeight: 700 }}>INVESTIGATIONS</th>
+                        <th style={{ padding: '6px 4px', fontWeight: 700, textAlign: 'right', width: '90px' }}>AMOUNT</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {billItems.map((item, idx) => (
+                        <tr key={item.id || idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
+                          <td style={{ padding: '8px 4px' }}>{idx + 1}.</td>
+                          <td style={{ padding: '8px 8px' }}>{item.name}</td>
+                          <td style={{ padding: '8px 4px', textAlign: 'right' }}>Rs.{item.rate.toFixed(2)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+
+                  {/* Totals Section */}
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', fontSize: '12px', paddingRight: '4px', marginBottom: '24px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                      <span style={{ fontWeight: 600 }}>Total amount</span>
+                      <span>Rs.{billFinancials.gross.toFixed(2)}</span>
+                    </div>
+                    {billFinancials.discount > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', color: '#16a34a' }}>
+                        <span style={{ fontWeight: 600 }}>Discount</span>
+                        <span>- Rs.{billFinancials.discount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    {billFinancials.collectionCharge > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                        <span style={{ fontWeight: 600 }}>Collection charge</span>
+                        <span>Rs.{billFinancials.collectionCharge.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                      <span style={{ fontWeight: 600 }}>Net payable</span>
+                      <span>Rs.{billFinancials.net.toFixed(2)}</span>
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px' }}>
+                      <span style={{ fontWeight: 600 }}>Amount paid</span>
+                      <span>Rs.{billFinancials.paid.toFixed(2)}</span>
+                    </div>
+                    {billFinancials.due > 0 && (
+                      <div style={{ display: 'flex', justifyContent: 'space-between', width: '220px', color: '#dc2626' }}>
+                        <span style={{ fontWeight: 700 }}>Balance due</span>
+                        <span style={{ fontWeight: 700 }}>Rs.{billFinancials.due.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div style={{ fontSize: '11px', color: '#475569', marginTop: '4px', textAlign: 'right' }}>
+                      <strong>Payment Mode: </strong> {transaction.mode}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#334155', marginTop: '6px', textAlign: 'right', maxWidth: '300px' }}>
+                      <strong>Amount Paid (in words): </strong> {amountToIndianWords(billFinancials.paid)}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Signature & Thank You Footer */}
