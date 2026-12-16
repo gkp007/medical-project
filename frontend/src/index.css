@@ -11,7 +11,8 @@
   .app-sidebar,
   header,
   aside,
-  nav {
+  nav,
+  footer {
     display: none !important;
   }
 

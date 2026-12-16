@@ -463,7 +463,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
       `}</style>
 
       {/* Top Breadcrumb Navigation */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
+      <div className="no-print" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#64748b' }}>
           <button
             onClick={onBack}
