@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { CheckCircle2, ChevronDown, ChevronUp, ExternalLink, Info, Trash2, Upload } from 'lucide-react';
 import { settingsApi } from '../../services/api';
 import { Button } from '../atoms/Button';
@@ -19,6 +19,43 @@ export const LetterheadDesigner: React.FC<LetterheadDesignerProps> = ({ settings
   const [showMore, setShowMore] = useState<boolean>(false);
   const [aspectOk, setAspectOk] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
+  const previewBoxRef = useRef<HTMLDivElement | null>(null);
+  const [draggingHandle, setDraggingHandle] = useState<'header' | 'footer' | 'left' | 'right' | null>(null);
+
+  useEffect(() => {
+    if (!draggingHandle) return;
+    const handleMove = (e: PointerEvent) => {
+      const box = previewBoxRef.current;
+      if (!box) return;
+      const rect = box.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+
+      if (draggingHandle === 'header') {
+        const relY = Math.max(0, Math.min(rect.height * 0.45, e.clientY - rect.top));
+        const cm = Math.round(((relY / rect.height) * 29.7) * 100) / 100;
+        setHeaderCm(Math.max(0, Math.min(13, cm)));
+      } else if (draggingHandle === 'footer') {
+        const relBottom = Math.max(0, Math.min(rect.height * 0.45, rect.bottom - e.clientY));
+        const cm = Math.round(((relBottom / rect.height) * 29.7) * 100) / 100;
+        setFooterCm(Math.max(0, Math.min(13, cm)));
+      } else if (draggingHandle === 'left') {
+        const relX = Math.max(0, Math.min(rect.width * 0.3, e.clientX - rect.left));
+        const cm = Math.round(((relX / rect.width) * 21.0) * 100) / 100;
+        setMarginLeftCm(Math.max(0, Math.min(6, cm)));
+      } else if (draggingHandle === 'right') {
+        const relRight = Math.max(0, Math.min(rect.width * 0.3, rect.right - e.clientX));
+        const cm = Math.round(((relRight / rect.width) * 21.0) * 100) / 100;
+        setMarginRightCm(Math.max(0, Math.min(6, cm)));
+      }
+    };
+    const handleUp = () => setDraggingHandle(null);
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+    };
+  }, [draggingHandle]);
 
   useEffect(() => {
     if (!settings) return;
@@ -114,8 +151,10 @@ export const LetterheadDesigner: React.FC<LetterheadDesignerProps> = ({ settings
     }
   };
 
-  const headerPct = Math.min(35, (headerCm / 29.7) * 100);
-  const footerPct = Math.min(35, (footerCm / 29.7) * 100);
+  const headerPct = Math.min(45, (headerCm / 29.7) * 100);
+  const footerPct = Math.min(45, (footerCm / 29.7) * 100);
+  const leftPct = Math.min(30, (marginLeftCm / 21.0) * 100);
+  const rightPct = Math.min(30, (marginRightCm / 21.0) * 100);
 
   return (
     <div style={{ display: 'grid', gridTemplateColumns: '250px minmax(300px, 1fr) 290px', gap: '24px', alignItems: 'start' }}>
@@ -307,6 +346,7 @@ export const LetterheadDesigner: React.FC<LetterheadDesignerProps> = ({ settings
           </div>
 
           <div
+            ref={previewBoxRef}
             style={{
               width: '100%',
               aspectRatio: '210 / 297',
@@ -315,37 +355,93 @@ export const LetterheadDesigner: React.FC<LetterheadDesignerProps> = ({ settings
               position: 'relative',
               overflow: 'hidden',
               boxShadow: '0 4px 12px rgba(15, 23, 42, 0.08)',
+              userSelect: 'none',
             }}
           >
             {imageUrl && (
               <img
                 src={imageUrl}
                 alt="Letterhead A4 preview"
-                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                draggable={false}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', pointerEvents: 'none' }}
               />
             )}
-            {/* Top dashed header boundary */}
+            {/* Draggable Top Header Line */}
             <div
+              onPointerDown={(e) => { e.preventDefault(); setDraggingHandle('header'); }}
+              title="Drag to adjust Header height"
               style={{
                 position: 'absolute',
                 top: `${headerPct}%`,
                 left: 0,
                 right: 0,
-                borderTop: '1.5px dashed #dc2626',
-                pointerEvents: 'none',
+                height: '12px',
+                transform: 'translateY(-6px)',
+                cursor: 'ns-resize',
+                display: 'flex',
+                alignItems: 'center',
+                zIndex: 4,
               }}
-            />
-            {/* Bottom dashed footer boundary */}
+            >
+              <div style={{ width: '100%', borderTop: '2px dashed #dc2626' }} />
+            </div>
+            {/* Draggable Bottom Footer Line */}
             <div
+              onPointerDown={(e) => { e.preventDefault(); setDraggingHandle('footer'); }}
+              title="Drag to adjust Footer height"
               style={{
                 position: 'absolute',
                 bottom: `${footerPct}%`,
                 left: 0,
                 right: 0,
-                borderBottom: '1.5px dashed #dc2626',
-                pointerEvents: 'none',
+                height: '12px',
+                transform: 'translateY(6px)',
+                cursor: 'ns-resize',
+                display: 'flex',
+                alignItems: 'center',
+                zIndex: 4,
               }}
-            />
+            >
+              <div style={{ width: '100%', borderBottom: '2px dashed #dc2626' }} />
+            </div>
+            {/* Draggable Left Margin Line */}
+            <div
+              onPointerDown={(e) => { e.preventDefault(); setDraggingHandle('left'); }}
+              title={`Drag to adjust Left margin (${marginLeftCm.toFixed(2)} cm)`}
+              style={{
+                position: 'absolute',
+                left: `${leftPct}%`,
+                top: 0,
+                bottom: 0,
+                width: '12px',
+                transform: 'translateX(-6px)',
+                cursor: 'ew-resize',
+                display: 'flex',
+                justifyContent: 'center',
+                zIndex: 4,
+              }}
+            >
+              <div style={{ height: '100%', borderLeft: marginLeftCm > 0 || showMore ? '1.5px dashed #2563eb' : '1px dashed rgba(37,99,235,0.3)' }} />
+            </div>
+            {/* Draggable Right Margin Line */}
+            <div
+              onPointerDown={(e) => { e.preventDefault(); setDraggingHandle('right'); }}
+              title={`Drag to adjust Right margin (${marginRightCm.toFixed(2)} cm)`}
+              style={{
+                position: 'absolute',
+                right: `${rightPct}%`,
+                top: 0,
+                bottom: 0,
+                width: '12px',
+                transform: 'translateX(6px)',
+                cursor: 'ew-resize',
+                display: 'flex',
+                justifyContent: 'center',
+                zIndex: 4,
+              }}
+            >
+              <div style={{ height: '100%', borderRight: marginRightCm > 0 || showMore ? '1.5px dashed #2563eb' : '1px dashed rgba(37,99,235,0.3)' }} />
+            </div>
           </div>
         </div>
       </div>
