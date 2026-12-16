@@ -13,6 +13,7 @@ import {
   Eye,
   ShieldCheck,
   Save,
+  Loader2,
   ChevronLeft,
   ChevronRight,
   User,
@@ -1585,10 +1586,11 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   };
 
   const [isMarkingFinal, setIsMarkingFinal] = useState(false);
+  const [isSigningOff, setIsSigningOff] = useState(false);
 
   const handleMarkFinal = async () => {
     if (!caseId) { showToast('Cannot mark final without a case.'); return; }
-    if (isMarkingFinal || isSavingDraft) return;
+    if (isMarkingFinal || isSavingDraft || isSigningOff) return;
     setIsMarkingFinal(true);
     try {
       const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
@@ -1608,22 +1610,28 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
   };
 
   const handleConfirmSignOff = async () => {
-    if (caseId) {
-      try {
-        const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
-        const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
-        if (!saved.success) throw new Error(saved.message || 'Save failed');
-        const signed = await pathologyApi.signoff(caseId, combinedInterpretation);
-        if (!signed.success) throw new Error(signed.message || 'Sign-off failed');
-        setStatus('Signed off');
-        setIsSignOffConfirmOpen(false);
-        showToast('Report signed off.');
-        setTimeout(() => onViewReport(), 700);
-      } catch (err) {
-        showToast(err instanceof Error ? err.message : 'Could not sign off the report. Please try again.');
-      }
-    } else {
+    if (!caseId) {
       showToast('Cannot sign off without a case.');
+      return;
+    }
+    if (isSigningOff || isMarkingFinal || isSavingDraft) return;
+    setIsSignOffConfirmOpen(false);
+    setIsSigningOff(true);
+    try {
+      const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
+      const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
+      if (!saved.success) throw new Error(saved.message || 'Save failed');
+      const signed = await pathologyApi.signoff(caseId, combinedInterpretation);
+      if (!signed.success) throw new Error(signed.message || 'Sign-off failed');
+      setStatus('Signed off');
+      showToast('Report signed off.');
+      setTimeout(() => {
+        setIsSigningOff(false);
+        onViewReport();
+      }, 700);
+    } catch (err) {
+      setIsSigningOff(false);
+      showToast(err instanceof Error ? err.message : 'Could not sign off the report. Please try again.');
     }
   };
 
@@ -2651,7 +2659,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={readyCaseId !== caseId || status === 'Signed off' || isSavingDraft}
+            disabled={readyCaseId !== caseId || status === 'Signed off' || isSavingDraft || isMarkingFinal || isSigningOff}
             onClick={handleSaveOnly}
             style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px' }}
           >
@@ -2661,7 +2669,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={readyCaseId !== caseId || status === 'Signed off' || isMarkingFinal || isSavingDraft}
+            disabled={readyCaseId !== caseId || status === 'Signed off' || isMarkingFinal || isSavingDraft || isSigningOff}
             onClick={handleMarkFinal}
             style={{
               padding: '8px 16px',
@@ -2673,15 +2681,16 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               borderColor: '#0284c7',
               backgroundColor: status === 'Final' ? '#e0f2fe' : undefined,
               fontWeight: status === 'Final' ? 700 : 600,
+              cursor: isMarkingFinal || isSigningOff ? 'not-allowed' : undefined,
             }}
           >
-            <CheckCircle2 size={15} />
+            {isMarkingFinal ? <Loader2 size={15} className="animate-spin" /> : <CheckCircle2 size={15} />}
             <span>{isMarkingFinal ? 'Finalizing...' : status === 'Final' ? 'Finalized ✓' : 'Mark Final'}</span>
           </button>
           <button
             type="button"
             className="btn btn-primary"
-            disabled={readyCaseId !== caseId || status === 'Signed off'}
+            disabled={readyCaseId !== caseId || status === 'Signed off' || isSigningOff || isMarkingFinal || isSavingDraft}
             onClick={() => setIsSignOffConfirmOpen(true)}
             style={{
               padding: '8px 22px',
@@ -2691,10 +2700,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
+              opacity: isSigningOff || isMarkingFinal || isSavingDraft ? 0.7 : 1,
+              cursor: isSigningOff || isMarkingFinal || isSavingDraft ? 'not-allowed' : undefined,
             }}
           >
-            <ShieldCheck size={16} />
-            <span>Sign off & Authorize</span>
+            {isSigningOff ? <Loader2 size={16} className="animate-spin" /> : <ShieldCheck size={16} />}
+            <span>{isSigningOff ? 'Authorizing...' : 'Sign off & Authorize'}</span>
           </button>
         </div>
       </div>
@@ -2736,14 +2747,132 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       {isSignOffConfirmOpen && (
         <ConfirmationModal
           isOpen={isSignOffConfirmOpen}
-          onClose={() => setIsSignOffConfirmOpen(false)}
+          onClose={() => { if (!isSigningOff) setIsSignOffConfirmOpen(false); }}
           onConfirm={handleConfirmSignOff}
           title="Sign Off Diagnostic Report?"
           message={`Are you sure you want to clinically authorize and sign off report #${regNo} for ${patientName}?`}
-          confirmLabel="Sign Off"
+          confirmLabel={isSigningOff ? 'Authorizing...' : 'Sign Off'}
           cancelLabel="Continue Editing"
           variant="warning"
         />
+      )}
+
+      {/* Full-Screen Clinical Processing Overlay (Mark Final / Sign Off) */}
+      {(isMarkingFinal || isSigningOff) && (
+        <div
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 9999,
+            backgroundColor: 'rgba(15, 23, 42, 0.58)',
+            backdropFilter: 'blur(5px)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '20px',
+          }}
+        >
+          <style>{`
+            @keyframes lisSpinRing {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+            @keyframes lisProgressSlide {
+              0% { transform: translateX(-100%); }
+              50% { transform: translateX(60%); }
+              100% { transform: translateX(220%); }
+            }
+          `}</style>
+          <div
+            style={{
+              width: '100%',
+              maxWidth: '420px',
+              backgroundColor: '#ffffff',
+              borderRadius: '16px',
+              border: '1px solid #e2e8f0',
+              boxShadow: '0 25px 50px -12px rgba(15, 23, 42, 0.35)',
+              padding: '28px 28px 24px',
+              textAlign: 'center',
+              fontFamily: 'Inter, -apple-system, sans-serif',
+            }}
+          >
+            <div
+              style={{
+                position: 'relative',
+                width: '68px',
+                height: '68px',
+                margin: '0 auto 18px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  borderRadius: '50%',
+                  border: '3px solid #e2e8f0',
+                  borderTopColor: isSigningOff ? '#16a34a' : '#0284c7',
+                  borderRightColor: isSigningOff ? '#4ade80' : '#38bdf8',
+                  animation: 'lisSpinRing 0.9s linear infinite',
+                }}
+              />
+              <div
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '50%',
+                  backgroundColor: isSigningOff ? '#f0fdf4' : '#f0f9ff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: isSigningOff ? '#16a34a' : '#0284c7',
+                }}
+              >
+                {isSigningOff ? <ShieldCheck size={24} /> : <CheckCircle2 size={24} />}
+              </div>
+            </div>
+
+            <div style={{ fontSize: '17px', fontWeight: 700, color: '#0f172a', marginBottom: '6px' }}>
+              {isSigningOff ? 'Authorizing & Signing Off Report' : 'Finalizing Diagnostic Report'}
+            </div>
+            <div style={{ fontSize: '13px', color: '#475569', lineHeight: 1.5, marginBottom: '18px' }}>
+              {isSigningOff
+                ? `Locking validated results, clinical flags, and digital authorization for #${regNo || 'case'}...`
+                : `Saving results, reference intervals, and marking #${regNo || 'case'} as Final...`}
+            </div>
+
+            <div
+              style={{
+                height: '5px',
+                width: '100%',
+                backgroundColor: '#e2e8f0',
+                borderRadius: '999px',
+                overflow: 'hidden',
+                marginBottom: '14px',
+              }}
+            >
+              <div
+                style={{
+                  height: '100%',
+                  width: '45%',
+                  borderRadius: '999px',
+                  background: isSigningOff
+                    ? 'linear-gradient(90deg, #16a34a, #4ade80)'
+                    : 'linear-gradient(90deg, #0284c7, #38bdf8)',
+                  animation: 'lisProgressSlide 1.4s ease-in-out infinite',
+                }}
+              />
+            </div>
+
+            <div style={{ fontSize: '11px', fontWeight: 600, color: '#64748b', letterSpacing: '0.02em' }}>
+              Please wait — do not refresh or close this window
+            </div>
+          </div>
+        </div>
       )}
     </div>
     </>

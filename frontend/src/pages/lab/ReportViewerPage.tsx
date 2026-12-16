@@ -3,7 +3,7 @@ import DOMPurify from 'dompurify';
 import {
   Printer, ArrowLeft, Download, ShieldCheck,
   ChevronDown, ChevronLeft, ChevronRight, Edit2, Share2,
-  Mail, MessageSquare, Sliders, Check, ExternalLink
+  Mail, MessageSquare, Sliders, Check, ExternalLink, Loader2
 } from 'lucide-react';
 import { casesApi, pathologyApi, settingsApi } from '../../services/api';
 import { BarcodeSvg } from '../../components/atoms/BarcodeSvg';
@@ -52,6 +52,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   }, [whatsAppLink]);
   const [reportVersion, setReportVersion] = useState<'Version 1' | 'Version 2'>('Version 2');
   const [pdfEngine, setPdfEngine] = useState<'Latest' | 'Classic'>('Latest');
+  const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
 
   // Keep state in sync with caseId prop
   useEffect(() => {
@@ -278,13 +279,24 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
   const handleDownloadPdf = async () => {
     if (!activeCaseId) { setFeedback('Open a saved report first.'); return; }
+    if (isDownloadingPdf) return;
+    setIsDownloadingPdf(true);
+    setFeedback('');
     try {
       const pdf = await pathologyApi.downloadReportPdf(activeCaseId);
       const url = URL.createObjectURL(pdf);
       const link = document.createElement('a');
-      link.href = url; link.download = 'lab-report.pdf'; document.body.appendChild(link); link.click(); link.remove();
+      link.href = url;
+      link.download = `${(patientData.bpc || 'lab-report').replace(/[^a-zA-Z0-9_-]/g, '_')}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
       setTimeout(() => URL.revokeObjectURL(url), 60000);
-    } catch { setFeedback('Could not download the report PDF.'); }
+    } catch (err: any) {
+      setFeedback(err?.message || 'Could not download the report PDF.');
+    } finally {
+      setIsDownloadingPdf(false);
+    }
   };
 
   const handleWhatsAppShare = async () => {
@@ -615,6 +627,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             <button
               type="button"
               onClick={handleDownloadPdf}
+              disabled={isDownloadingPdf || reportLoadState !== 'ready'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -626,11 +639,12 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 color: '#334155',
                 fontSize: '12px',
                 fontWeight: 600,
-                cursor: 'pointer',
+                cursor: isDownloadingPdf ? 'wait' : 'pointer',
+                opacity: isDownloadingPdf ? 0.7 : 1,
               }}
             >
-              <Download size={14} />
-              <span>PDF</span>
+              {isDownloadingPdf ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />}
+              <span>{isDownloadingPdf ? 'Downloading...' : 'PDF'}</span>
             </button>
 
             {/* WhatsApp Share Button */}
@@ -980,6 +994,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                     (ts?.printFromNewPage && pIdx > 0) ||
                     (printLayoutSettings.printCategoriesFromNewPage && categoryChanged);
 
+                  const keepPanelTogether = ts?.keepInSamePage !== false && panel.parameters.length <= 10;
+
                   return (
                     <div
                       key={pIdx}
@@ -987,8 +1003,8 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         marginBottom: '16px',
                         pageBreakBefore: breakBefore ? 'always' : undefined,
                         breakBefore: breakBefore ? 'page' : undefined,
-                        pageBreakInside: ts?.keepInSamePage !== false ? 'avoid' : undefined,
-                        breakInside: ts?.keepInSamePage !== false ? 'avoid' : undefined,
+                        pageBreakInside: keepPanelTogether ? 'avoid' : undefined,
+                        breakInside: keepPanelTogether ? 'avoid' : undefined,
                         pageBreakAfter: ts?.pageBreakAfter ? 'always' : undefined,
                         breakAfter: ts?.pageBreakAfter ? 'page' : undefined,
                       }}
