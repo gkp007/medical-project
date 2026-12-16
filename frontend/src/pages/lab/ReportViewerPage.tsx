@@ -859,46 +859,56 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           );
         })()}
 
-        {/* PATIENT DEMOGRAPHICS HEADER: Version 1 (Classic 2-Column) vs Version 2 (Modern 4-Column) */}
+        {/* PATIENT DEMOGRAPHICS HEADER: Version 1 (Boxed 3-col with Barcode on Right) vs Version 2 (Horizontal borders + vertical dividers + Bold Name + Barcode in Middle) */}
         {reportVersion === 'Version 1' ? (
-          <div style={{ border: '1px solid #0f172a', padding: '10px 14px', marginBottom: '14px', backgroundColor: '#fafafa', fontSize: '12px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+          <div style={{ border: '1px solid #0f172a', padding: '10px 14px', marginBottom: '14px', backgroundColor: '#ffffff', fontSize: '11.5px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.35fr 1.05fr 0.9fr', gap: '12px', alignItems: 'center' }}>
               <div>
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Patient Name</span>
-                  <span style={{ fontWeight: 900, color: '#0f172a' }}>: {patientData.name}</span>
+                  <span style={{ color: '#334155', minWidth: '88px' }}>Patient Name:</span>
+                  <span style={{ color: '#0f172a' }}>{patientData.name}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Age / Sex</span>
-                  <span style={{ fontWeight: 600 }}>: {patientData.ageSex}</span>
+                  <span style={{ color: '#334155', minWidth: '88px' }}>Age / Sex:</span>
+                  <span>{patientData.ageSex}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Referred By</span>
-                  <span style={{ fontWeight: 600 }}>: {patientData.doctor}</span>
+                  <span style={{ color: '#334155', minWidth: '88px' }}>Referred By:</span>
+                  <span>{patientData.doctor}</span>
                 </div>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Reg. No.</span>
-                  <span style={{ fontWeight: 800 }}>: #{patientData.bpc}</span>
+                  <span style={{ color: '#334155', minWidth: '88px' }}>{clinic?.regNoAlias || 'BPC'}</span>
+                  <span>{patientData.bpc}</span>
                 </div>
               </div>
               <div>
-                <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                  <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Sample Type</span>
-                  <span style={{ fontWeight: 600 }}>: {patientData.sampleType || 'Not specified'}</span>
-                </div>
                 {showTat && (
                   <>
                     <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Collected On</span>
-                      <span>: {patientData.collectedDate}</span>
+                      <span style={{ color: '#334155', minWidth: '82px' }}>Registered On:</span>
+                      <span>{patientData.regDate}</span>
                     </div>
                     <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
-                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Received On</span>
-                      <span>: {patientData.receivedDate}</span>
+                      <span style={{ color: '#334155', minWidth: '82px' }}>Collected On:</span>
+                      <span>{patientData.collectedDate}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: '6px', marginBottom: '3px' }}>
+                      <span style={{ color: '#334155', minWidth: '82px' }}>Received On:</span>
+                      <span>{patientData.receivedDate}</span>
                     </div>
                     <div style={{ display: 'flex', gap: '6px' }}>
-                      <span style={{ color: '#475569', minWidth: '95px', fontWeight: 700 }}>Reported On</span>
-                      <span>: {patientData.reportedDate}</span>
+                      <span style={{ color: '#334155', minWidth: '82px' }}>Reported On:</span>
+                      <span>{patientData.reportedDate}</span>
+                    </div>
+                  </>
+                )}
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
+                {showBarcode && (
+                  <>
+                    <BarcodeSvg value={patientData.bpc || '0000'} width={125} height={32} />
+                    <div style={{ fontSize: '10px', fontWeight: 700, color: '#0f172a', marginTop: '2px', letterSpacing: '0.06em' }}>
+                      {patientData.bpc}
                     </div>
                   </>
                 )}
@@ -909,7 +919,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
         <div style={{ borderBottom: '2px solid #0f172a', borderTop: withLetterhead ? 'none' : '2px solid #0f172a', paddingBottom: '12px', paddingTop: withLetterhead ? '0' : '8px', marginBottom: '14px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.9fr 1.1fr 0.6fr', gap: '10px', alignItems: 'start', fontSize: '12px' }}>
             {/* Col 1: Patient Details */}
-            <div>
+            <div style={{ borderRight: '1px solid #e2e8f0', paddingRight: '10px' }}>
               <div style={{ fontSize: '16px', fontWeight: 900, color: '#0f172a', marginBottom: '5px' }}>
                 {patientData.name}
               </div>
@@ -1017,33 +1027,44 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         {panel.panelName}
                       </div>
 
-                      {/* Table: Version 1 (4-col Classic) vs Version 2 (5-col Modern) */}
-                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px', border: reportVersion === 'Version 1' ? '1px solid #cbd5e1' : 'none' }}>
+                      {/* Table: Version 1 (Horizontal header lines, Title Case) vs Version 2 (Full-bordered header box, ALL CAPS) */}
+                      <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '11px', marginBottom: '12px' }}>
                         <thead>
-                          {reportVersion === 'Version 1' ? (
-                            <tr style={{ backgroundColor: '#f1f5f9', borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', textAlign: 'left' }}>
-                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '44%', borderRight: '1px solid #e2e8f0' }}>INVESTIGATION</th>
-                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '20%', borderRight: '1px solid #e2e8f0' }}>RESULT</th>
-                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '14%', borderRight: '1px solid #e2e8f0' }}>UNIT</th>
-                              <th style={{ padding: '6px 8px', fontWeight: 800, width: '22%' }}>NORMAL RANGE</th>
-                            </tr>
-                          ) : (
-                            <tr style={{ borderTop: '1.5px solid #0f172a', borderBottom: '1.5px solid #0f172a', backgroundColor: '#ffffff', textAlign: 'left' }}>
-                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
-                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
-                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
-                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
-                              <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
-                            </tr>
-                          )}
+                          <tr
+                            style={{
+                              borderTop: '1.5px solid #0f172a',
+                              borderBottom: '1.5px solid #0f172a',
+                              borderLeft: reportVersion === 'Version 2' ? '1.5px solid #0f172a' : 'none',
+                              borderRight: reportVersion === 'Version 2' ? '1.5px solid #0f172a' : 'none',
+                              backgroundColor: '#ffffff',
+                              textAlign: 'left',
+                            }}
+                          >
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '42%' }}>TEST</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '8%', textAlign: 'center' }}>FLAG</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>VALUE</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '14%' }}>UNIT</th>
+                            <th style={{ padding: '5px 6px', fontWeight: 800, width: '18%' }}>REFERENCE</th>
+                          </tr>
                         </thead>
                         <tbody>
                           {panel.parameters.map((param, idx) => {
                             if (param.isHeader) {
                               return (
-                                <tr key={idx} style={{ backgroundColor: reportVersion === 'Version 1' ? '#f8fafc' : '#ffffff' }}>
-                                  <td colSpan={reportVersion === 'Version 1' ? 4 : 5} style={{ padding: '7px 6px 3px 6px', fontWeight: 800, color: '#0f172a', fontSize: '11px' }}>
-                                    {param.name}
+                                <tr key={idx} style={{ backgroundColor: '#ffffff' }}>
+                                  <td
+                                    colSpan={5}
+                                    style={{
+                                      padding: '7px 6px 3px 6px',
+                                      fontWeight: 800,
+                                      color: '#0f172a',
+                                      fontSize: '11px',
+                                      textTransform: reportVersion === 'Version 2' ? 'uppercase' : 'none',
+                                    }}
+                                  >
+                                    {reportVersion === 'Version 1' && param.name === param.name.toUpperCase()
+                                      ? param.name.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())
+                                      : param.name}
                                   </td>
                                 </tr>
                               );
@@ -1057,22 +1078,33 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
                             if (reportVersion === 'Version 1') {
                               return (
-                                <tr key={idx} style={{ borderBottom: '1px solid #cbd5e1', backgroundColor: '#ffffff' }}>
-                                  <td style={{ padding: '5px 8px', paddingLeft: param.isSubtest ? '20px' : '8px', color: '#0f172a', fontWeight: param.isSubtest ? 500 : 700, borderRight: '1px solid #e2e8f0' }}>
-                                    <div>{param.name}</div>
+                                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff' }}>
+                                  <td style={{ padding: '5px 6px', paddingLeft: param.isSubtest ? '18px' : '6px', color: '#0f172a', fontWeight: param.isSubtest ? 400 : 600 }}>
+                                    <div>
+                                      {param.name === param.name.toUpperCase()
+                                        ? param.name.toLowerCase().replace(/\b\w/g, (c: string) => c.toUpperCase())
+                                        : param.name}
+                                    </div>
                                     {param.remark && (
                                       <div style={{ fontSize: '10px', fontWeight: 400, fontStyle: 'italic', color: '#475569', marginTop: '2px' }}>
                                         Remarks: {param.remark}
                                       </div>
                                     )}
                                   </td>
-                                  <td style={{ padding: '5px 8px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 600, color: (param.isAbnormal && highlightAbnormal) ? flagColor : '#1e293b', borderRight: '1px solid #e2e8f0' }}>
-                                    {param.observed} {isHighOrLow ? `${flagArrow} (${param.flag})` : ''}
+                                  <td style={{ padding: '5px 6px', textAlign: 'center', fontWeight: 800, fontSize: '11px', color: flagColor }}>
+                                    {isHighOrLow ? (
+                                      <span style={{ color: flagColor }}>
+                                        {param.flag} {flagArrow}
+                                      </span>
+                                    ) : ''}
                                   </td>
-                                  <td style={{ padding: '5px 8px', color: '#475569', borderRight: '1px solid #e2e8f0' }}>
+                                  <td style={{ padding: '5px 6px', fontWeight: (param.isAbnormal && highlightAbnormal) ? 800 : 400, color: (param.isAbnormal && highlightAbnormal) ? flagColor : '#1e293b' }}>
+                                    {param.observed}
+                                  </td>
+                                  <td style={{ padding: '5px 6px', color: '#475569' }}>
                                     {param.unit}
                                   </td>
-                                  <td style={{ padding: '5px 8px', color: '#475569', fontWeight: 500 }}>
+                                  <td style={{ padding: '5px 6px', color: '#475569', fontWeight: 400 }}>
                                     {param.reference}
                                   </td>
                                 </tr>
@@ -1133,7 +1165,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         const plain = String(rawPanelInterp || '').replace(/<[^>]*>/g, '').trim();
                         if (!plain) return null;
                         return (
-                          <div style={{ marginTop: '8px', padding: '8px 10px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
+                          <div style={{ marginTop: '8px', padding: reportVersion === 'Version 1' ? '6px 2px' : '8px 10px', backgroundColor: reportVersion === 'Version 1' ? '#ffffff' : '#f8fafc', borderRadius: '4px', border: reportVersion === 'Version 1' ? 'none' : '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
                             <strong style={{ display: 'block', marginBottom: '3px', color: '#0f172a', fontWeight: 800 }}>
                               Clinical Interpretation:
                             </strong>
@@ -1171,7 +1203,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                 visiblePanels.every((p) => !p.defaultInterpretation) &&
                 interpretation &&
                 !shouldSkipInterpretation && (
-                <div style={{ marginTop: '12px', padding: '10px 12px', backgroundColor: '#f8fafc', borderRadius: '4px', border: '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
+                <div style={{ marginTop: '12px', padding: reportVersion === 'Version 1' ? '6px 2px' : '10px 12px', backgroundColor: reportVersion === 'Version 1' ? '#ffffff' : '#f8fafc', borderRadius: '4px', border: reportVersion === 'Version 1' ? 'none' : '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
                   <strong style={{ display: 'block', marginBottom: '4px', color: '#0f172a', fontWeight: 800 }}>
                     Clinical Interpretation:
                   </strong>
@@ -1187,7 +1219,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
         {/* Centered End Marker */}
         <div style={{ textAlign: 'center', fontSize: '11px', fontWeight: 600, color: '#64748b', margin: '24px 0 28px 0', letterSpacing: '0.05em' }}>
-          {reportVersion === 'Version 1' ? '** END OF REPORT **' : '~~~ End of report ~~~'}
+          ~~~ End of report ~~~
         </div>
 
         {showSignatures && isAuthorized && (
