@@ -1584,8 +1584,12 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
     }
   };
 
+  const [isMarkingFinal, setIsMarkingFinal] = useState(false);
+
   const handleMarkFinal = async () => {
     if (!caseId) { showToast('Cannot mark final without a case.'); return; }
+    if (isMarkingFinal || isSavingDraft) return;
+    setIsMarkingFinal(true);
     try {
       const { serializedParams, printSettingsPayload, combinedInterpretation } = buildSavePayload();
       const saved = await saveDraftWithTimestamps(serializedParams, printSettingsPayload, combinedInterpretation);
@@ -1598,6 +1602,8 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
       if (contextChanged) window.location.reload();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not mark the report final. Please try again.');
+    } finally {
+      setIsMarkingFinal(false);
     }
   };
 
@@ -2655,12 +2661,22 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           <button
             type="button"
             className="btn btn-secondary"
-            disabled={readyCaseId !== caseId || status === 'Signed off'}
+            disabled={readyCaseId !== caseId || status === 'Signed off' || isMarkingFinal || isSavingDraft}
             onClick={handleMarkFinal}
-            style={{ padding: '8px 16px', fontSize: '13px', display: 'flex', alignItems: 'center', gap: '6px', color: '#0284c7', borderColor: '#0284c7' }}
+            style={{
+              padding: '8px 16px',
+              fontSize: '13px',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              color: status === 'Final' ? '#0369a1' : '#0284c7',
+              borderColor: '#0284c7',
+              backgroundColor: status === 'Final' ? '#e0f2fe' : undefined,
+              fontWeight: status === 'Final' ? 700 : 600,
+            }}
           >
             <CheckCircle2 size={15} />
-            <span>Mark Final</span>
+            <span>{isMarkingFinal ? 'Finalizing...' : status === 'Final' ? 'Finalized ✓' : 'Mark Final'}</span>
           </button>
           <button
             type="button"
