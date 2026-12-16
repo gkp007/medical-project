@@ -97,6 +97,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [orientation, setOrientation] = useState<'Portrait' | 'Landscape'>('Portrait');
   const [clinicLogo, setClinicLogo] = useState<string | null>(null);
   const [regNoAlias, setRegNoAlias] = useState('BPC');
+  const [patientUhid, setPatientUhid] = useState('');
   const [prePrintedLetterhead, setPrePrintedLetterhead] = useState(false);
   const [letterheadMargins, setLetterheadMargins] = useState({
     headerCm: 3.6,
@@ -233,6 +234,7 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
         if (res?.success && res.data) {
           const c = res.data;
           setBillNumber(c.billNumber || c.dailyCode || '');
+          setPatientUhid(c.uhid || c.patient?.uhid || '');
           setCaseModality((c.modality || 'LAB').toUpperCase());
           setBillDate(new Date(c.createdAt).toLocaleDateString('en-GB'));
 
@@ -809,6 +811,12 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                         <strong style={{ color: '#0f172a' }}>Age / Sex: </strong>
                         <span>{patient.ageYears} YRS / {sexDisplay}</span>
                       </div>
+                      {patientUhid && (
+                        <div>
+                          <strong style={{ color: '#0f172a' }}>UHID: </strong>
+                          <span>{patientUhid}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div style={{ textAlign: 'right' }}>
@@ -919,6 +927,12 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                         <strong style={{ color: '#0f172a' }}>Mobile number : </strong>
                         <span>{patient.mobile || 'Not available'}</span>
                       </div>
+                      {patientUhid && (
+                        <div>
+                          <strong style={{ color: '#0f172a' }}>UHID : </strong>
+                          <span>{patientUhid}</span>
+                        </div>
+                      )}
                     </div>
 
                     <div>

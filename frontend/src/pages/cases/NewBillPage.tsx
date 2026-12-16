@@ -185,6 +185,9 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [useUhidEnabled, setUseUhidEnabled] = useState(true);
   const [uhidLookupLoading, setUhidLookupLoading] = useState(false);
+  const [uhidSuggestions, setUhidSuggestions] = useState<any[]>([]);
+  const [isUhidDropdownOpen, setIsUhidDropdownOpen] = useState(false);
+  const uhidPickerRef = useRef<HTMLDivElement>(null);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToastType(type);
@@ -198,10 +201,51 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) {
         setIsPickerOpen(false);
       }
+      if (uhidPickerRef.current && !uhidPickerRef.current.contains(e.target as Node)) {
+        setIsUhidDropdownOpen(false);
+      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
+
+  // Debounced UHID suggestions as user types
+  useEffect(() => {
+    if (!useUhidEnabled || selectedPatientId) {
+      setUhidSuggestions([]);
+      setIsUhidDropdownOpen(false);
+      return;
+    }
+    const q = uhid.trim();
+    if (q.length < 2) {
+      setUhidSuggestions([]);
+      setIsUhidDropdownOpen(false);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await patientApi.listPatients({ search: q, limit: 8 });
+        if (cancelled) return;
+        const rows = res?.data?.patients || res?.data || [];
+        const lower = q.toLowerCase();
+        const matches = Array.isArray(rows)
+          ? rows.filter((p: any) => String(p.uhid || '').toLowerCase().includes(lower))
+          : [];
+        setUhidSuggestions(matches);
+        setIsUhidDropdownOpen(matches.length > 0);
+      } catch {
+        if (!cancelled) {
+          setUhidSuggestions([]);
+          setIsUhidDropdownOpen(false);
+        }
+      }
+    }, 220);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [uhid, useUhidEnabled, selectedPatientId]);
 
   // Load returning patient from localStorage if navigated from PatientsPage
   useEffect(() => {
@@ -940,7 +984,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
 
             {/* Optional Manual UHID (when Use UHID is enabled in Setup Guide) */}
             {useUhidEnabled && (
-              <div style={{ marginBottom: 'var(--space-3)', maxWidth: '300px' }}>
+              <div ref={uhidPickerRef} style={{ marginBottom: 'var(--space-3)', maxWidth: '300px', position: 'relative' }}>
                 <label className="form-label" htmlFor="bill-uhid-input">UHID</label>
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
                   <input
@@ -949,6 +993,9 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                     className="input-control"
                     placeholder="Enter UHID (optional)"
                     value={uhid}
+                    onFocus={() => {
+                      if (uhidSuggestions.length > 0 && !selectedPatientId) setIsUhidDropdownOpen(true);
+                    }}
                     onChange={(e) => {
                       setUhid(e.target.value);
                       if (selectedPatientId) setSelectedPatientId(undefined);
@@ -983,6 +1030,55 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                     {uhidLookupLoading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
                   </button>
                 </div>
+                {isUhidDropdownOpen && uhidSuggestions.length > 0 && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '100%',
+                      left: 0,
+                      right: 0,
+                      marginTop: '4px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '8px',
+                      boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                      zIndex: 40,
+                      maxHeight: '220px',
+                      overflowY: 'auto',
+                    }}
+                  >
+                    {uhidSuggestions.map((p: any) => (
+                      <button
+                        key={p.id}
+                        type="button"
+                        onClick={() => {
+                          applySelectedPatient(p);
+                          setIsUhidDropdownOpen(false);
+                        }}
+                        style={{
+                          width: '100%',
+                          textAlign: 'left',
+                          padding: '8px 12px',
+                          border: 'none',
+                          borderBottom: '1px solid #f1f5f9',
+                          backgroundColor: '#ffffff',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '2px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' }}>
+                          <strong style={{ color: '#0284c7', fontFamily: 'monospace' }}>{p.uhid}</strong>
+                          <span style={{ color: '#64748b', fontSize: '11px' }}>{p.mobile || 'No mobile'}</span>
+                        </div>
+                        <div style={{ fontSize: '12px', color: '#0f172a', fontWeight: 500 }}>
+                          {p.prefix ? `${p.prefix} ` : ''}{p.fullName} ({p.ageYears ?? p.age ?? 0} {p.ageUnit || 'Y'} / {p.gender || 'M'})
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
