@@ -946,7 +946,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                   <input
                     id="bill-uhid-input"
                     type="text"
-                    className="form-input"
+                    className="input-control"
+                    placeholder="Enter UHID (optional)"
                     value={uhid}
                     onChange={(e) => {
                       setUhid(e.target.value);

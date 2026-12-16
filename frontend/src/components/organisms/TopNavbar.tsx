@@ -315,7 +315,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         title="Open Global Omnisearch (Ctrl+K)"
       >
         <Search size={16} color="#64748b" />
-        <span style={{ flex: 1, color: '#64748b' }}>Search patients, bill #, mobile, test...</span>
+        <span style={{ flex: 1, color: '#64748b' }}>Search</span>
         <kbd
           style={{
             fontSize: '11px',
