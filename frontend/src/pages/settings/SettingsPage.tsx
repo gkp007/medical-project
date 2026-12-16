@@ -5,7 +5,7 @@ import { Input } from '../../components/atoms/Input';
 import { Badge } from '../../components/atoms/Badge';
 import { Building, Sliders, MessageSquare, Barcode, Shield, Lock, CreditCard, Save, Check, Sparkles, Clock, ArrowUpRight, X, QrCode, FileCheck, ClipboardCheck, ShieldAlert, Star } from 'lucide-react';
 import { subscriptionApi, settingsApi } from '../../services/api';
-import { ALL_LABSMART_TESTS } from '../manage/allLabsmartTestsData';
+import { ProofreadModule } from '../../components/onboarding/ProofreadModule';
 
 const INDIAN_STATES = [
   'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
@@ -906,79 +906,10 @@ export const SettingsPage: React.FC = () => {
             </Card>
           )}
 
-          {/* Submodule 9: Proofread Normal Ranges */}
+          {/* Submodule 9: Proofread Normal Ranges (Live DB-backed) */}
           {activeTab === 'proofread' && (
             <Card title="Proofread Normal Values & Reference Ranges">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  {['Haematology', 'Biochemistry', 'Serology & Immunology', 'Clinical Pathology', 'Endocrinology', 'Microbiology'].map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setProofreadCategory(cat)}
-                      style={{
-                        padding: '5px 12px',
-                        borderRadius: '16px',
-                        fontSize: '12px',
-                        fontWeight: 600,
-                        border: proofreadCategory === cat ? '1px solid #0284c7' : '1px solid #cbd5e1',
-                        backgroundColor: proofreadCategory === cat ? '#0284c7' : '#ffffff',
-                        color: proofreadCategory === cat ? '#ffffff' : '#475569',
-                        cursor: 'pointer',
-                      }}
-                    >
-                      {cat}
-                    </button>
-                  ))}
-                </div>
-                <Input
-                  placeholder="Search test name in category..."
-                  value={proofreadSearch}
-                  onChange={(e) => setProofreadSearch(e.target.value)}
-                />
-                <div className="table-container" style={{ maxHeight: '420px', overflowY: 'auto' }}>
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Test</th>
-                        <th>Unit</th>
-                        <th>Reference Range</th>
-                        <th style={{ textAlign: 'right' }}>Action</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {ALL_LABSMART_TESTS.filter(
-                        (t) =>
-                          t.category === proofreadCategory &&
-                          (!proofreadSearch.trim() || t.name.toLowerCase().includes(proofreadSearch.toLowerCase()))
-                      ).map((t) => (
-                        <tr key={t.id}>
-                          <td className="table-cell-bold">{t.name}</td>
-                          <td>{t.unit || '—'}</td>
-                          <td style={{ fontSize: '12px', color: '#475569' }}>
-                            {t.normalValues?.ranges?.[0]?.displayRange ||
-                              t.normalValues?.textualNormal ||
-                              (t.parameters && t.parameters.length > 0 ? `${t.parameters.length} parameters` : '—')}
-                          </td>
-                          <td style={{ textAlign: 'right' }}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                localStorage.setItem('labsmart_active_test_id', t.id);
-                                window.history.pushState({}, '', `/37749971/lab_tests/${t.id}`);
-                                window.dispatchEvent(new PopStateEvent('popstate'));
-                              }}
-                              style={{ background: 'none', border: 'none', color: '#2563eb', fontWeight: 600, cursor: 'pointer', fontSize: '12px' }}
-                            >
-                              Edit normal values
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+              <ProofreadModule onNotify={showToast} />
             </Card>
           )}
 

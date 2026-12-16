@@ -10,6 +10,7 @@ import { CasesLedgerPage } from './pages/cases/CasesLedgerPage';
 import { EnterResultsPage } from './pages/lab/EnterResultsPage';
 import { ReportViewerPage } from './pages/lab/ReportViewerPage';
 import { SettingsPage } from './pages/settings/SettingsPage';
+import { SetupGuideShell, OnboardingStepId } from './components/onboarding/SetupGuideShell';
 
 // Business Pages
 import { DailyBusinessPage } from './pages/business/DailyBusinessPage';
@@ -132,6 +133,7 @@ const screenToPath: Record<string, string> = {
   landing: '/',
   login: '/login',
   dashboard: '/dashboard',
+  getting_started: '/onboarding/kyc',
   daily_business: '/business/daily',
   expenses: '/business/expenses',
   due_reports: '/business/due-reports',
@@ -183,6 +185,12 @@ const screenToPath: Record<string, string> = {
 // Path mapping helper for exact and dynamic LIS routes
 const resolvePathToScreen = (rawPath: string): { screen: string; caseId?: string } => {
   const path = rawPath.replace(/\/$/, '') || '/';
+
+  // Match Labsmart onboarding routes: /:orgId/onboarding/:step or /onboarding/:step
+  const onboardingMatch = path.match(/(?:\/\d+)?\/onboarding\/([^/]+)/i);
+  if (onboardingMatch) {
+    return { screen: 'getting_started' };
+  }
 
   // Match Labsmart interpretations routes: /:orgId/interpretations_library or /interpretations_library
   if (path.match(/(?:\/\d+)?\/interpretations_library/i)) {
@@ -459,38 +467,22 @@ export function App() {
           />
         );
 
-      case 'getting_started':
+      case 'getting_started': {
+        const match = window.location.pathname.match(/(?:\/\d+)?\/onboarding\/([^/]+)/i);
+        const rawStep = (match?.[1] || 'kyc').toLowerCase() as OnboardingStepId;
+        const validSteps: OnboardingStepId[] = [
+          'kyc', 'centre_details', 'ratelist', 'letterhead', 'build_google_review',
+          'sms_setting', 'sample_tracking', 'panels', 'proofread', 'lab_policy',
+        ];
+        const initialStep = validSteps.includes(rawStep) ? rawStep : 'kyc';
         return (
-          <div style={{ maxWidth: '1000px', margin: '0 auto' }}>
-            <h2 className="h1-title" style={{ marginBottom: '8px' }}>Getting Started with Labsmart</h2>
-            <p className="text-muted" style={{ marginBottom: '24px' }}>
-              Welcome to Labsmart LIS Cloud Edition. Follow these 4 quick steps to configure your laboratory.
-            </p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-              {[
-                { title: '1. Configure Laboratory Profile & Letterhead', desc: 'Add clinic address, registration number, and custom letterhead margins.', completed: true, action: 'Edit Setup', target: 'settings' },
-                { title: '2. Register Referring Doctors', desc: 'Add local consulting doctors and set referral incentive percentages.', completed: true, action: 'View Doctors', target: 'doctors' },
-                { title: '3. Review Diagnostic Test Database', desc: 'Verify test prices, sample tube containers, and normal ranges for your region.', completed: true, action: 'Open Test Master', target: 'test_master' },
-                { title: '4. Register Your First Patient Bill', desc: 'Create a case, add Complete Blood Count (CBC), and print an invoice receipt.', completed: true, action: 'Create New Bill', target: 'new_bill' },
-              ].map((step, idx) => (
-                <Card key={idx} style={{ padding: '20px' }}>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-                      <CheckCircle2 size={24} color="#15803d" />
-                      <div>
-                        <h3 style={{ fontSize: '15px', fontWeight: 700, margin: 0 }}>{step.title}</h3>
-                        <p className="text-muted" style={{ fontSize: '13px', marginTop: '2px', marginBottom: 0 }}>{step.desc}</p>
-                      </div>
-                    </div>
-                    <Button variant="secondary" size="sm" onClick={() => setActiveScreen(step.target)}>
-                      {step.action}
-                    </Button>
-                  </div>
-                </Card>
-              ))}
-            </div>
-          </div>
+          <SetupGuideShell
+            initialStep={initialStep}
+            onExitOnboarding={() => setActiveScreen('dashboard')}
+            onNavigate={(screen) => setActiveScreen(screen)}
+          />
         );
+      }
 
       // 2. BUSINESS GROUP
       case 'daily_business':

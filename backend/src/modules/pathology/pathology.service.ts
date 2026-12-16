@@ -194,6 +194,7 @@ export class PathologyService {
   static async updateSampleStatus(caseId: string, status: string, rejectionReason?: string) {
     const caseRecord = await prisma.case.findUnique({ where: { id: caseId } });
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
     if (['Signed Off', 'Cancelled', 'Finalized'].includes(caseRecord.reportStatus)) throw new BadRequestError('Sample status cannot be changed after finalization or cancellation.');
 
     const updateData: any = { sampleStatus: status };
@@ -236,6 +237,7 @@ export class PathologyService {
     });
 
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
 
     // Existing saved parameters map
     let savedParams: any[] = [];
@@ -650,6 +652,32 @@ export class PathologyService {
     return { priorReports, activities };
   }
 
+  private static async assertWithinModificationWindow(registeredAt: Date | string) {
+    const setting = await prisma.clinicSetting.findUnique({
+      where: { id: 'clinic_default' },
+      select: { reportModificationWindow: true }
+    });
+    const windowStr = setting?.reportModificationWindow || '1 month';
+    const windowDaysMap: Record<string, number> = {
+      '3 days': 3,
+      '1 week': 7,
+      '15 days': 15,
+      '1 month': 30,
+      '3 months': 90,
+      '1 year': 365,
+      '3 years': 1095,
+      '5 years': 1825,
+    };
+    const days = Math.min(1825, windowDaysMap[windowStr] ?? 30);
+    const createdMs = new Date(registeredAt).getTime();
+    if (!Number.isNaN(createdMs)) {
+      const ageDays = (Date.now() - createdMs) / (1000 * 60 * 60 * 24);
+      if (ageDays > days) {
+        throw new BadRequestError(`Lab policy restricts modifying reports older than ${windowStr} (max 5 years).`);
+      }
+    }
+  }
+
   static async saveResults(caseId: string, inputParameters: any[], interpretation?: string, printSettings?: any, actor?: { id: string; username: string }, timestamps?: unknown) {
     const timestampChanges: Partial<Record<'collectedAt' | 'receivedAt' | 'reportedAt', Date | null>> = {};
     if (timestamps !== undefined) {
@@ -669,6 +697,7 @@ export class PathologyService {
     if (worksheet.case.isAuthorized) {
       throw new BadRequestError('Cannot modify results for a report that has already been signed off by a pathologist.');
     }
+    await this.assertWithinModificationWindow(worksheet.case.registeredAt);
 
     // Flatten all parameters from worksheet tests for dependency resolution
     const allWorksheetParams: any[] = [];
@@ -928,6 +957,7 @@ export class PathologyService {
 
   static async markFinal(caseId: string, actor?: { id: string; username: string }) {
     const worksheet = await this.getResultsWorksheet(caseId);
+    await this.assertWithinModificationWindow(worksheet.case.registeredAt);
     if (worksheet.tests.some(test => test.missingMembers.length)) throw new BadRequestError('Panel or package members are missing parameter definitions; configure them and refresh the bill before finalizing.');
     if (worksheet.tests.some(test => test.snapshotNeedsSave)) throw new BadRequestError('Save the refreshed panel or package results before finalizing.');
     if (worksheet.tests.some(test => test.parameters.some((p: any) => p.unitConflict))) throw new BadRequestError('Review and save changed result units before finalizing.');
@@ -954,6 +984,7 @@ export class PathologyService {
     });
 
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
 
     if (!caseRecord.clinicalResult || caseRecord.clinicalResult.isAuthorized || caseRecord.reportStatus === 'Cancelled') {
       throw new BadRequestError('A saved, unsigned report is required for sign-off.');
@@ -1108,6 +1139,7 @@ export class PathologyService {
     ]);
 
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
 
     let parameters: any[] = [];
     if (caseRecord.clinicalResult?.parameterValues) {
@@ -1176,6 +1208,7 @@ export class PathologyService {
     });
 
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
 
     const barcodeBase64 = await BarcodeService.generateBarcodeBase64(
       caseRecord.billNumber,
@@ -1303,6 +1336,7 @@ export class PathologyService {
     });
 
     if (!caseRecord) throw new NotFoundError('Case not found');
+    await this.assertWithinModificationWindow(caseRecord.createdAt);
     const recipient = customEmail || caseRecord.patient.email;
     if (!recipient) throw new BadRequestError('No recipient email available for patient');
     if (!caseRecord.clinicalResult?.isAuthorized) throw new BadRequestError('Only authorized reports can be emailed.');

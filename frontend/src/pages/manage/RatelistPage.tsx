@@ -65,7 +65,11 @@ const DEFAULT_RATELIST: RatelistEntry[] = [
   { id: 'r28', name: 'Widal Test (Slide Method)', code: 'WIDAL_SLIDE', entryType: 'Test', department: 'Serology', fee: 100, revenueShare: 20, forGender: 'Both', status: 'active' },
 ];
 
-export const RatelistPage: React.FC = () => {
+export interface RatelistPageProps {
+  onNavigate?: (screen: string) => void;
+}
+
+export const RatelistPage: React.FC<RatelistPageProps> = ({ onNavigate }) => {
   const [entries, setEntries] = useState<RatelistEntry[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState<'active' | 'inactive'>('active');
@@ -75,6 +79,7 @@ export const RatelistPage: React.FC = () => {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isAddSourceModalOpen, setIsAddSourceModalOpen] = useState(false);
 
   // New item modal form state
   const [newName, setNewName] = useState('');
@@ -296,10 +301,21 @@ export const RatelistPage: React.FC = () => {
             variant="primary"
             size="sm"
             icon={<Plus size={14} />}
-            onClick={() => setIsNewModalOpen(true)}
+            onClick={() => setIsAddSourceModalOpen(true)}
             style={{ backgroundColor: '#2563eb' }}
           >
             Add New
+          </Button>
+
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              setNewType('Bill only');
+              setIsNewModalOpen(true);
+            }}
+          >
+            + Add billing only entry
           </Button>
 
           <Button
@@ -610,6 +626,7 @@ export const RatelistPage: React.FC = () => {
                 {/* For Gender Dropdown */}
                 <td style={{ padding: '10px 16px' }}>
                   <select
+                    tabIndex={-1}
                     value={row.forGender}
                     onChange={(e) => handleUpdateGender(row.id, e.target.value as any)}
                     style={{
@@ -634,6 +651,7 @@ export const RatelistPage: React.FC = () => {
                 <td style={{ padding: '10px 16px', textAlign: 'center' }}>
                   <button
                     type="button"
+                    tabIndex={-1}
                     onClick={() => handleToggleStatus(row.id)}
                     style={{
                       border: 'none',
@@ -660,6 +678,42 @@ export const RatelistPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+
+      {/* Labsmart 3-Source Add New Entry Guide Modal */}
+      <Modal
+        isOpen={isAddSourceModalOpen}
+        onClose={() => setIsAddSourceModalOpen(false)}
+        title="Add new entry to lab ratelist"
+        size="md"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {[
+            { title: 'Packages', desc: 'Add health checkup packages to ratelist', linkLabel: 'Add new from packages page', target: 'packages' },
+            { title: 'Panels', desc: 'Add multi-test panels (CBC, LFT, KFT, etc.) to ratelist', linkLabel: 'Add new from panels page', target: 'test_panels' },
+            { title: 'Tests', desc: 'Add individual tests from test database to ratelist', linkLabel: 'Add new from test database page', target: 'test_master' },
+          ].map((item) => (
+            <div key={item.title} style={{ padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: '8px', backgroundColor: '#f8fafc', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px' }}>
+              <div>
+                <div style={{ fontSize: '14px', fontWeight: 700, color: '#0f172a' }}>{item.title}</div>
+                <div style={{ fontSize: '12px', color: '#64748b' }}>{item.desc}</div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsAddSourceModalOpen(false);
+                  onNavigate?.(item.target);
+                }}
+                style={{ border: 'none', background: 'none', color: '#2563eb', fontSize: '12px', fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              >
+                {item.linkLabel} →
+              </button>
+            </div>
+          ))}
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
+            <Button variant="secondary" onClick={() => setIsAddSourceModalOpen(false)}>Close modal</Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Modal to Add New Ratelist Entry */}
       <Modal

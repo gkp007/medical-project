@@ -514,6 +514,10 @@ model ClinicSetting {
   kycOwnerMobile           String?
   kycDocsNote              String?
   googleReviewUrl          String?
+  onboardingState          String?
+  kycDocuments             String?
+  letterheadConfig         String?
+  smsSettings              String?
 
   updatedAt           DateTime @updatedAt
 }

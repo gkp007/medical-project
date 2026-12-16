@@ -633,9 +633,23 @@ export class MasterService {
   }
 
   static async updateClinicSettings(data: any) {
+    const allowedKeys = [
+      'clinicName', 'tagline', 'registrationNo', 'nablAccreditationNo', 'phone', 'email',
+      'address', 'gstin', 'headerMarginMm', 'footerMarginMm', 'leftMarginMm', 'rightMarginMm',
+      'watermarkEnabled', 'qrCodeEnabled', 'smsSenderId', 'dltPrincipalId', 'allowedIp',
+      'ipLockdownEnabled', 'monthlyTarget', 'logoUrl', 'stampUrl', 'smtpHost', 'smtpPort',
+      'smtpUser', 'smtpPassword', 'smtpSenderName', 'smtpSenderEmail', 'addressLine2',
+      'city', 'postalCode', 'stateName', 'enabledCaseTypes', 'regNoAlias', 'regNoStart',
+      'useUhid', 'reportModificationWindow', 'kycOwnerName', 'kycOwnerMobile', 'kycDocsNote',
+      'googleReviewUrl', 'onboardingState', 'kycDocuments', 'letterheadConfig', 'smsSettings'
+    ];
+    const sanitized: Record<string, any> = {};
+    for (const key of allowedKeys) {
+      if (data[key] !== undefined) sanitized[key] = data[key];
+    }
     return prisma.clinicSetting.update({
       where: { id: 'clinic_default' },
-      data
+      data: sanitized
     });
   }
 
