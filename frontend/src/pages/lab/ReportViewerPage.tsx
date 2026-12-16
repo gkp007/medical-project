@@ -766,23 +766,48 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
         )}
 
         {/* CLINIC OFFICIAL LETTERHEAD HEADER (Rendered when withLetterhead = true) */}
-        {withLetterhead && (
-          <div style={{ borderBottom: '2px solid #0f172a', paddingBottom: '14px', marginBottom: '14px' }}>
-            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
-              <div>
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', textTransform: 'uppercase' }}>
-                  {clinic?.clinicName || 'Laboratory report'}
-                </h2>
-                <p style={{ margin: '2px 0 0', fontSize: '11px', fontWeight: 600, color: '#0284c7' }}>
-                  {clinic?.tagline || ''}
-                </p>
-                <p style={{ margin: '3px 0 0', fontSize: '10px', color: '#475569' }}>
-                  {[clinic?.address, clinic?.addressLine2, clinic?.city, clinic?.stateName, clinic?.postalCode, clinic?.phone, clinic?.email].filter(Boolean).join(' • ')}
-                </p>
+        {withLetterhead && (() => {
+          let lhCfg: any = {};
+          try {
+            lhCfg = clinic?.letterheadConfig ? JSON.parse(clinic.letterheadConfig) : {};
+          } catch {}
+          const lhImage = lhCfg.imageUrl || clinic?.logoUrl || '';
+          const lhHeaderCm = Number(lhCfg.headerHeightCm || (clinic?.headerMarginMm ? clinic.headerMarginMm / 10 : 3.6));
+          if (lhImage) {
+            return (
+              <div style={{ marginBottom: '12px', width: '100%', overflow: 'hidden' }}>
+                <img
+                  src={lhImage}
+                  alt={clinic?.clinicName || 'Laboratory Letterhead'}
+                  style={{
+                    width: '100%',
+                    maxHeight: `${Math.max(90, Math.round(lhHeaderCm * 37.8))}px`,
+                    objectFit: 'cover',
+                    objectPosition: 'top center',
+                    display: 'block',
+                  }}
+                />
+              </div>
+            );
+          }
+          return (
+            <div style={{ borderBottom: '2px solid #0f172a', paddingBottom: '14px', marginBottom: '14px' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', textTransform: 'uppercase' }}>
+                    {clinic?.clinicName || 'Laboratory report'}
+                  </h2>
+                  <p style={{ margin: '2px 0 0', fontSize: '11px', fontWeight: 600, color: '#0284c7' }}>
+                    {clinic?.tagline || ''}
+                  </p>
+                  <p style={{ margin: '3px 0 0', fontSize: '10px', color: '#475569' }}>
+                    {[clinic?.address, clinic?.addressLine2, clinic?.city, clinic?.stateName, clinic?.postalCode, clinic?.phone, clinic?.email].filter(Boolean).join(' • ')}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        )}
+          );
+        })()}
 
         {/* PATIENT DEMOGRAPHICS HEADER: Version 1 (Classic 2-Column) vs Version 2 (Modern 4-Column) */}
         {reportVersion === 'Version 1' ? (

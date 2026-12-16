@@ -6,6 +6,7 @@ import { Badge } from '../../components/atoms/Badge';
 import { Building, Sliders, MessageSquare, Barcode, Shield, Lock, CreditCard, Save, Check, Sparkles, Clock, ArrowUpRight, X, QrCode, FileCheck, ClipboardCheck, ShieldAlert, Star } from 'lucide-react';
 import { subscriptionApi, settingsApi } from '../../services/api';
 import { ProofreadModule } from '../../components/onboarding/ProofreadModule';
+import { LetterheadDesigner } from '../../components/onboarding/LetterheadDesigner';
 
 const INDIAN_STATES = [
   'Andaman and Nicobar Islands', 'Andhra Pradesh', 'Arunachal Pradesh', 'Assam', 'Bihar',
@@ -91,6 +92,7 @@ export const SettingsPage: React.FC = () => {
   const [watermark, setWatermark] = useState<boolean>(true);
 
   // Subscription & Billing State
+  const [rawSettings, setRawSettings] = useState<any>(null);
   const [subscriptionData, setSubscriptionData] = useState<any>(null);
   const [plansList, setPlansList] = useState<any[]>([]);
   const [showUpgradeModal, setShowUpgradeModal] = useState<boolean>(false);
@@ -122,6 +124,7 @@ export const SettingsPage: React.FC = () => {
     settingsApi.getSettings().then((res) => {
       const s = res?.data;
       if (s) {
+        setRawSettings(s);
         if (s.clinicName) setLabName(s.clinicName);
         if (s.registrationNo) setRegNo(s.registrationNo);
         if (s.phone) setPhone(s.phone);
@@ -357,49 +360,11 @@ export const SettingsPage: React.FC = () => {
           {/* Submodule 2: Letterhead Designer */}
           {activeTab === 'letterhead' && (
             <Card title="Letterhead Print Margin & Formatting Designer">
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-                <p className="text-muted" style={{ fontSize: 'var(--font-size-sm)' }}>
-                  Configure top and bottom margins so your lab reports align with pre-printed doctor stationery.
-                </p>
-
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-4)' }}>
-                  <Input
-                    label="Header Top Margin (mm)"
-                    type="number"
-                    value={headerMargin}
-                    onChange={(e) => setHeaderMargin(Number(e.target.value))}
-                    helperText="Space left blank for pre-printed letterhead logo."
-                  />
-                  <Input
-                    label="Footer Bottom Margin (mm)"
-                    type="number"
-                    value={footerMargin}
-                    onChange={(e) => setFooterMargin(Number(e.target.value))}
-                    helperText="Space left blank for signatures and clinic address."
-                  />
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-size-sm)' }}>
-                    <input
-                      type="checkbox"
-                      checked={watermark}
-                      onChange={(e) => setWatermark(e.target.checked)}
-                    />
-                    Print faint center security watermark in background of diagnostic report
-                  </label>
-                  <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 'var(--font-size-sm)' }}>
-                    <input type="checkbox" defaultChecked />
-                    Include dynamic authentication QR code on patient report footer
-                  </label>
-                </div>
-
-                <div>
-                  <Button variant="primary" icon={<Save size={16} />}>
-                    Save Letterhead Settings
-                  </Button>
-                </div>
-              </div>
+              <LetterheadDesigner
+                settings={rawSettings}
+                onSaved={(updated) => setRawSettings(updated)}
+                onNotify={showToast}
+              />
             </Card>
           )}
 
