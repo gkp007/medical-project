@@ -120,10 +120,16 @@ const isQualitativeOrTextTest = (name: string, unit?: string, testType?: string,
   return false;
 };
 
-const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): Array<{ label: string; abnormal?: boolean }> | null => {
+const getQualitativeOptionsForParam = (
+  name: string,
+  testName = '',
+  unit = '',
+  defaultResult = ''
+): Array<{ label: string; abnormal?: boolean }> | null => {
   const n = name.toLowerCase().trim();
   const t = testName.toLowerCase().trim();
   const u = unit.toLowerCase().trim();
+  const d = defaultResult.trim();
   if (/semen/.test(t)) {
     if (/colour|color/.test(n)) {
       return [
@@ -159,9 +165,6 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
       ];
     }
   }
-  if (/mg\/dl|g\/dl|iu\/l|u\/l|%|fl|pg|cumm|mmol|meq|ng\/ml|pg\/ml|µ|ug/.test(u)) {
-    return null;
-  }
   if (/abo group/.test(n)) {
     return [{ label: 'A' }, { label: 'B' }, { label: 'AB' }, { label: 'O' }];
   }
@@ -179,6 +182,12 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
   if (/vdrl|rpr|syphilis/.test(n) || /vdrl|rpr|syphilis/.test(t)) {
     return [{ label: 'Non-Reactive' }, { label: 'Reactive', abnormal: true }];
   }
+  if (/sample\s*type/.test(n)) {
+    return [
+      { label: 'Sputum' }, { label: 'Urine' }, { label: 'Pus' },
+      { label: 'Pleural Fluid' }, { label: 'Ascitic Fluid' }, { label: 'CSF' }, { label: 'Blood' },
+    ];
+  }
   if (/colour|color/.test(n)) {
     return [
       { label: 'Pale Yellow' }, { label: 'Yellow' }, { label: 'Dark Yellow', abnormal: true },
@@ -190,15 +199,18 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
       { label: 'Clear' }, { label: 'Slightly Turbid', abnormal: true }, { label: 'Turbid', abnormal: true },
     ];
   }
+  if (/ph\s*\(reaction\)|^reaction$/.test(n)) {
+    return [{ label: 'Acidic' }, { label: 'Alkaline' }, { label: 'Neutral' }];
+  }
   if (/urine|stool|fluid/.test(t) || /urine|stool/.test(n)) {
-    if (/leukocyte|blood\b|protein|albumin|sugar|glucose|ketone|bilirubin|urobilinogen|nitrite/.test(n)) {
+    if (/leukocyte|blood\b|protein|albumin|sugar|glucose|ketone|bilirubin|urobilinogen|nitrite|bile\s*salt|bile\s*pigment|reducing/.test(n)) {
       return [
         { label: 'Absent' }, { label: 'Negative' },
         { label: 'Trace', abnormal: true }, { label: 'Present (+)', abnormal: true },
         { label: 'Present (++)', abnormal: true }, { label: 'Present (+++)', abnormal: true },
       ];
     }
-    if (/r\.b\.c|pus cell|epith|casts|crystal|bacteria|others|coagulum/.test(n)) {
+    if (/r\.b\.c|rbcs|pus cell|epith|casts|crystal|bacteria|others|coagulum/.test(n)) {
       return [
         { label: 'Absent' }, { label: 'Nil' }, { label: 'Occasional' },
         { label: '1 - 2' }, { label: '2 - 4' }, { label: '4 - 6', abnormal: true },
@@ -214,13 +226,22 @@ const getQualitativeOptionsForParam = (name: string, testName = '', unit = ''): 
       { label: 'Negative' },
     ];
   }
-  if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid|sickling|occult|plasmodium|anti-hav|anti-hev/.test(n) || /card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|sickling|occult|anti-hav|anti-hev/.test(t)) {
+  if (/qualitative|card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|mantoux|aso|crp|ra factor|rheumatoid|sickling|occult|plasmodium|anti-hav|anti-hev|troponin|drvvt|glucose-6-phosphate|g6pd|acid\s*-?\s*fast|afb|filarial/.test(n) || /card|rapid|hbsag|hiv|hcv|dengue|malaria|typhi|pregnancy|upt|sickling|occult|anti-hav|anti-hev|troponin|acid\s*-?\s*fast|afb|filarial/.test(t)) {
     return [
       { label: 'Negative' },
       { label: 'Positive', abnormal: true },
       { label: 'Non-Reactive' },
       { label: 'Reactive', abnormal: true },
     ];
+  }
+  if (/mg\/dl|g\/dl|iu\/l|u\/l|%|fl|pg|cumm|mmol|meq|ng\/ml|pg\/ml|µ|ug|seconds|minutes|mm\/hr|lakh|million/.test(u)) {
+    return null;
+  }
+  if (d && Number.isNaN(Number(d))) {
+    const base: Array<{ label: string; abnormal?: boolean }> = [{ label: d }];
+    if (!/negative/i.test(d)) base.push({ label: 'Negative' });
+    if (!/positive/i.test(d)) base.push({ label: 'Positive', abnormal: true });
+    return base;
   }
   return null;
 };
@@ -2159,7 +2180,7 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
                           p.inputType === 'text' ||
                           !p.hasMatchedRange
                         )
-                          ? getQualitativeOptionsForParam(p.name, p.testName, p.unit)
+                          ? getQualitativeOptionsForParam(p.name, p.testName, p.unit, p.defaultResult)
                           : null;
                         const useCustomInput = Boolean(customInputParamIds[p.id]);
                         const formulaDeps = p.formula ? (p.formula.match(/[a-zA-Z_][a-zA-Z0-9_]*/g) || []) : [];
