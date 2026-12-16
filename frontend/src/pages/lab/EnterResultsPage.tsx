@@ -1247,12 +1247,19 @@ export const EnterResultsPage: React.FC<EnterResultsPageProps> = ({
           if (remotePrintSettings?.testInterpretations && typeof remotePrintSettings.testInterpretations === 'object') {
             setTestInterpretations(remotePrintSettings.testInterpretations);
           } else {
+            const normLib = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
             const initMap: Record<string, string> = {};
             if (Array.isArray(tests)) {
               tests.forEach((t: any) => {
                 const key = String(t.testId || t.id || t.testCode || '');
-                if (key && typeof t.defaultInterpretation === 'string' && t.defaultInterpretation.trim()) {
+                if (!key) return;
+                if (typeof t.defaultInterpretation === 'string' && t.defaultInterpretation.trim()) {
                   initMap[key] = t.defaultInterpretation.trim();
+                } else {
+                  const tNorm = normLib(String(t.testName || t.name || ''));
+                  const libMatch = ALL_INTERPRETATION_LIBRARY.find((item) => normLib(item.name || '') === tNorm);
+                  const html = libMatch?.htmlContent || libMatch?.rawText || '';
+                  if (html.trim()) initMap[key] = html.trim();
                 }
               });
               if (Object.keys(initMap).length === 0 && typeof interpText === 'string' && interpText.trim() && tests[0]) {

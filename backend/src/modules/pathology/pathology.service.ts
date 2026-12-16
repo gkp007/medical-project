@@ -552,12 +552,30 @@ export class PathologyService {
       if (n2 && !categoryOrderMap.has(n2)) categoryOrderMap.set(n2, orderVal);
     });
 
+    const allInterpRows = !caseRecord.clinicalResult?.isAuthorized
+      ? await prisma.clinicalInterpretation.findMany({
+          select: { testCode: true, title: true, content: true },
+        })
+      : [];
+    const interpByNormTitle = new Map<string, string>();
+    for (const row of allInterpRows) {
+      const key = String(row.title || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      if (key && row.content && !interpByNormTitle.has(key)) {
+        interpByNormTitle.set(key, row.content.trim());
+      }
+    }
+
     const enrichedStructuredTests = structuredTests
-      .map((t: any, originalIndex: number) => ({
-        ...t,
-        defaultInterpretation: defaultPanelNotesByItemId.get(t.testId) || '',
-        _originalIndex: originalIndex,
-      }))
+      .map((t: any, originalIndex: number) => {
+        const panelNote = defaultPanelNotesByItemId.get(t.testId) || '';
+        const normName = String(t.testName || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+        const fallbackNote = panelNote || interpByNormTitle.get(normName) || '';
+        return {
+          ...t,
+          defaultInterpretation: fallbackNote,
+          _originalIndex: originalIndex,
+        };
+      })
       .sort((a: any, b: any) => {
         const orderA = categoryOrderMap.get(String(a.department || '').trim().toLowerCase()) ?? 9999;
         const orderB = categoryOrderMap.get(String(b.department || '').trim().toLowerCase()) ?? 9999;
