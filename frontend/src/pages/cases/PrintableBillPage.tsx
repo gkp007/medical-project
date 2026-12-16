@@ -96,6 +96,13 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
   const [pageSize, setPageSize] = useState<'A5' | 'A4' | 'Thermal'>('A5');
   const [orientation, setOrientation] = useState<'Portrait' | 'Landscape'>('Portrait');
   const [clinicLogo, setClinicLogo] = useState<string | null>(null);
+  const [prePrintedLetterhead, setPrePrintedLetterhead] = useState(false);
+  const [letterheadMargins, setLetterheadMargins] = useState({
+    headerCm: 3.6,
+    footerCm: 2.73,
+    leftCm: 0,
+    rightCm: 0,
+  });
 
   // Toast feedback state
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -184,6 +191,25 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
             name: settingsRes.data.clinicName || 'Aastha Multispeciality Polyclinic',
             address: settingsRes.data.address || 'Main Laboratory Branch',
             phone: settingsRes.data.phone || '',
+          });
+          let lhCfg: Record<string, unknown> = {};
+          try {
+            lhCfg = settingsRes.data.letterheadConfig ? JSON.parse(settingsRes.data.letterheadConfig) : {};
+          } catch {
+            lhCfg = {};
+          }
+          const toCm = (cfgVal: unknown, mmVal: unknown, fallbackCm: number) => {
+            const parsedCfg = Number(cfgVal);
+            if (Number.isFinite(parsedCfg) && parsedCfg >= 0) return parsedCfg;
+            const parsedMm = Number(mmVal);
+            if (Number.isFinite(parsedMm) && parsedMm >= 0) return Number((parsedMm / 10).toFixed(2));
+            return fallbackCm;
+          };
+          setLetterheadMargins({
+            headerCm: toCm(lhCfg.headerHeightCm, settingsRes.data.headerMarginMm, 3.6),
+            footerCm: toCm(lhCfg.footerHeightCm, settingsRes.data.footerMarginMm, 2.73),
+            leftCm: toCm(lhCfg.marginLeftCm, settingsRes.data.leftMarginMm, 0),
+            rightCm: toCm(lhCfg.marginRightCm, settingsRes.data.rightMarginMm, 0),
           });
         }
 
@@ -416,6 +442,24 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
         </div>
       )}
 
+      {/* Dynamic Print Page & Letterhead Margin Styles */}
+      <style>{`
+        @media print {
+          @page {
+            size: ${pageSize === 'Thermal' ? '80mm auto' : `${pageSize} ${orientation.toLowerCase()}`};
+            margin: ${
+              pageSize === 'Thermal'
+                ? '4mm'
+                : `${letterheadMargins.headerCm}cm ${letterheadMargins.rightCm}cm ${letterheadMargins.footerCm}cm ${letterheadMargins.leftCm}cm`
+            } !important;
+          }
+          #printable-receipt {
+            padding: 4px 6px !important;
+            min-height: auto !important;
+          }
+        }
+      `}</style>
+
       {/* Top Breadcrumb Navigation */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', color: '#64748b' }}>
@@ -544,6 +588,25 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
                 </select>
               </div>
 
+              {/* Pre-printed letterhead (margin only) */}
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '12px',
+                  color: '#475569',
+                  cursor: 'pointer',
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={prePrintedLetterhead}
+                  onChange={(e) => setPrePrintedLetterhead(e.target.checked)}
+                />
+                <span>Pre-printed letterhead (margin only)</span>
+              </label>
+
               {/* Print settings guide link */}
               <button
                 type="button"
@@ -584,7 +647,30 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
             }}
           >
             <div>
+              {/* Reserved Header Margin Preview when Pre-printed letterhead is enabled */}
+              {prePrintedLetterhead && pageSize !== 'Thermal' && (
+                <div
+                  className="no-print"
+                  style={{
+                    height: `${Math.round(letterheadMargins.headerCm * 37.8)}px`,
+                    border: '1px dashed #cbd5e1',
+                    borderRadius: '4px',
+                    marginBottom: '12px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '11px',
+                    color: '#64748b',
+                    backgroundColor: '#f8fafc',
+                  }}
+                >
+                  Reserved Header Margin ({letterheadMargins.headerCm.toFixed(2)} cm) — Actual bill prints below this line
+                </div>
+              )}
+
               {/* Header: Clinic Info & Logo Upload Box */}
+              {!prePrintedLetterhead && (
+              <>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', paddingBottom: '16px' }}>
                 <div>
                   <h1 style={{ fontSize: '18px', fontWeight: 800, color: '#0f172a', margin: '0 0 4px 0' }}>
@@ -667,6 +753,8 @@ export const PrintableBillPage: React.FC<PrintableBillPageProps> = ({
 
               {/* Horizontal separator */}
               <div style={{ borderTop: '1px solid #cbd5e1', margin: '8px 0 16px 0' }} />
+              </>
+              )}
 
               {/* Barcode & Reg No */}
               <div style={{ marginBottom: '16px' }}>

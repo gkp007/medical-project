@@ -230,11 +230,33 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     return () => { cancelled = true; };
   }, [activeCaseId]);
 
+  const getLetterheadMarginsMm = () => {
+    let lhCfg: Record<string, unknown> = {};
+    try {
+      lhCfg = clinic?.letterheadConfig ? JSON.parse(clinic.letterheadConfig) : {};
+    } catch {
+      lhCfg = {};
+    }
+    const toMm = (cfgCmVal: unknown, mmVal: unknown, fallbackMm: number) => {
+      const parsedCm = Number(cfgCmVal);
+      if (Number.isFinite(parsedCm) && parsedCm >= 0) return Math.round(parsedCm * 10);
+      const parsedMm = Number(mmVal);
+      if (Number.isFinite(parsedMm) && parsedMm >= 0) return Math.round(parsedMm);
+      return fallbackMm;
+    };
+    return {
+      headerMm: toMm(lhCfg.headerHeightCm, clinic?.headerMarginMm, 36),
+      footerMm: toMm(lhCfg.footerHeightCm, clinic?.footerMarginMm, 27),
+      leftMm: toMm(lhCfg.marginLeftCm, clinic?.leftMarginMm, 8),
+      rightMm: toMm(lhCfg.marginRightCm, clinic?.rightMarginMm, 8),
+    };
+  };
+
   // Adjust top margin when toggling letterhead
   const handleToggleLetterhead = (withLH: boolean) => {
     setWithLetterhead(withLH);
     if (!withLH) {
-      setTopMarginMm(55); // Standard pre-printed letterhead clearance
+      setTopMarginMm(getLetterheadMarginsMm().headerMm);
     } else {
       setTopMarginMm(0);
     }
@@ -244,7 +266,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     setIsPrintMenuOpen(false);
     if (mode === 'without') {
       setWithLetterhead(false);
-      setTopMarginMm(55);
+      setTopMarginMm(getLetterheadMarginsMm().headerMm);
     } else {
       setWithLetterhead(true);
       setTopMarginMm(0);
@@ -346,8 +368,22 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     return <div role="status" style={{ padding: 24 }}>{reportLoadState === 'loading' ? 'Loading report…' : 'Unable to load the report. Return to results and try again.'} <button type="button" onClick={onBack}>Back</button></div>;
   }
 
+  const lhMarginsMm = getLetterheadMarginsMm();
+
   return (
     <div style={{ maxWidth: '1280px', margin: '0 auto', paddingBottom: '60px' }}>
+      <style>{`
+        @media print {
+          @page {
+            size: A4;
+            margin: ${!withLetterhead ? `${topMarginMm}mm` : '8mm'} ${lhMarginsMm.rightMm}mm ${!withLetterhead ? `${lhMarginsMm.footerMm}mm` : '8mm'} ${lhMarginsMm.leftMm}mm !important;
+          }
+          #official-lab-report {
+            padding: 0 !important;
+            min-height: auto !important;
+          }
+        }
+      `}</style>
       {/* =========================================================================
           1. TOP LABSMART LIS v2 CONTROL & NAVIGATION BAR (no-print)
           ========================================================================= */}
@@ -762,7 +798,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
       >
         {/* Dynamic Pre-printed Letterhead Clearance Spacing */}
         {!withLetterhead && topMarginMm > 0 && (
-          <div style={{ height: `${topMarginMm * 3.78}px`, width: '100%' }} />
+          <div className="no-print" style={{ height: `${topMarginMm * 3.78}px`, width: '100%' }} />
         )}
 
         {/* CLINIC OFFICIAL LETTERHEAD HEADER (Rendered when withLetterhead = true) */}
