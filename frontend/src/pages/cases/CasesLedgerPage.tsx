@@ -635,8 +635,8 @@ export const CasesLedgerPage: React.FC<CasesLedgerPageProps> = ({
                         <td colSpan={9} style={{ padding: '10px 16px 14px 16px' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                             {c.tests.map((t, idx) => (
-                              <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '13px' }}>
-                                <span style={{ fontWeight: 700, color: '#2563eb', fontFamily: 'monospace', width: '32px' }}>{t.code}</span>
+                              <div key={idx} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '12px', fontSize: '13px' }}>
+                                <span style={{ fontWeight: 700, color: '#2563eb', fontFamily: 'monospace', minWidth: '110px', flexShrink: 0 }}>{t.code}</span>
                                 <span style={{ color: '#1e293b', fontWeight: 600 }}>{t.name}</span>
                                 <button
                                   onClick={() => {
