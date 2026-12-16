@@ -786,14 +786,14 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           width: '100%',
           maxWidth: '820px',
           margin: '0 auto',
-          padding: '36px 42px',
+          padding: '24px 32px',
           boxSizing: 'border-box',
           borderRadius: '4px',
           border: '1px solid #cbd5e1',
           boxShadow: '0 4px 14px rgba(0,0,0,0.08)',
           color: '#0f172a',
           fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
-          minHeight: '1080px',
+          minHeight: '760px',
         }}
       >
         {/* Dynamic Pre-printed Letterhead Clearance Spacing */}
@@ -1184,6 +1184,31 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
         <div style={{ marginTop: '16px', paddingTop: '6px', borderTop: '1px solid #e2e8f0', fontSize: '8px', color: '#94a3b8', textAlign: 'center', lineHeight: 1.4 }}>
           Results pertain only to the specimen tested. Please correlate clinically.
         </div>
+
+        {/* CLINIC OFFICIAL LETTERHEAD FOOTER (Rendered when withLetterhead = true and letterhead image uploaded) */}
+        {withLetterhead && (() => {
+          let lhCfg: any = {};
+          try {
+            lhCfg = clinic?.letterheadConfig ? JSON.parse(clinic.letterheadConfig) : {};
+          } catch {}
+          const lhImage = lhCfg.imageUrl || clinic?.logoUrl || '';
+          if (!lhImage || lhMarginsMm.footerMm <= 0) return null;
+          return (
+            <div style={{ marginTop: '14px', width: '100%', overflow: 'hidden' }}>
+              <img
+                src={lhImage}
+                alt={clinic?.clinicName || 'Laboratory Letterhead Footer'}
+                style={{
+                  width: '100%',
+                  height: `${Math.max(40, Math.round(lhMarginsMm.footerMm * 3.78))}px`,
+                  objectFit: 'cover',
+                  objectPosition: 'bottom center',
+                  display: 'block',
+                }}
+              />
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
