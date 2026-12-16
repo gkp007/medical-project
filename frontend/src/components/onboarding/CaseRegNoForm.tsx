@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Save } from 'lucide-react';
+import { Save, Info } from 'lucide-react';
 import { settingsApi } from '../../services/api';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -66,15 +66,26 @@ export const CaseRegNoForm: React.FC<CaseRegNoFormProps> = ({ settings, onSaved,
           Current reg. no. starting point is set to <strong>{regNoStart || 1001}</strong>
         </p>
       </div>
-      <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
-        <input
-          type="checkbox"
-          checked={useUhid}
-          onChange={(e) => setUseUhid(e.target.checked)}
-          style={{ width: '15px', height: '15px', cursor: 'pointer' }}
-        />
-        <span>Use UHID</span>
-      </label>
+      <div>
+        <label style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 600, color: '#1e293b', cursor: 'pointer' }}>
+          <input
+            type="checkbox"
+            checked={useUhid}
+            onChange={(e) => setUseUhid(e.target.checked)}
+            style={{ width: '15px', height: '15px', cursor: 'pointer' }}
+          />
+          <span>Use UHID</span>
+          <span
+            title="UHID (Unique Health Identification) lets you assign manual ID to each patient. Mostly useful for Hospitals."
+            style={{ display: 'inline-flex', alignItems: 'center', color: '#64748b' }}
+          >
+            <Info size={14} />
+          </span>
+        </label>
+        <p style={{ margin: '4px 0 0 23px', fontSize: '12px', color: '#64748b' }}>
+          UHID (Unique Health Identification) lets you assign manual ID to each patient. Mostly useful for Hospitals.
+        </p>
+      </div>
       <div>
         <Button type="submit" variant="primary" icon={<Save size={16} />} disabled={saving}>
           {saving ? 'Updating...' : 'Update'}

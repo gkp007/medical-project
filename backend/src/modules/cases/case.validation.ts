@@ -5,6 +5,7 @@ const money = z.number().finite().min(0).refine(value => Math.abs(value * 100 - 
 export const createCaseSchema = z.object({
   patient: z.object({
     id: z.string().optional().nullable(),
+    uhid: z.string().trim().max(64).optional().nullable().or(z.literal('')),
     prefix: z.string().default('Mr'),
     fullName: z.string().min(2),
     age: z.number().int().min(0).max(130),

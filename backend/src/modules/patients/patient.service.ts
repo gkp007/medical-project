@@ -1,5 +1,5 @@
 import { prisma } from '../../core/database/prisma.client.js';
-import { NotFoundError } from '../../core/errors/AppError.js';
+import { BadRequestError, ConflictError, NotFoundError } from '../../core/errors/AppError.js';
 import { Prisma } from '@prisma/client';
 
 export class PatientService {
@@ -98,7 +98,14 @@ export class PatientService {
       }
     }
 
-    const uhid = await this.generateUHID(db);
+    const requestedUhid = data.uhid ? String(data.uhid).trim() : '';
+    if (requestedUhid) {
+      const uhidOwner = await db.patient.findUnique({ where: { uhid: requestedUhid } });
+      if (uhidOwner) {
+        throw new ConflictError(`A patient with UHID "${requestedUhid}" already exists. Use UHID lookup to load that patient.`);
+      }
+    }
+    const uhid = requestedUhid || (await this.generateUHID(db));
 
     const ageYears = data.ageYears !== undefined ? Number(data.ageYears) : (data.ageUnit === 'Years' ? Number(data.age) : 0);
     const ageMonths = data.ageMonths !== undefined ? Number(data.ageMonths) : (data.ageUnit === 'Months' ? Number(data.age) : 0);
@@ -135,13 +142,43 @@ export class PatientService {
     });
   }
 
+  static async lookupByUhid(uhid: string) {
+    const clean = String(uhid || '').trim();
+    if (!clean) throw new BadRequestError('UHID is required');
+
+    const patient = await prisma.patient.findFirst({
+      where: {
+        uhid: { equals: clean },
+        isArchived: false
+      }
+    });
+    if (!patient) throw new NotFoundError('Patient not found.');
+    return patient;
+  }
+
   static async updatePatient(id: string, data: any) {
     const patient = await prisma.patient.findUnique({ where: { id } });
     if (!patient) throw new NotFoundError('Patient not found');
 
+    const updateData = { ...data };
+    if (updateData.uhid !== undefined) {
+      const cleanUhid = String(updateData.uhid || '').trim();
+      if (!cleanUhid) {
+        delete updateData.uhid;
+      } else if (cleanUhid !== patient.uhid) {
+        const conflict = await prisma.patient.findUnique({ where: { uhid: cleanUhid } });
+        if (conflict) {
+          throw new ConflictError(`UHID "${cleanUhid}" is already assigned to another patient.`);
+        }
+        updateData.uhid = cleanUhid;
+      } else {
+        delete updateData.uhid;
+      }
+    }
+
     return prisma.patient.update({
       where: { id },
-      data
+      data: updateData
     });
   }
 

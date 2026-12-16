@@ -568,6 +568,7 @@ export const patientApi = {
     return request<any>(`/patients${params ? `?${params}` : ''}`);
   },
   getPatientById: (id: string) => request<any>(`/patients/${id}`),
+  lookupByUhid: (uhid: string) => request<any>(`/patients/lookup-uhid?uhid=${encodeURIComponent(uhid)}`),
   createPatient: (data: any) =>
     request<any>('/patients', {
       method: 'POST',

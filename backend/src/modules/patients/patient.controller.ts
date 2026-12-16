@@ -11,6 +11,15 @@ export class PatientController {
     }
   }
 
+  static async lookupByUhid(req: Request, res: Response, next: NextFunction) {
+    try {
+      const patient = await PatientService.lookupByUhid(String(req.query.uhid || ''));
+      res.status(200).json({ success: true, data: patient });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   static async getPatientById(req: Request, res: Response, next: NextFunction) {
     try {
       const patient = await PatientService.getPatientById(req.params.id as string);

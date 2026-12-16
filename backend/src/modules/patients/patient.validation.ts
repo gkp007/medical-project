@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const createPatientSchema = z.object({
+  uhid: z.string().trim().max(64).optional().nullable().or(z.literal('')),
   prefix: z.enum(['Mr', 'Mrs', 'Ms', 'Master', 'Baby', 'Dr']).default('Mr'),
   fullName: z.string().min(2, 'Full name must be at least 2 characters'),
   age: z.number().int().min(0).max(130),

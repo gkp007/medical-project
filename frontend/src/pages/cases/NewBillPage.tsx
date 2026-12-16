@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import { Gender, AgeUnit, NamePrefix } from '../../types/patient.types';
 import { SelectedInvestigation } from '../../types/test.types';
-import { casesApi, mastersApi, doctorApi, patientApi } from '../../services/api';
+import { casesApi, mastersApi, doctorApi, patientApi, settingsApi } from '../../services/api';
 
 export interface NewBillPageProps {
   editCaseId?: string;
@@ -183,6 +183,8 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [toastType, setToastType] = useState<'success' | 'error'>('success');
   const [isSaving, setIsSaving] = useState(false);
+  const [useUhidEnabled, setUseUhidEnabled] = useState(true);
+  const [uhidLookupLoading, setUhidLookupLoading] = useState(false);
 
   const showToast = (msg: string, type: 'success' | 'error' = 'success') => {
     setToastType(type);
@@ -409,7 +411,34 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
     };
 
     loadMasters();
+    // Load Use UHID setting
+    settingsApi.getSettings().then((res) => {
+      if (res?.success && res.data) {
+        setUseUhidEnabled(res.data.useUhid !== false);
+      }
+    }).catch(() => {});
   }, []);
+
+  const handleUhidLookup = async () => {
+    const query = uhid.trim();
+    if (!query) {
+      showToast('Enter a UHID to look up.', 'error');
+      return;
+    }
+    setUhidLookupLoading(true);
+    try {
+      const res = await patientApi.lookupByUhid(query);
+      if (res?.success && res.data) {
+        applySelectedPatient(res.data);
+      } else {
+        showToast('Patient not found.', 'error');
+      }
+    } catch (err: any) {
+      showToast(err?.message || 'Patient not found.', 'error');
+    } finally {
+      setUhidLookupLoading(false);
+    }
+  };
 
   // Computed Totals
   const grossAmount = Math.round(selectedTests.reduce((acc, t) => acc + Math.max(0, t.rate - (t.discount || 0)), 0) * 100) / 100;
@@ -587,6 +616,7 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
       const payload = {
         patient: {
           id: selectedPatientId || undefined,
+          uhid: useUhidEnabled && uhid.trim() ? uhid.trim() : undefined,
           prefix,
           fullName: combinedName,
           age: effectiveAge,
@@ -907,6 +937,53 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 />
               </div>
             </div>
+
+            {/* Optional Manual UHID (when Use UHID is enabled in Setup Guide) */}
+            {useUhidEnabled && (
+              <div style={{ marginBottom: 'var(--space-3)', maxWidth: '300px' }}>
+                <label className="form-label" htmlFor="bill-uhid-input">UHID</label>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                  <input
+                    id="bill-uhid-input"
+                    type="text"
+                    className="form-input"
+                    value={uhid}
+                    onChange={(e) => {
+                      setUhid(e.target.value);
+                      if (selectedPatientId) setSelectedPatientId(undefined);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleUhidLookup();
+                      }
+                    }}
+                    style={{ paddingRight: '34px' }}
+                  />
+                  <button
+                    type="button"
+                    id="uhid-lookup"
+                    title="Lookup patient by UHID"
+                    onClick={handleUhidLookup}
+                    disabled={uhidLookupLoading}
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      background: 'none',
+                      border: 'none',
+                      padding: '2px',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#64748b',
+                      cursor: uhidLookupLoading ? 'wait' : 'pointer',
+                    }}
+                  >
+                    {uhidLookupLoading ? <Loader2 size={15} className="animate-spin" /> : <Search size={15} />}
+                  </button>
+                </div>
+              </div>
+            )}
 
             {/* Online Report Requested */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: 'var(--space-3)' }}>
