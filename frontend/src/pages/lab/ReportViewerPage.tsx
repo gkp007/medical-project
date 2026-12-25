@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import DOMPurify from 'dompurify';
 import {
   Printer, ArrowLeft, Download, ShieldCheck,
@@ -53,6 +53,9 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
   const [reportVersion, setReportVersion] = useState<'Version 1' | 'Version 2'>('Version 2');
   const [pdfEngine, setPdfEngine] = useState<'Latest' | 'Classic'>('Latest');
   const [isDownloadingPdf, setIsDownloadingPdf] = useState(false);
+  const reportCanvasRef = useRef<HTMLDivElement>(null);
+  const [a4PageCount, setA4PageCount] = useState(1);
+  const A4_PAGE_HEIGHT_PX = 1123; // 297mm @ 96dpi
 
   // Keep state in sync with caseId prop
   useEffect(() => {
@@ -230,6 +233,20 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     loadData();
     return () => { cancelled = true; };
   }, [activeCaseId]);
+
+  // Measure rendered report height to divide preview into A4 pages (210mm x 297mm)
+  useEffect(() => {
+    const el = reportCanvasRef.current;
+    if (!el || reportLoadState !== 'ready') return;
+    const updatePages = () => {
+      const h = el.scrollHeight || A4_PAGE_HEIGHT_PX;
+      setA4PageCount(Math.max(1, Math.ceil(h / A4_PAGE_HEIGHT_PX)));
+    };
+    updatePages();
+    const ro = new ResizeObserver(updatePages);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [reportLoadState, panels, reportVersion, withLetterhead, topMarginMm, interpretation]);
 
   const getLetterheadMarginsMm = () => {
     let lhCfg: Record<string, unknown> = {};
@@ -461,6 +478,9 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
               </span>
               <span style={{ padding: '3px 8px', borderRadius: '4px', background: isAuthorized ? '#16a34a' : '#d97706', color: '#ffffff', fontSize: '12px', fontWeight: 700 }}>
                 {isAuthorized ? 'Signed off' : 'In progress'}
+              </span>
+              <span style={{ padding: '3px 8px', borderRadius: '4px', background: '#e0f2fe', color: '#0369a1', fontSize: '12px', fontWeight: 700 }}>
+                A4 • {a4PageCount} {a4PageCount === 1 ? 'Page' : 'Pages'}
               </span>
             </div>
           </div>
@@ -795,10 +815,11 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           ========================================================================= */}
       <div
         id="official-lab-report"
+        ref={reportCanvasRef}
         style={{
           backgroundColor: '#ffffff',
           width: '100%',
-          maxWidth: '820px',
+          maxWidth: '794px',
           margin: '0 auto',
           padding: '24px 32px',
           boxSizing: 'border-box',
@@ -807,9 +828,47 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           boxShadow: '0 4px 14px rgba(0,0,0,0.08)',
           color: '#0f172a',
           fontFamily: "'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif",
-          minHeight: '760px',
+          minHeight: '1123px',
+          position: 'relative',
         }}
       >
+        {/* Visual A4 Page Break Dividers on Screen (no-print) */}
+        {a4PageCount > 1 && Array.from({ length: a4PageCount - 1 }, (_, i) => (
+          <div
+            key={`a4-break-${i}`}
+            className="no-print"
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              top: `${(i + 1) * A4_PAGE_HEIGHT_PX}px`,
+              zIndex: 20,
+              pointerEvents: 'none',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              height: '22px',
+              backgroundColor: '#f1f5f9',
+              borderTop: '1px dashed #94a3b8',
+              borderBottom: '1px dashed #94a3b8',
+              transform: 'translateY(-50%)',
+            }}
+          >
+            <span
+              style={{
+                backgroundColor: '#e2e8f0',
+                color: '#334155',
+                fontSize: '10px',
+                fontWeight: 700,
+                padding: '1px 10px',
+                borderRadius: '999px',
+                letterSpacing: '0.04em',
+              }}
+            >
+              A4 Page {i + 1} End • Page {i + 2} Starts
+            </span>
+          </div>
+        ))}
         {/* Dynamic Pre-printed Letterhead Clearance Spacing */}
         {!withLetterhead && topMarginMm > 0 && (
           <div className="no-print" style={{ height: `${topMarginMm * 3.78}px`, width: '100%' }} />
@@ -1019,6 +1078,26 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         breakAfter: ts?.pageBreakAfter ? 'page' : undefined,
                       }}
                     >
+                      {/* Visual Page Break marker when test/category starts on a new A4 page */}
+                      {breakBefore && (
+                        <div
+                          className="no-print"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                            margin: '10px 0 12px',
+                            color: '#64748b',
+                            fontSize: '10px',
+                            fontWeight: 700,
+                          }}
+                        >
+                          <div style={{ flex: 1, borderTop: '1px dashed #94a3b8' }} />
+                          <span>New A4 Page Break</span>
+                          <div style={{ flex: 1, borderTop: '1px dashed #94a3b8' }} />
+                        </div>
+                      )}
+
                       {/* Department & Test Heading */}
                       <div style={{ fontSize: '12px', fontWeight: 900, color: '#334155', letterSpacing: '0.06em', marginBottom: '2px' }}>
                         {panel.department}
