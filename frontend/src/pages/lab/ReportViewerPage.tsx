@@ -882,38 +882,20 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           } catch {}
           const lhImage = lhCfg.imageUrl || clinic?.logoUrl || '';
           const lhHeaderCm = Number(lhCfg.headerHeightCm || (clinic?.headerMarginMm ? clinic.headerMarginMm / 10 : 3.6));
-          if (lhImage) {
-            return (
-              <div style={{ marginBottom: '12px', width: '100%', overflow: 'hidden' }}>
-                <img
-                  src={lhImage}
-                  alt={clinic?.clinicName || 'Laboratory Letterhead'}
-                  style={{
-                    width: '100%',
-                    maxHeight: `${Math.max(90, Math.round(lhHeaderCm * 37.8))}px`,
-                    objectFit: 'cover',
-                    objectPosition: 'top center',
-                    display: 'block',
-                  }}
-                />
-              </div>
-            );
-          }
+          if (!lhImage) return null;
           return (
-            <div style={{ borderBottom: '2px solid #0f172a', paddingBottom: '14px', marginBottom: '14px' }}>
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '16px' }}>
-                <div>
-                  <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, color: '#0f172a', letterSpacing: '-0.01em', textTransform: 'uppercase' }}>
-                    {clinic?.clinicName || 'Laboratory report'}
-                  </h2>
-                  <p style={{ margin: '2px 0 0', fontSize: '11px', fontWeight: 600, color: '#0284c7' }}>
-                    {clinic?.tagline || ''}
-                  </p>
-                  <p style={{ margin: '3px 0 0', fontSize: '10px', color: '#475569' }}>
-                    {[clinic?.address, clinic?.addressLine2, clinic?.city, clinic?.stateName, clinic?.postalCode, clinic?.phone, clinic?.email].filter(Boolean).join(' • ')}
-                  </p>
-                </div>
-              </div>
+            <div style={{ marginBottom: '12px', width: '100%', overflow: 'hidden' }}>
+              <img
+                src={lhImage}
+                alt={clinic?.clinicName || 'Laboratory Letterhead'}
+                style={{
+                  width: '100%',
+                  maxHeight: `${Math.max(90, Math.round(lhHeaderCm * 37.8))}px`,
+                  objectFit: 'cover',
+                  objectPosition: 'top center',
+                  display: 'block',
+                }}
+              />
             </div>
           );
         })()}
@@ -975,7 +957,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
             </div>
           </div>
         ) : (
-        <div style={{ borderBottom: '2px solid #0f172a', borderTop: withLetterhead ? 'none' : '2px solid #0f172a', paddingBottom: '12px', paddingTop: withLetterhead ? '0' : '8px', marginBottom: '14px' }}>
+        <div style={{ borderBottom: '2px solid #0f172a', borderTop: '2px solid #0f172a', paddingBottom: '12px', paddingTop: '8px', marginBottom: '14px' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 0.9fr 1.1fr 0.6fr', gap: '10px', alignItems: 'start', fontSize: '12px' }}>
             {/* Col 1: Patient Details */}
             <div style={{ borderRight: '1px solid #e2e8f0', paddingRight: '10px' }}>

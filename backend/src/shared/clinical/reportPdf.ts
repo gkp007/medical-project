@@ -80,17 +80,7 @@ export async function createReportPdf(report: any): Promise<Buffer> {
     }
 
     if (!drewBanner) {
-      doc.font('ReportBold').fontSize(15).fillColor('#0f172a')
-        .text(text(clinic.clinicName || 'Laboratory Report').toUpperCase(), leftMargin, topMargin);
-      if (clinic.tagline) {
-        doc.font('ReportBold').fontSize(8.5).fillColor('#0284c7').text(clean(clinic.tagline));
-      }
-      const addrLine = [clinic.address, clinic.addressLine2, clinic.city, clinic.stateName, clinic.postalCode, clinic.phone, clinic.email]
-        .map(clean).filter(Boolean).join(' • ');
-      if (addrLine) {
-        doc.font('Report').fontSize(8).fillColor('#475569').text(addrLine);
-      }
-      doc.y += 8;
+      doc.y = topMargin;
     }
 
     // 2. Patient Demographics & Timestamps Block
