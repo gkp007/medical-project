@@ -337,12 +337,6 @@ export async function createReportPdf(report: any): Promise<Buffer> {
       doc.y += 12;
     }
 
-    doc.font('Report').fontSize(7.5).fillColor('#94a3b8')
-      .text('Results pertain only to the specimen tested. Please correlate clinically.', leftMargin, doc.y + 4, {
-        width: contentWidth,
-        align: 'center',
-      });
-
     doc.end();
   });
 }

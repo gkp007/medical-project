@@ -1289,11 +1289,6 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           </div>
         )}
 
-        {/* NABL Quality Footer Disclaimer */}
-        <div style={{ marginTop: '16px', paddingTop: '6px', borderTop: '1px solid #e2e8f0', fontSize: '8px', color: '#94a3b8', textAlign: 'center', lineHeight: 1.4 }}>
-          Results pertain only to the specimen tested. Please correlate clinically.
-        </div>
-
         {/* CLINIC OFFICIAL LETTERHEAD FOOTER (Rendered when withLetterhead = true and letterhead image uploaded) */}
         {withLetterhead && (() => {
           let lhCfg: any = {};
