@@ -39,15 +39,17 @@ export interface LeftSidebarProps {
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNavigate }) => {
-  // Accordion open/close state for all 6 sections (Business open by default as in screenshot)
+  // Accordion open/close state (active section opens automatically; others open on hover or click)
   const [openSections, setOpenSections] = useState<{ [key: string]: boolean }>({
-    business: true,
-    cases: true,
-    lab: true,
-    usg: true,
-    xray: true,
-    manage: true,
+    business: false,
+    cases: false,
+    lab: false,
+    usg: false,
+    xray: false,
+    manage: false,
   });
+  const [hoveredSection, setHoveredSection] = useState<string | null>(null);
+  const isSectionOpen = (section: string) => Boolean(openSections[section] || hoveredSection === section);
 
   // Automatically keep parent section open if a sub-screen is active
   React.useEffect(() => {
@@ -174,7 +176,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 1: Business (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('business')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'business' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -185,8 +191,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.business ? '#2563eb' : '#334155',
-            backgroundColor: openSections.business ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('business') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('business') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('business')}
         >
@@ -194,10 +200,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <BarChart2 size={18} />
             <span>Business</span>
           </div>
-          {openSections.business ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('business') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.business && (
+        {isSectionOpen('business') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'daily_business', label: 'Daily business', icon: <Calendar size={16} /> },
@@ -237,7 +243,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 2: Cases (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('cases')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'cases' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -248,8 +258,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.cases ? '#2563eb' : '#334155',
-            backgroundColor: openSections.cases ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('cases') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('cases') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('cases')}
         >
@@ -257,10 +267,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <ClipboardList size={18} />
             <span>Cases</span>
           </div>
-          {openSections.cases ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('cases') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.cases && (
+        {isSectionOpen('cases') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'cases_ledger', label: 'Bills', icon: <FileCheck size={16} /> },
@@ -299,7 +309,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 3: Lab (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('lab')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'lab' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -310,8 +324,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.lab ? '#2563eb' : '#334155',
-            backgroundColor: openSections.lab ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('lab') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('lab') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('lab')}
         >
@@ -319,10 +333,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <Microscope size={18} />
             <span>Lab</span>
           </div>
-          {openSections.lab ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('lab') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.lab && (
+        {isSectionOpen('lab') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'today_reports', label: "Today's reports", icon: <Calendar size={16} /> },
@@ -381,7 +395,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 4: USG (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('usg')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'usg' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -392,8 +410,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.usg ? '#2563eb' : '#334155',
-            backgroundColor: openSections.usg ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('usg') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('usg') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('usg')}
         >
@@ -401,10 +419,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <Radio size={18} />
             <span>USG</span>
           </div>
-          {openSections.usg ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('usg') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.usg && (
+        {isSectionOpen('usg') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'usg_today', label: "Today's cases", icon: <Calendar size={16} /> },
@@ -440,7 +458,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 5: Digital X-ray (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('xray')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'xray' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -451,8 +473,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.xray ? '#2563eb' : '#334155',
-            backgroundColor: openSections.xray ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('xray') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('xray') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('xray')}
         >
@@ -460,10 +482,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <Film size={18} />
             <span>Digital X-ray</span>
           </div>
-          {openSections.xray ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('xray') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.xray && (
+        {isSectionOpen('xray') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'xray_today', label: "Today's cases", icon: <Calendar size={16} /> },
@@ -499,7 +521,11 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
       </div>
 
       {/* Group 6: Manage (Accordion) */}
-      <div style={{ marginBottom: '4px' }}>
+      <div
+        style={{ marginBottom: '4px' }}
+        onMouseEnter={() => setHoveredSection('manage')}
+        onMouseLeave={() => setHoveredSection((prev) => (prev === 'manage' ? null : prev))}
+      >
         <div
           style={{
             display: 'flex',
@@ -510,8 +536,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             cursor: 'pointer',
             fontSize: '14px',
             fontWeight: 600,
-            color: openSections.manage ? '#2563eb' : '#334155',
-            backgroundColor: openSections.manage ? '#f0f7ff' : 'transparent',
+            color: isSectionOpen('manage') ? '#2563eb' : '#334155',
+            backgroundColor: isSectionOpen('manage') ? '#f0f7ff' : 'transparent',
           }}
           onClick={() => toggleSection('manage')}
         >
@@ -519,10 +545,10 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({ activeScreen, onNaviga
             <Settings2 size={18} />
             <span>Manage</span>
           </div>
-          {openSections.manage ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          {isSectionOpen('manage') ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </div>
 
-        {openSections.manage && (
+        {isSectionOpen('manage') && (
           <div style={{ marginLeft: '18px', paddingLeft: '12px', borderLeft: '1px solid #cbd5e1', marginTop: '4px', display: 'flex', flexDirection: 'column', gap: '2px' }}>
             {[
               { id: 'browser_security', label: 'Browser security', icon: <Shield size={16} /> },
