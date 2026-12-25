@@ -69,11 +69,45 @@ export const ReferralBusinessPage: React.FC = () => {
   const [referrers, setReferrers] = useState<ReferrerSummaryRecord[]>([]);
   const [doctorOptions, setDoctorOptions] = useState<MultiSelectOption[]>(REFERRING_DOCTORS_LIST);
 
+  const getDateRangeForPeriod = (period: string) => {
+    const today = new Date();
+    const fmt = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (period === 'Today') {
+      const s = fmt(today);
+      return { startDate: s, endDate: s };
+    }
+    if (period === 'Yesterday') {
+      const y = new Date(today);
+      y.setDate(y.getDate() - 1);
+      const s = fmt(y);
+      return { startDate: s, endDate: s };
+    }
+    if (period === 'Last Week') {
+      const start = new Date(today);
+      start.setDate(start.getDate() - 6);
+      return { startDate: fmt(start), endDate: fmt(today) };
+    }
+    if (period === 'Custom') {
+      return { startDate: fromDate, endDate: toDate };
+    }
+    for (let offset = 0; offset < 3; offset++) {
+      const ref = new Date(today.getFullYear(), today.getMonth() - offset, 1);
+      if (ref.toLocaleString('en-US', { month: 'long' }) === period) {
+        const end = new Date(ref.getFullYear(), ref.getMonth() + 1, 0);
+        return { startDate: fmt(ref), endDate: fmt(end) };
+      }
+    }
+    const s = fmt(today);
+    return { startDate: s, endDate: s };
+  };
+
   useEffect(() => {
     const loadStatements = async () => {
       try {
+        const range = getDateRangeForPeriod(activePeriod);
         const [stmtRes, docsRes] = await Promise.all([
-          businessApi.getReferralStatements(),
+          businessApi.getReferralStatements(range),
           doctorApi.listDoctors({ activeOnly: false }).catch(() => ({ success: false, data: [] })),
         ]);
         const list = Array.isArray(stmtRes?.data) ? stmtRes.data : (Array.isArray(stmtRes?.data?.statements) ? stmtRes.data.statements : []);
@@ -83,8 +117,8 @@ export const ReferralBusinessPage: React.FC = () => {
             refId: s.doctorId ? String(s.doctorId).slice(0, 8).toUpperCase() : `REF-${idx + 1}`,
             name: s.doctorName || s.name || 'Doctor',
             contact: s.mobile || s.phone || 'N/A',
-            totalCases: Number(s.totalCases || s.casesCount || 0),
-            casesInFilter: Number(s.totalCases || s.casesCount || 0),
+            totalCases: Number(s.totalCasesReferred ?? s.totalCases ?? s.casesCount ?? 0),
+            casesInFilter: Number(s.casesInFilter ?? s.totalCasesReferred ?? s.totalCases ?? 0),
           }))
         );
         if (docsRes?.success && Array.isArray(docsRes.data) && docsRes.data.length > 0) {
@@ -101,7 +135,7 @@ export const ReferralBusinessPage: React.FC = () => {
       }
     };
     loadStatements();
-  }, [activePeriod]);
+  }, [activePeriod, fromDate, toDate]);
 
   const now = new Date();
   const monthName = (offset: number) => {

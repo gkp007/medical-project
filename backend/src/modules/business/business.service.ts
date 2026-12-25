@@ -470,11 +470,21 @@ export class BusinessService {
       }
     });
 
+    const startBoundary = query?.startDate ? new Date(`${query.startDate}T00:00:00.000`) : null;
+    const endBoundary = query?.endDate ? new Date(`${query.endDate}T23:59:59.999`) : null;
+
     const statements = doctors.map(doc => {
       let totalBilled = 0;
       let totalCommissionAccrued = 0;
+      let casesInFilter = 0;
 
       for (const c of doc.cases) {
+        const createdAt = new Date(c.createdAt);
+        const inRange =
+          (!startBoundary || Number.isNaN(startBoundary.getTime()) || createdAt >= startBoundary) &&
+          (!endBoundary || Number.isNaN(endBoundary.getTime()) || createdAt <= endBoundary);
+        if (inRange) casesInFilter += 1;
+
         totalBilled += c.grossAmount;
         // Modality-specific commission calculation
         let commRate = doc.defaultCommissionPct;
@@ -500,6 +510,8 @@ export class BusinessService {
         specialty: doc.specialty,
         mobile: doc.mobile,
         totalCasesReferred: doc.cases.length,
+        totalCases: doc.cases.length,
+        casesInFilter,
         totalBilledGross: totalBilled,
         commissionRates: {
           defaultPct: doc.defaultCommissionPct,
