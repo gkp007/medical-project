@@ -441,9 +441,13 @@ export const getDlcSum = (params: CalculableParam[], testId?: string): number | 
 };
 
 export const getMagnitudeWarning = (param: CalculableParam): string | null => {
-  if (!param.value || !param.lower || param.lower <= 0) return null;
+  if (!param.value) return null;
   const num = parseClinicalNumber(String(param.value));
-  if (num === null || num <= 0) return null;
+  if (num === null) return null;
+  if (num < 0) {
+    return `Negative value (${num}) is clinically invalid. Please verify the entered values (e.g., Total must be >= Direct/sub-fractions).`;
+  }
+  if (!param.lower || param.lower <= 0 || num <= 0) return null;
   if (param.lower >= 1000 && num < param.lower / 100) {
     const ratio = Math.round(param.lower / num);
     return `${num} is ${ratio} times lesser than ${param.lower}. Kindly double check the result before reporting.`;
