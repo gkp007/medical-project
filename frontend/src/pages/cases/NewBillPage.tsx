@@ -1275,14 +1275,68 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
               <label className="form-label" style={{ marginBottom: '6px', display: 'block' }}>
                 Lab Investigations ({modality} — Tests, Panels & Packages)
               </label>
-              <div style={{ position: 'relative' }}>
-                <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)' }} />
+              <div
+                onClick={() => investigationInputRef.current?.focus()}
+                style={{
+                  position: 'relative',
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '6px',
+                  minHeight: '42px',
+                  padding: '6px 10px 6px 34px',
+                  border: isPickerOpen ? '1px solid #2563eb' : '1px solid #cbd5e1',
+                  borderRadius: '8px',
+                  backgroundColor: isCatalogLoading ? '#f8fafc' : '#ffffff',
+                  cursor: 'text',
+                  boxShadow: isPickerOpen ? '0 0 0 3px rgba(37, 99, 235, 0.12)' : 'none',
+                }}
+              >
+                <Search size={15} color="#94a3b8" style={{ position: 'absolute', left: '10px', top: '13px', pointerEvents: 'none' }} />
+                {selectedTests.map((t) => (
+                  <span
+                    key={`${t.itemType}:${t.testId}`}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '5px',
+                      padding: '3px 9px',
+                      borderRadius: '14px',
+                      backgroundColor: '#eff6ff',
+                      border: '1px solid #bfdbfe',
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: '#1e40af',
+                      maxWidth: '100%',
+                    }}
+                  >
+                    <span>{t.name} (Rs.{t.rate})</span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setTestToDelete(t);
+                      }}
+                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1e40af', padding: 0, display: 'flex' }}
+                    >
+                      <X size={13} />
+                    </button>
+                  </span>
+                ))}
                 <input
                   ref={investigationInputRef}
                   type="text"
-                  className="input-control"
-                  style={{ paddingLeft: '32px' }}
-                  placeholder="Type to search tests, panels, or packages (e.g. CBC, Lipid, Full Body)..."
+                  style={{
+                    flex: '1 1 180px',
+                    minWidth: '150px',
+                    border: 'none',
+                    outline: 'none',
+                    background: 'transparent',
+                    fontSize: '13px',
+                    color: '#0f172a',
+                    padding: '2px 0',
+                  }}
+                  placeholder={selectedTests.length === 0 ? 'Type to search tests, panels, or packages (e.g. CBC, Lipid, Full Body)...' : 'Add another test...'}
                   value={investigationSearch}
                   disabled={isCatalogLoading || Boolean(catalogError)}
                   onFocus={() => setIsPickerOpen(true)}
@@ -1353,38 +1407,6 @@ export const NewBillPage: React.FC<NewBillPageProps> = ({
                 </div>
               )}
             </div>
-
-            {/* Selected Chips */}
-            {selectedTests.length > 0 && (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: 'var(--space-3)' }}>
-                {selectedTests.map((t) => (
-                  <span
-                    key={`${t.itemType}:${t.testId}`}
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      padding: '4px 10px',
-                      borderRadius: '16px',
-                      backgroundColor: '#eff6ff',
-                      border: '1px solid #bfdbfe',
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: '#1e40af',
-                    }}
-                  >
-                    <span>{t.name} (Rs.{t.rate})</span>
-                    <button
-                      type="button"
-                      onClick={() => setTestToDelete(t)}
-                      style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#1e40af', padding: 0, display: 'flex' }}
-                    >
-                      <X size={13} />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
 
             {/* Selected Investigations Table */}
             <div className="table-container" style={{ marginBottom: 'var(--space-3)' }}>
