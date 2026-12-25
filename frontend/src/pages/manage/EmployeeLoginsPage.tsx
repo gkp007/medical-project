@@ -55,25 +55,25 @@ export const EmployeeLoginsPage: React.FC = () => {
     setIsLoading(true);
     try {
       const res = await employeeApi.listEmployees();
-      if (res.status === 'success' && Array.isArray(res.data)) {
+      if ((res.success || res.status === 'success') && Array.isArray(res.data)) {
         const mapped: Employee[] = res.data.map((u: any) => ({
           id: u.id,
           name: u.fullName || u.username,
-          mobile: u.username || '+91 Internal',
+          mobile: u.mobile || u.username || '+91 Internal',
           isMobileVerified: true,
           email: u.email,
-          isEmailVerified: true,
+          isEmailVerified: Boolean(u.isEmailVerified ?? true),
           registeredOn: u.createdAt ? new Date(u.createdAt).toLocaleDateString() : 'Active',
           role: u.role,
-          isOwner: u.role === 'SUPER_ADMIN' || u.role === 'ADMIN',
-          isBlocked: !u.isActive,
+          isOwner: Boolean(u.isOwner),
+          isBlocked: Boolean(u.isBlocked || !u.isActive),
           permissions: {
-            canEditRates: Boolean(u.canAuditMaster),
-            canDeleteBills: Boolean(u.canAuditMaster),
-            canSignOffReports: Boolean(u.canAuthorize),
-            canViewLedger: Boolean(u.canBilling),
-            canManageExpenses: Boolean(u.canDoctorPayouts),
-            canIssueRefunds: Boolean(u.canBilling),
+            canEditRates: Boolean(u.canEditRates ?? u.canAuditMaster),
+            canDeleteBills: Boolean(u.canDeleteBills ?? u.canAuditMaster),
+            canSignOffReports: Boolean(u.canSignOffReports ?? u.canAuthorize),
+            canViewLedger: Boolean(u.canViewLedger ?? u.canBilling),
+            canManageExpenses: Boolean(u.canManageExpenses ?? u.canDoctorPayouts),
+            canIssueRefunds: Boolean(u.canIssueRefunds ?? u.canBilling),
           }
         }));
         setEmployees(mapped);
@@ -171,6 +171,7 @@ export const EmployeeLoginsPage: React.FC = () => {
         username: cleanUsername,
         fullName,
         email: formEmail.trim(),
+        mobile: formMobile.trim(),
         password: formPassword,
         role: mapRoleToBackend(formRole),
         canBilling: true,
@@ -188,35 +189,18 @@ export const EmployeeLoginsPage: React.FC = () => {
     }
   };
 
-  const handleSaveExisting = (e: React.FormEvent) => {
+  const handleSaveExisting = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!existingEmail.trim()) return;
-
-    const newEmp: Employee = {
-      id: String(Date.now()),
-      name: existingEmail.split('@')[0],
-      mobile: '+91 Registered',
-      isMobileVerified: true,
-      email: existingEmail.trim(),
-      isEmailVerified: true,
-      registeredOn: 'Today',
-      role: 'Staff Member',
-      isOwner: false,
-      isBlocked: false,
-      permissions: {
-        canEditRates: false,
-        canDeleteBills: false,
-        canSignOffReports: false,
-        canViewLedger: true,
-        canManageExpenses: false,
-        canIssueRefunds: false,
-      },
-    };
-
-    setEmployees([...employees, newEmp]);
-    setIsExistingModalOpen(false);
-    setExistingEmail('');
-    showToast(`Associated existing Labsmart account ${newEmp.email}`);
+    try {
+      await employeeApi.associateExistingEmployee(existingEmail.trim());
+      await loadEmployees();
+      setIsExistingModalOpen(false);
+      setExistingEmail('');
+      showToast(`Associated existing Labsmart account ${existingEmail.trim()}`);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to associate existing account');
+    }
   };
 
   const handleOpenPermissions = (emp: Employee) => {
@@ -230,41 +214,45 @@ export const EmployeeLoginsPage: React.FC = () => {
     setOpenDropdownId(null);
   };
 
-  const handleSavePermissions = () => {
+  const handleSavePermissions = async () => {
     if (!editingPermissionsEmp) return;
-
-    setEmployees((prev) =>
-      prev.map((e) =>
-        e.id === editingPermissionsEmp.id
-          ? {
-              ...e,
-              permissions: {
-                canEditRates: permEditRates,
-                canDeleteBills: permDeleteBills,
-                canSignOffReports: permSignReports,
-                canViewLedger: permViewLedger,
-                canManageExpenses: permManageExpenses,
-                canIssueRefunds: permIssueRefunds,
-              },
-            }
-          : e
-      )
-    );
-    showToast(`Updated permissions for ${editingPermissionsEmp.name}`);
-    setEditingPermissionsEmp(null);
+    try {
+      await employeeApi.updatePermissions(editingPermissionsEmp.id, {
+        canEditRates: permEditRates,
+        canDeleteBills: permDeleteBills,
+        canSignOffReports: permSignReports,
+        canViewLedger: permViewLedger,
+        canManageExpenses: permManageExpenses,
+        canIssueRefunds: permIssueRefunds,
+      });
+      await loadEmployees();
+      showToast(`Updated permissions for ${editingPermissionsEmp.name}`);
+      setEditingPermissionsEmp(null);
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to update permissions');
+    }
   };
 
-  const handleSaveResetPassword = (e: React.FormEvent) => {
+  const handleSaveResetPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!resetPasswordEmp) return;
+    if (newPasswordValue.length < 6) {
+      showToast('Password must be at least 6 characters');
+      return;
+    }
     if (newPasswordValue !== newPasswordConfirm) {
       showToast('Passwords do not match');
       return;
     }
-    showToast(`Password successfully reset for ${resetPasswordEmp.name}`);
-    setResetPasswordEmp(null);
-    setNewPasswordValue('');
-    setNewPasswordConfirm('');
+    try {
+      await employeeApi.resetPassword(resetPasswordEmp.id, newPasswordValue);
+      showToast(`Password successfully reset for ${resetPasswordEmp.name}`);
+      setResetPasswordEmp(null);
+      setNewPasswordValue('');
+      setNewPasswordConfirm('');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to reset password');
+    }
   };
 
   const handleConfirmBlock = async () => {
@@ -284,11 +272,17 @@ export const EmployeeLoginsPage: React.FC = () => {
     }
   };
 
-  const handleConfirmDelete = () => {
+  const handleConfirmDelete = async () => {
     if (!employeeToDelete) return;
-    setEmployees((prev) => prev.filter((e) => e.id !== employeeToDelete.id));
-    showToast(`Staff login removed for ${employeeToDelete.name}`);
-    setEmployeeToDelete(null);
+    try {
+      await employeeApi.deleteEmployee(employeeToDelete.id);
+      showToast(`Staff login removed for ${employeeToDelete.name}`);
+      await loadEmployees();
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to delete employee');
+    } finally {
+      setEmployeeToDelete(null);
+    }
   };
 
   const activeEmployees = employees.filter((e) => !e.isBlocked);

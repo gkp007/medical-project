@@ -9,6 +9,7 @@ export const createEmployeeSchema = z.object({
   username: z.string().min(3),
   fullName: z.string().min(2),
   email: z.string().email(),
+  mobile: z.string().optional().nullable().or(z.literal('')),
   password: z.string().min(6),
   role: z.enum(['ADMIN', 'PATHOLOGIST', 'RADIOLOGIST', 'RECEPTIONIST', 'ACCOUNTANT']),
   canBilling: z.boolean().default(true),

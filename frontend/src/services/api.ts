@@ -633,6 +633,25 @@ export const employeeApi = {
     request<any>(`/auth/employees/${id}/toggle-status`, {
       method: 'PATCH',
     }),
+  updatePermissions: (id: string, permissions: Record<string, boolean>) =>
+    request<any>(`/auth/employees/${id}/permissions`, {
+      method: 'PATCH',
+      body: JSON.stringify(permissions),
+    }),
+  resetPassword: (id: string, newPassword: string) =>
+    request<any>(`/auth/employees/${id}/reset-password`, {
+      method: 'PATCH',
+      body: JSON.stringify({ newPassword }),
+    }),
+  deleteEmployee: (id: string) =>
+    request<any>(`/auth/employees/${id}`, {
+      method: 'DELETE',
+    }),
+  associateExistingEmployee: (email: string) =>
+    request<any>('/auth/employees/associate', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
 };
 
 // -------------------------------------------------------------

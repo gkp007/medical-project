@@ -324,13 +324,23 @@ export class AuthService {
         username: true,
         fullName: true,
         email: true,
+        mobile: true,
         role: true,
+        isOwner: true,
+        isEmailVerified: true,
         canBilling: true,
         canResultsEntry: true,
         canAuthorize: true,
         canDoctorPayouts: true,
         canAuditMaster: true,
+        canEditRates: true,
+        canDeleteBills: true,
+        canSignOffReports: true,
+        canViewLedger: true,
+        canManageExpenses: true,
+        canIssueRefunds: true,
         isActive: true,
+        isBlocked: true,
         createdAt: true
       },
       orderBy: { createdAt: 'desc' }
@@ -358,13 +368,20 @@ export class AuthService {
         username: data.username,
         fullName: data.fullName,
         email: data.email,
+        mobile: data.mobile || null,
         passwordHash,
         role: data.role,
         canBilling: data.canBilling,
         canResultsEntry: data.canResultsEntry,
         canAuthorize: data.canAuthorize,
         canDoctorPayouts: data.canDoctorPayouts,
-        canAuditMaster: data.canAuditMaster
+        canAuditMaster: data.canAuditMaster,
+        canEditRates: Boolean(data.canEditRates ?? data.canAuditMaster),
+        canDeleteBills: Boolean(data.canDeleteBills ?? data.canAuditMaster),
+        canSignOffReports: Boolean(data.canSignOffReports ?? data.canAuthorize),
+        canViewLedger: Boolean(data.canViewLedger ?? data.canBilling),
+        canManageExpenses: Boolean(data.canManageExpenses ?? data.canDoctorPayouts),
+        canIssueRefunds: Boolean(data.canIssueRefunds ?? data.canBilling),
       }
     });
 
@@ -381,13 +398,127 @@ export class AuthService {
   static async toggleEmployeeStatus(id: string) {
     const user = await prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundError('Employee not found');
+    if (user.isOwner) throw new BadRequestError('Cannot block the clinic account owner');
 
+    const nextActive = !user.isActive;
     const updated = await prisma.user.update({
       where: { id },
-      data: { isActive: !user.isActive }
+      data: { isActive: nextActive, isBlocked: !nextActive }
     });
 
-    return { id: updated.id, username: updated.username, isActive: updated.isActive };
+    return { id: updated.id, username: updated.username, isActive: updated.isActive, isBlocked: updated.isBlocked };
+  }
+
+  static async updateEmployeePermissions(
+    id: string,
+    perms: {
+      canEditRates?: boolean;
+      canDeleteBills?: boolean;
+      canSignOffReports?: boolean;
+      canViewLedger?: boolean;
+      canManageExpenses?: boolean;
+      canIssueRefunds?: boolean;
+    }
+  ) {
+    const user = await prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundError('Employee not found');
+
+    const canEditRates = Boolean(perms.canEditRates);
+    const canDeleteBills = Boolean(perms.canDeleteBills);
+    const canSignOffReports = Boolean(perms.canSignOffReports);
+    const canViewLedger = Boolean(perms.canViewLedger);
+    const canManageExpenses = Boolean(perms.canManageExpenses);
+    const canIssueRefunds = Boolean(perms.canIssueRefunds);
+
+    return prisma.user.update({
+      where: { id },
+      data: {
+        canEditRates,
+        canDeleteBills,
+        canSignOffReports,
+        canViewLedger,
+        canManageExpenses,
+        canIssueRefunds,
+        canAuthorize: canSignOffReports || user.canAuthorize,
+        canBilling: canViewLedger || canIssueRefunds,
+        canDoctorPayouts: canManageExpenses,
+        canAuditMaster: canEditRates || canDeleteBills,
+      },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        canEditRates: true,
+        canDeleteBills: true,
+        canSignOffReports: true,
+        canViewLedger: true,
+        canManageExpenses: true,
+        canIssueRefunds: true,
+      }
+    });
+  }
+
+  static async resetEmployeePassword(id: string, newPassword: string) {
+    const user = await prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundError('Employee not found');
+    if (!newPassword || newPassword.length < 6) {
+      throw new BadRequestError('New password must be at least 6 characters');
+    }
+
+    const passwordHash = await bcrypt.hash(newPassword, 10);
+    await prisma.user.update({
+      where: { id },
+      data: { passwordHash }
+    });
+
+    return { id: user.id, username: user.username };
+  }
+
+  static async deleteEmployee(id: string, actorUserId?: string) {
+    const user = await prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundError('Employee not found');
+    if (user.isOwner) throw new BadRequestError('Cannot delete the clinic account owner');
+    if (actorUserId && actorUserId === id) {
+      throw new BadRequestError('You cannot delete your own currently signed-in account');
+    }
+
+    await prisma.$transaction(async (tx) => {
+      if (actorUserId) {
+        await tx.auditLog.updateMany({
+          where: { actorId: id },
+          data: { actorId: actorUserId }
+        });
+      }
+      await tx.user.delete({ where: { id } });
+    });
+
+    return { id: user.id, username: user.username };
+  }
+
+  static async associateExistingEmployee(email: string) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new BadRequestError('Email address is required');
+
+    const user = await prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } }
+    });
+    if (!user) {
+      throw new NotFoundError(`No existing account found for ${cleanEmail}`);
+    }
+
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: { isActive: true, isBlocked: false },
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        email: true,
+        role: true,
+        isActive: true
+      }
+    });
+    return updated;
   }
 
   static async refreshToken(refreshTokenString: string) {

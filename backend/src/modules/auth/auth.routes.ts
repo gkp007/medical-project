@@ -41,5 +41,29 @@ router.patch(
   requirePermission('canAuditMaster'),
   AuthController.toggleEmployeeStatus
 );
+router.patch(
+  '/employees/:id/permissions',
+  authenticate,
+  requirePermission('canAuditMaster'),
+  AuthController.updateEmployeePermissions
+);
+router.patch(
+  '/employees/:id/reset-password',
+  authenticate,
+  requirePermission('canAuditMaster'),
+  AuthController.resetEmployeePassword
+);
+router.delete(
+  '/employees/:id',
+  authenticate,
+  requirePermission('canAuditMaster'),
+  AuthController.deleteEmployee
+);
+router.post(
+  '/employees/associate',
+  authenticate,
+  requirePermission('canAuditMaster'),
+  AuthController.associateExistingEmployee
+);
 
 export default router;
