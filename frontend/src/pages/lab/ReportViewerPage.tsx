@@ -234,18 +234,67 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
     return () => { cancelled = true; };
   }, [activeCaseId]);
 
-  // Measure rendered report height to divide preview into A4 pages (210mm x 297mm)
+  // Flow-based A4 page break pagination on screen so no heading, row, or box is ever cut
   useEffect(() => {
     const el = reportCanvasRef.current;
     if (!el || reportLoadState !== 'ready') return;
-    const updatePages = () => {
-      const h = el.scrollHeight || A4_PAGE_HEIGHT_PX;
-      setA4PageCount(Math.max(1, Math.ceil(h / A4_PAGE_HEIGHT_PX)));
+
+    const clearSpacers = () => {
+      el.querySelectorAll('.a4-flow-spacer').forEach((n) => n.remove());
     };
-    updatePages();
-    const ro = new ResizeObserver(updatePages);
-    ro.observe(el);
-    return () => ro.disconnect();
+
+    const raf = window.requestAnimationFrame(() => {
+      clearSpacers();
+      const containerTop = el.getBoundingClientRect().top;
+      const blocks = Array.from(el.querySelectorAll<HTMLElement>('[data-a4-block]'));
+
+      for (const block of blocks) {
+        const rect = block.getBoundingClientRect();
+        if (rect.height <= 0) continue;
+        const top = rect.top - containerTop;
+        const bottom = rect.bottom - containerTop;
+        const pageIdx = Math.floor(top / A4_PAGE_HEIGHT_PX);
+        const pageBottomLimit = (pageIdx + 1) * A4_PAGE_HEIGHT_PX - 28;
+
+        if (bottom > pageBottomLimit && rect.height < A4_PAGE_HEIGHT_PX - 80) {
+          const nextPageStart = (pageIdx + 1) * A4_PAGE_HEIGHT_PX + 24;
+          const gap = Math.max(28, Math.round(nextPageStart - top));
+
+          const makeDividerHtml = () =>
+            `<div style="display:flex;align-items:center;justify-content:center;height:100%;width:100%;position:relative;">
+              <div style="position:absolute;left:0;right:0;top:50%;border-top:1px dashed #94a3b8;"></div>
+              <span style="position:relative;background:#f1f5f9;border:1px solid #cbd5e1;color:#334155;font-size:10px;font-weight:700;padding:2px 10px;border-radius:999px;letter-spacing:0.04em;">A4 Page ${pageIdx + 1} End • Page ${pageIdx + 2} Starts</span>
+            </div>`;
+
+          if (block.tagName === 'TR' && block.parentNode) {
+            const spacerTr = document.createElement('tr');
+            spacerTr.className = 'no-print a4-flow-spacer';
+            const td = document.createElement('td');
+            td.colSpan = 5;
+            td.style.height = `${gap}px`;
+            td.style.padding = '0';
+            td.style.border = 'none';
+            td.innerHTML = makeDividerHtml();
+            spacerTr.appendChild(td);
+            block.parentNode.insertBefore(spacerTr, block);
+          } else if (block.parentNode) {
+            const spacerDiv = document.createElement('div');
+            spacerDiv.className = 'no-print a4-flow-spacer';
+            spacerDiv.style.height = `${gap}px`;
+            spacerDiv.style.width = '100%';
+            spacerDiv.innerHTML = makeDividerHtml();
+            block.parentNode.insertBefore(spacerDiv, block);
+          }
+        }
+      }
+
+      setA4PageCount(Math.max(1, Math.ceil(el.scrollHeight / A4_PAGE_HEIGHT_PX)));
+    });
+
+    return () => {
+      window.cancelAnimationFrame(raf);
+      clearSpacers();
+    };
   }, [reportLoadState, panels, reportVersion, withLetterhead, topMarginMm, interpretation]);
 
   const getLetterheadMarginsMm = () => {
@@ -832,43 +881,6 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
           position: 'relative',
         }}
       >
-        {/* Visual A4 Page Break Dividers on Screen (no-print) */}
-        {a4PageCount > 1 && Array.from({ length: a4PageCount - 1 }, (_, i) => (
-          <div
-            key={`a4-break-${i}`}
-            className="no-print"
-            style={{
-              position: 'absolute',
-              left: 0,
-              right: 0,
-              top: `${(i + 1) * A4_PAGE_HEIGHT_PX}px`,
-              zIndex: 20,
-              pointerEvents: 'none',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              height: '22px',
-              backgroundColor: '#f1f5f9',
-              borderTop: '1px dashed #94a3b8',
-              borderBottom: '1px dashed #94a3b8',
-              transform: 'translateY(-50%)',
-            }}
-          >
-            <span
-              style={{
-                backgroundColor: '#e2e8f0',
-                color: '#334155',
-                fontSize: '10px',
-                fontWeight: 700,
-                padding: '1px 10px',
-                borderRadius: '999px',
-                letterSpacing: '0.04em',
-              }}
-            >
-              A4 Page {i + 1} End • Page {i + 2} Starts
-            </span>
-          </div>
-        ))}
         {/* Dynamic Pre-printed Letterhead Clearance Spacing */}
         {!withLetterhead && topMarginMm > 0 && (
           <div className="no-print" style={{ height: `${topMarginMm * 3.78}px`, width: '100%' }} />
@@ -1081,11 +1093,13 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                       )}
 
                       {/* Department & Test Heading */}
-                      <div style={{ fontSize: '12px', fontWeight: 900, color: '#334155', letterSpacing: '0.06em', marginBottom: '2px' }}>
-                        {panel.department}
-                      </div>
-                      <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em', marginBottom: '6px' }}>
-                        {panel.panelName}
+                      <div data-a4-block="panel-head">
+                        <div style={{ fontSize: '12px', fontWeight: 900, color: '#334155', letterSpacing: '0.06em', marginBottom: '2px' }}>
+                          {panel.department}
+                        </div>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#0f172a', letterSpacing: '0.02em', marginBottom: '6px' }}>
+                          {panel.panelName}
+                        </div>
                       </div>
 
                       {/* Table: Version 1 (Horizontal header lines, Title Case) vs Version 2 (Full-bordered header box, ALL CAPS) */}
@@ -1139,7 +1153,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
 
                             if (reportVersion === 'Version 1') {
                               return (
-                                <tr key={idx} style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff' }}>
+                                <tr key={idx} data-a4-block="row" style={{ borderBottom: '1px solid #f1f5f9', backgroundColor: '#ffffff' }}>
                                   <td style={{ padding: '5px 6px', paddingLeft: param.isSubtest ? '18px' : '6px', color: '#0f172a', fontWeight: param.isSubtest ? 400 : 600 }}>
                                     <div>
                                       {param.name === param.name.toUpperCase()
@@ -1175,6 +1189,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                             return (
                               <tr
                                 key={idx}
+                                data-a4-block="row"
                                 style={{
                                   borderBottom: '1px solid #f1f5f9',
                                   backgroundColor: '#ffffff',
@@ -1226,7 +1241,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
                         const plain = String(rawPanelInterp || '').replace(/<[^>]*>/g, '').trim();
                         if (!plain) return null;
                         return (
-                          <div style={{ marginTop: '8px', padding: reportVersion === 'Version 1' ? '6px 2px' : '8px 10px', backgroundColor: reportVersion === 'Version 1' ? '#ffffff' : '#f8fafc', borderRadius: '4px', border: reportVersion === 'Version 1' ? 'none' : '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
+                          <div data-a4-block="box" style={{ marginTop: '8px', padding: reportVersion === 'Version 1' ? '6px 2px' : '8px 10px', backgroundColor: reportVersion === 'Version 1' ? '#ffffff' : '#f8fafc', borderRadius: '4px', border: reportVersion === 'Version 1' ? 'none' : '1px solid #e2e8f0', fontSize: '11px', lineHeight: 1.5, color: '#334155' }}>
                             <strong style={{ display: 'block', marginBottom: '3px', color: '#0f172a', fontWeight: 800 }}>
                               Clinical Interpretation:
                             </strong>
@@ -1279,7 +1294,7 @@ export const ReportViewerPage: React.FC<ReportViewerPageProps> = ({ onBack, onNa
         })()}
 
         {/* Centered End Marker */}
-        <div style={{ textAlign: 'center', fontSize: '11px', fontWeight: 600, color: '#64748b', margin: '24px 0 28px 0', letterSpacing: '0.05em' }}>
+        <div data-a4-block="box" style={{ textAlign: 'center', fontSize: '11px', fontWeight: 600, color: '#64748b', margin: '24px 0 28px 0', letterSpacing: '0.05em' }}>
           ~~~ End of report ~~~
         </div>
 
